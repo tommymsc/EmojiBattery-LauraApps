@@ -30,7 +30,7 @@ def locate(key):
                 adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
                 print("Recovered from external Pixel Launcher ANR",flush=True)
                 time.sleep(2)
-                adb("shell","am","start","-W","-n","com.lauraapps.emojibattery/.MainActivity","--ez","qa_skip_ads","true")
+                adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
                 tree=hierarchy()
                 break
     for n in tree.iter("node"):
@@ -60,8 +60,8 @@ def tap(key,direction="down"):
     adb("shell","input","tap",str(x),str(y))
     time.sleep(1)
 
-adb("shell","am","force-stop","com.lauraapps.emojibattery")
-adb("shell","am","start","-W","-n","com.lauraapps.emojibattery/.MainActivity","--ez","qa_skip_ads","true")
+adb("shell","am","force-stop","com.lauraapps.EmojiBatteryDIYWidgets")
+adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
 # Wait for the initial gallery without swiping away from its top controls.
 for attempt in range(15):
     if locate("edit_selected_mascot"):
@@ -131,5 +131,5 @@ pick_language("English")
 assert "Back to gallery" in seek("back_to_gallery","up")[0]
 tap("back_to_gallery","up")
 assert seek("edit_selected_mascot","up"), "Gallery did not reopen"
-assert adb("shell","pidof","com.lauraapps.emojibattery").strip(), "App stopped"
+assert adb("shell","pidof","com.lauraapps.EmojiBatteryDIYWidgets").strip(), "App stopped"
 print("PASS: gallery/editor navigation, automatic and fixed mode, preview level controls, return to gallery")
