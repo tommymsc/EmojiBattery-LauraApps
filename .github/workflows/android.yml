@@ -28,6 +28,13 @@ jobs:
         run: |
           echo "code=$(awk '$1=="versionCode" {print $2; exit}' app/build.gradle)" >> "$GITHUB_OUTPUT"
           echo "name=$(awk '$1=="versionName" {print $2; exit}' app/build.gradle | tr -d "'")" >> "$GITHUB_OUTPUT"
+      - name: Audit resolved SDK versions
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.fragment:fragment | tee /tmp/fragment.txt
+          grep -Eq '^androidx.fragment:fragment:1[.]8[.]9([[:space:]]|$)' /tmp/fragment.txt
+          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency com.google.android.gms:play-services-ads | tee /tmp/ads.txt
+          grep -Eq '^com.google.android.gms:play-services-ads:25[.]5[.]0([[:space:]]|$)' /tmp/ads.txt
       - name: Resource and privacy checks
         run: python3 scripts/check_android_project.py
       - name: Unit tests
@@ -36,6 +43,52 @@ jobs:
         run: gradle --no-daemon :app:lintDebug
       - name: Build unsigned release AAB
         run: gradle --no-daemon :app:bundleRelease
+      - name: Verify R8 mapping
+        run: |
+          test -s app/build/outputs/mapping/release/mapping.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          mapping = Path('app/build/outputs/mapping/release/mapping.txt').read_text()
+          assert mapping.startswith('# compiler: R8')
+          renamed = [(a,b) for a,b in re.findall(r'^(\S+) -> (\S+):
+        with:
+          name: EmojiBattery-v${{ steps.version.outputs.name }}-UNSIGNED-AAB-NOT-FOR-PLAY
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+      - name: Build installable debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify packaged permissions and native libraries
+        run: |
+          set -eu
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          sha256sum "$APK"
+          if unzip -Z1 "$APK" | grep -E '^lib/.*[.]so$'; then
+            echo "::error::Native libraries detected: check 16 KB page-size compatibility."
+            exit 1
+          fi
+          PERMISSIONS=$("${ANDROID_HOME}/build-tools/35.0.0/aapt" dump permissions "$APK")
+          echo "$PERMISSIONS"
+          echo "$PERMISSIONS" | grep -q "android.permission.SET_WALLPAPER"
+          if echo "$PERMISSIONS" | grep -E 'android.permission.(READ_CONTACTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|QUERY_ALL_PACKAGES|SYSTEM_ALERT_WINDOW|MANAGE_EXTERNAL_STORAGE)'; then
+            echo "::error::Unexpected packaged permission"
+            exit 1
+          fi
+      - name: Verify APK signature and version
+        run: |
+          "${ANDROID_HOME}/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "package: name='com.lauraapps.EmojiBatteryDIYWidgets' versionCode='${{ steps.version.outputs.code }}'"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmojiBattery-v${{ steps.version.outputs.name }}-HD-LOCKSCREEN-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+, mapping, re.M) if a.startswith('com.lauraapps.emojibattery.') and a != b and not b.startswith('R8$REMOVED$CLASS$')]
+          assert renamed, 'No renamed app classes'
+          print('R8 renamed app classes:', len(renamed))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: EmojiBattery-v${{ steps.version.outputs.name }}-UNSIGNED-AAB-NOT-FOR-PLAY

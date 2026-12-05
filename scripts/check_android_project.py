@@ -105,7 +105,7 @@ assert 'galleryScrollY' in activity and 'normalizeSearch' in activity and 'R.str
 
 assert 'tools:node="remove"' in (app/'AndroidManifest.xml').read_text()
 assert 'AdsController' in activity and 'ads.category(change)' in activity
-assert 'play-services-ads:25.4.0' in gradle and 'user-messaging-platform:4.0.0' in gradle
+assert 'play-services-ads:25.5.0' in gradle and 'user-messaging-platform:4.0.0' in gradle
 
 # Native ads are intentionally disabled; keep only banner and interstitial.
 ads=(app/'java/com/lauraapps/emojibattery/AdsController.java').read_text()
@@ -119,3 +119,6 @@ assert re.search(r"namespace\s+'com\.lauraapps\.emojibattery'",gradle)
 assert 'minifyEnabled true' in gradle and 'shrinkResources true' in gradle
 assert 'com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity' in (root/'scripts/emulator_interaction_test.py').read_text()
 assert "com.lauraapps.EmojiBatteryDIYWidgets" in (root/'.github/workflows/android.yml').read_text()
+
+assert "androidx.fragment:fragment:1.8.9" in gradle
+assert 'android.enableR8.fullMode=true' in (root/'gradle.properties').read_text()
