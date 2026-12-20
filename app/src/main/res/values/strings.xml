@@ -198,4 +198,19 @@
 <string name="ads_label">Advertisement</string>
 <string name="ads_privacy_options">Ad privacy preferences</string>
 <string name="ads_privacy_unavailable">Privacy options are not currently available.</string>
+    <string name="quick_guide">Quick guide</string>
+    <string name="play_rating">Rate on Google Play</string>
+    <string name="exit_question">Exit Emoji Battery?</string>
+    <string name="exit_confirm">Exit</string>
+    <string name="play_unavailable">Google Play could not open. Try again later.</string>
+    <string name="guide_choose">1/3 · Choose a mascot</string>
+    <string name="guide_choose_tip">Search by name or browse categories. Tap a mascot to open the editor. Your choice also updates existing widgets.</string>
+    <string name="guide_preview">2/3 · Try different battery levels</string>
+    <string name="guide_preview_tip">Pick a color and preview different percentages. Use fixed mode to keep your mascot or automatic mode to let it change with the battery.</string>
+    <string name="guide_pin">3/3 · Add your widget</string>
+    <string name="guide_pin_tip">Tap Add widget to home screen and confirm. If your phone does not show a prompt, touch and hold the home screen, open Widgets and find Emoji Battery.</string>
+    <string name="guide_skip">Skip</string>
+    <string name="guide_previous">Previous</string>
+    <string name="guide_done">Got it</string>
+    <string name="guide_next">Next</string>
 </resources>

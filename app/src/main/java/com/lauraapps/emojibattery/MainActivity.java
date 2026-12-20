@@ -76,12 +76,15 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         selection=ThemeCatalog.load(this);
+        guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
+                :state.getInt("guideStep",-1);
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
         ads=new AdsController(this,()->{},state==null?0:state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
         build();syncBackNavigation();ads.begin();
         if(state!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
     }
     @Override protected void onSaveInstanceState(Bundle out){
+        out.putInt("guideStep",guideStep);
         if(ads!=null)out.putInt("adVisits",ads.count());
         out.putInt("galleryScrollY",galleryScrollY);out.putString("searchText",searchText);out.putBoolean("editing",editing);out.putInt("filter",filter);out.putInt("galleryLimit",galleryLimit);out.putInt("previewValue",previewValue);out.putInt("selection",selection);out.putInt("scrollY",scroll==null?0:scroll.getScrollY());super.onSaveInstanceState(out);
     }
@@ -104,6 +107,7 @@ public final class MainActivity extends Activity {
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if(exitDialog!=null)exitDialog.dismiss();
         if(ads!=null)ads.destroy();
         searchHandler.removeCallbacksAndMessages(null);
         galleryGeneration++;
@@ -200,7 +204,7 @@ public final class MainActivity extends Activity {
             pulse.start();
         }
     }
-    private void showEditor(){galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();syncBackNavigation();}
+    private void showEditor(){if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();syncBackNavigation();}
     private void showGallery(){editing=false;build();syncBackNavigation();scroll.post(()->scroll.scrollTo(0,galleryScrollY));}
     private Object backCallback;
     private void syncBackNavigation(){
@@ -212,19 +216,106 @@ public final class MainActivity extends Activity {
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback)backCallback);
             backCallback=null;
         }
-        if(editing){
-            android.window.OnBackInvokedCallback callback=this::showGallery;
+        {
+            android.window.OnBackInvokedCallback callback=this::handleBack;
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
             backCallback=callback;
         }
     }
     @Override public boolean onKeyDown(int keyCode,android.view.KeyEvent event){
-        if(Build.VERSION.SDK_INT<33&&editing&&keyCode==android.view.KeyEvent.KEYCODE_BACK){event.startTracking();return true;}
+        if(Build.VERSION.SDK_INT<33&&keyCode==android.view.KeyEvent.KEYCODE_BACK){event.startTracking();return true;}
         return super.onKeyDown(keyCode,event);
     }
     @Override public boolean onKeyUp(int keyCode,android.view.KeyEvent event){
-        if(Build.VERSION.SDK_INT<33&&editing&&keyCode==android.view.KeyEvent.KEYCODE_BACK&&event.isTracking()&&!event.isCanceled()){showGallery();return true;}
+        if(Build.VERSION.SDK_INT<33&&keyCode==android.view.KeyEvent.KEYCODE_BACK&&event.isTracking()&&!event.isCanceled()){handleBack();return true;}
         return super.onKeyUp(keyCode,event);
+    }
+    private AlertDialog exitDialog;
+    private void handleBack(){
+        if(editing){showGallery();return;}
+        if(guideStep>=0){finishGuide();return;}
+        if(isFinishing() || (exitDialog!=null && exitDialog.isShowing()))return;
+        exitDialog=new AlertDialog.Builder(this)
+                .setTitle(R.string.exit_question)
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.exit_confirm,(dialog,which)->finish())
+                .show();
+    }
+
+    private int guideStep=-1;
+    private LinearLayout guide;
+    private Button guideButton;
+    private void finishGuide(){
+        guideStep=-1;
+        getSharedPreferences("welcome",0).edit().putBoolean("done",true).apply();
+        renderGuide();
+    }
+    private Button guideAction(int label, View.OnClickListener listener){
+        Button button=new Button(this);
+        button.setText(label);
+        button.setTextSize(14);
+        button.setAllCaps(false);
+        button.setTextColor(0xFF282052);
+        button.setMinHeight(dp(48));
+        button.setMinimumWidth(0);
+        button.setMinWidth(0);
+        button.setPadding(dp(8),dp(6),dp(8),dp(6));
+        button.setBackground(solid(0xFFEDE7FF,16));
+        button.setOnClickListener(listener);
+        return button;
+    }
+    private void guideControls(){
+        LinearLayout controls=row();
+        guideButton=guideAction(R.string.quick_guide,v->{guideStep=0;renderGuide();});
+        controls.addView(guideButton,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
+        right.setMarginStart(dp(8));
+        controls.addView(guideAction(R.string.play_rating,v->openListing()),right);
+        root.addView(controls,lp(-1,-2,10));
+        guide=col();
+        guide.setPadding(dp(14),dp(14),dp(14),dp(14));
+        guide.setBackground(gradient(new int[]{0xFF302477,0xFF233775},18,0xFF9889EF));
+        guide.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        root.addView(guide,lp(-1,-2,8));
+        renderGuide();
+    }
+    private void renderGuide(){
+        guide.removeAllViews();
+        guide.setVisibility(guideStep<0?View.GONE:View.VISIBLE);
+        guideButton.setEnabled(guideStep<0);
+        guideButton.setAlpha(guideStep<0?1f:0.65f);
+        if(guideStep<0)return;
+        int[] titles={R.string.guide_choose,R.string.guide_preview,R.string.guide_pin};
+        int[] tips={R.string.guide_choose_tip,R.string.guide_preview_tip,R.string.guide_pin_tip};
+        guide.addView(text(getString(titles[guideStep]),17,0xFFFFE394,true));
+        guide.addView(text(getString(tips[guideStep]),15,WHITE,false),lp(-1,-2,6));
+        LinearLayout actions=row();
+        actions.addView(guideAction(guideStep==0?R.string.guide_skip:R.string.guide_previous,v->{
+            if(guideStep==0)finishGuide();
+            else {guideStep--;renderGuide();}
+        }),new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams next=new LinearLayout.LayoutParams(0,-2,1);
+        next.setMarginStart(dp(8));
+        Button forward=guideAction(guideStep==2?R.string.guide_done:R.string.guide_next,v->{
+            if(guideStep==2)finishGuide();
+            else {guideStep++;renderGuide();}
+        });
+        forward.setBackground(solid(0xFFFFD86E,16));
+        actions.addView(forward,next);
+        guide.addView(actions,lp(-1,-2,12));
+    }
+
+    private void openListing(){
+        android.net.Uri page=android.net.Uri.parse("https://play.google.com/store/apps/details")
+                .buildUpon().appendQueryParameter("id",getPackageName()).build();
+        Intent intent=new Intent(Intent.ACTION_VIEW,page).setPackage("com.android.vending");
+        try {startActivity(intent);}
+        catch(android.content.ActivityNotFoundException | SecurityException unavailable){
+            try {startActivity(intent.setPackage(null));}
+            catch(android.content.ActivityNotFoundException | SecurityException noBrowser){
+                Toast.makeText(this,R.string.play_unavailable,Toast.LENGTH_LONG).show();
+            }
+        }
     }
     private void drawHeader(){
         LinearLayout top=row();
@@ -250,7 +341,7 @@ public final class MainActivity extends Activity {
         if(!editing)root.addView(subtitle,lp(-1,-2,5));
         TextView steps=text("① "+getString(R.string.steps_choose)+"   ② "+getString(R.string.steps_preview)+"   ③ "+getString(R.string.steps_add),12,0xFFFFF3C5,true);
         steps.setGravity(Gravity.CENTER);
-        if(!editing)root.addView(steps,lp(-1,28,4));
+        if(!editing){root.addView(steps,lp(-1,-2,4));guideControls();}
     }
     private void chooseLanguage(){
         String current=AppLanguage.selected(this);

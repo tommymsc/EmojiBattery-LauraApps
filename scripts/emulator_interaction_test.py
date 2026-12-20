@@ -72,6 +72,40 @@ else:
     print(ET.tostring(hierarchy(),encoding="unicode"))
     print(adb("logcat","-d","-t","300"))
     raise AssertionError("Initial gallery did not become ready")
+def tap_label(label):
+    for n in hierarchy().iter("node"):
+        if n.get("text")==label:
+            x1,y1,x2,y2=map(int,re.findall(r"-?\d+",n.get("bounds","")))
+            adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+            time.sleep(1)
+            return
+    raise AssertionError("Missing control: "+label)
+
+def visible(label):
+    return any(n.get("text")==label for n in hierarchy().iter("node"))
+
+assert visible("Rate on Google Play")
+if not visible("Next"):
+    tap_label("Quick guide")
+tap_label("Next")
+tap_label("Previous")
+tap_label("Skip")
+tap_label("Quick guide")
+tap_label("Next")
+tap_label("Next")
+tap_label("Got it")
+assert not visible("Next")
+adb("shell","input","keyevent","KEYCODE_BACK")
+time.sleep(1)
+assert visible("Exit Emoji Battery?")
+adb("shell","input","keyevent","KEYCODE_BACK")
+time.sleep(1)
+assert not visible("Exit Emoji Battery?")
+tap("edit_selected_mascot","up")
+adb("shell","input","keyevent","KEYCODE_BACK")
+time.sleep(1)
+assert locate("edit_selected_mascot")
+assert not visible("Next")
 tap("edit_selected_mascot","up")
 assert locate("back_to_gallery"), "Editor did not open"
 tap("automatic_battery_mode")

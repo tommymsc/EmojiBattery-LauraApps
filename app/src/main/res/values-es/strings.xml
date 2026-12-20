@@ -197,4 +197,19 @@
 <string name="ads_label">Publicidad</string>
 <string name="ads_privacy_options">Preferencias de privacidad publicitaria</string>
 <string name="ads_privacy_unavailable">Las opciones de privacidad no están disponibles en este momento.</string>
+    <string name="quick_guide">Guía rápida</string>
+    <string name="play_rating">Valorar en Google Play</string>
+    <string name="exit_question">¿Salir de Emoji Battery?</string>
+    <string name="exit_confirm">Salir</string>
+    <string name="play_unavailable">No se pudo abrir Google Play. Inténtalo más tarde.</string>
+    <string name="guide_choose">1/3 · Elige una mascota</string>
+    <string name="guide_choose_tip">Busca por nombre o explora las categorías. Toca una mascota para abrir el editor. Tu elección también actualiza los widgets instalados.</string>
+    <string name="guide_preview">2/3 · Prueba varios niveles</string>
+    <string name="guide_preview_tip">Elige un color y simula distintos porcentajes. Usa el modo fijo para conservar tu mascota o el automático para que cambie según la batería.</string>
+    <string name="guide_pin">3/3 · Agrega el widget</string>
+    <string name="guide_pin_tip">Pulsa Agregar widget al inicio y confirma. Si no aparece la opción, mantén pulsada la pantalla de inicio, abre Widgets y busca Emoji Battery.</string>
+    <string name="guide_skip">Omitir</string>
+    <string name="guide_previous">Anterior</string>
+    <string name="guide_done">Entendido</string>
+    <string name="guide_next">Siguiente</string>
 </resources>
