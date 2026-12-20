@@ -23,7 +23,7 @@ width, height = map(int, sizes[-1])
 def locate(key):
     tree=hierarchy()
     # Recover only from a known external launcher ANR; never dismiss an app ANR.
-    if any(n.get("text")=="Pixel Launcher isn't responding" for n in tree.iter("node")):
+    if any(n.get("text") in ("Pixel Launcher isn't responding","Quickstep isn't responding","Quickstep isn’t responding") for n in tree.iter("node")):
         for n in tree.iter("node"):
             if n.get("resource-id")=="android:id/aerr_close":
                 x1,y1,x2,y2=map(int,re.findall(r"-?\d+",n.get("bounds","")))
@@ -64,10 +64,12 @@ adb("shell","am","force-stop","com.lauraapps.EmojiBatteryDIYWidgets")
 adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
 # Wait for the initial gallery without swiping away from its top controls.
 for attempt in range(15):
-    if locate("edit_selected_mascot"):
+    if locate("language_selector"):
         break
     time.sleep(2)
 else:
+    with open("qa-start-error.png","wb") as f:
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=f,timeout=30)
     print(adb("shell","dumpsys","activity","activities"))
     print(ET.tostring(hierarchy(),encoding="unicode"))
     print(adb("logcat","-d","-t","300"))
