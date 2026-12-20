@@ -108,6 +108,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){
         if(exitDialog!=null)exitDialog.dismiss();
+        if(wallpaperDialog!=null)wallpaperDialog.dismiss();
         if(ads!=null)ads.destroy();
         searchHandler.removeCallbacksAndMessages(null);
         galleryGeneration++;
@@ -189,7 +190,7 @@ public final class MainActivity extends Activity {
         drawHeader();
         if(editing){
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->showGallery());
-            drawHero();drawModeSelector();drawCustomize();drawScreenTools();
+            drawHero();drawModeSelector();drawCustomize();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);root.addView(edit,lp(-1,48,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
             drawGallery();drawFooter();
@@ -319,29 +320,14 @@ public final class MainActivity extends Activity {
     }
     private void drawHeader(){
         LinearLayout top=row();
-        root.addView(top,lp(-1,38,0));
-        TextView brand=text("✦  LAURAAPPS    /    DIY STUDIO",12,0xFFB5DEFF,true);
+        root.addView(top,lp(-1,48,0));
+        TextView brand=text("Emoji Battery",22,0xFFFFDB76,true);
         top.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
         TextView lang=text("🌐 "+getString(R.string.language_button),12,0xFFFFE394,true);
         lang.setPadding(dp(8),0,dp(8),0);lang.setMinHeight(dp(48));lang.setFocusable(true);lang.setContentDescription("language_selector");
         top.addView(lang);lang.setOnClickListener(v->chooseLanguage());
-        TextView star=text("✦  ✧  ✨",26,0xFFFFD86E,true);
-        star.setGravity(Gravity.CENTER);
-        if(!editing)root.addView(star,lp(-1,28,3));
-        TextView title=text("Emoji Battery:",29,WHITE,true);
-        title.setGravity(Gravity.CENTER);
-        title.setShadowLayer(6,0,3,0xFF8854F4);
-        root.addView(title,lp(-1,-2,0));
-        TextView title2=text("DIY Widgets",32,0xFFFFD354,true);
-        title2.setGravity(Gravity.CENTER);
-        title2.setShadowLayer(5,0,3,0xFFDD5789);
-        if(!editing)root.addView(title2,lp(-1,-2,0));
-        TextView subtitle=text(getString(R.string.hero_subtitle),14,0xFFE5DAFF,false);
-        subtitle.setGravity(Gravity.CENTER);
-        if(!editing)root.addView(subtitle,lp(-1,-2,5));
-        TextView steps=text("① "+getString(R.string.steps_choose)+"   ② "+getString(R.string.steps_preview)+"   ③ "+getString(R.string.steps_add),12,0xFFFFF3C5,true);
-        steps.setGravity(Gravity.CENTER);
-        if(!editing){root.addView(steps,lp(-1,-2,4));guideControls();}
+        drawScreenTools();
+        if(!editing)guideControls();
     }
     private void chooseLanguage(){
         String current=AppLanguage.selected(this);
@@ -426,23 +412,34 @@ public final class MainActivity extends Activity {
     }
     private void drawScreenTools(){
         LinearLayout panel=col();
-        panel.setPadding(dp(14),dp(14),dp(14),dp(16));
-        panel.setBackground(gradient(new int[]{0xFF1B3779,0xFF56329A},22,0xFF82BFFF));
-        root.addView(panel,lp(-1,-2,19));
-        TextView header=text(getString(R.string.screen_tools_title),18,WHITE,true);
-        panel.addView(header,lp(-1,-2,0));
-        TextView explain=text(getString(R.string.screen_tools_desc),12,MUTED,false);
-        panel.addView(explain,lp(-1,-2,8));
-        TextView dream=action(getString(R.string.open_dream_settings),false,0);
-        dream.setOnClickListener(v->new AlertDialog.Builder(this).setTitle(R.string.dream_name).setMessage(R.string.dream_guide).setPositiveButton(R.string.open_dream_settings,(dialog,which)->openDreamSettings()).setNegativeButton(android.R.string.cancel,null).show());
-        panel.addView(dream,lp(-1,50,14));
-        TextView demo=action(getString(R.string.dream_preview),false,0);
-        demo.setOnClickListener(v->previewDream());panel.addView(demo,lp(-1,50,9));
-        TextView lock=action(getString(R.string.set_lock_wallpaper),false,0);
-        lock.setOnClickListener(v->confirmLockWallpaper());
-        panel.addView(lock,lp(-1,50,9));
-        TextView info=text(getString(R.string.lock_static_notice),11,0xFFE4D7FF,false);
-        panel.addView(info,lp(-1,-2,11));
+        panel.setPadding(dp(6),dp(4),dp(6),dp(4));
+        panel.setBackground(gradient(new int[]{0xFF35367A,0xFF242356},22,0xFF786CD2));
+        root.addView(panel,lp(-1,-2,4));
+        tool(panel,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
+            new AlertDialog.Builder(this).setTitle(R.string.dream_name).setMessage(R.string.dream_guide)
+                .setPositiveButton(R.string.open_dream_settings,(dialog,which)->openDreamSettings())
+                .setNegativeButton(android.R.string.cancel,null).show());
+        tool(panel,R.string.dream_preview,R.drawable.ic_dream_play,0xFFE5C6FF,v->previewDream());
+        tool(panel,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper());
+    }
+    private void tool(LinearLayout panel,int label,int icon,int tint,View.OnClickListener listener){
+        Button b=new Button(this);
+        b.setAllCaps(false);
+        b.setText(label);
+        b.setTextColor(WHITE);
+        b.setTextSize(15);
+        b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        b.setMinHeight(dp(48));
+        b.setPaddingRelative(dp(12),dp(7),dp(12),dp(7));
+        android.graphics.drawable.Drawable glyph=getDrawable(icon).mutate();
+        glyph.setTint(tint);
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph,null,getDrawable(R.drawable.ic_tool_arrow),null);
+        b.setCompoundDrawablePadding(dp(10));
+        b.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x44ffffff),solid(0x10ffffff,16),null));
+        b.setOnClickListener(listener);
+        panel.addView(b,lp(-1,-2,panel.getChildCount()==0?0:3));
     }
     private void previewDream(){
         BatteryState state=BatteryState.read(this);
@@ -460,28 +457,74 @@ public final class MainActivity extends Activity {
                 .setPositiveButton(android.R.string.ok,null).show();
         }
     }
+    private AlertDialog wallpaperDialog;
+    private int wallpaperTicket;
+    private boolean applyingWallpaper;
+
     private void confirmLockWallpaper(){
-        new AlertDialog.Builder(this).setTitle(R.string.wallpaper_confirm_title)
-            .setMessage(R.string.wallpaper_confirm_message)
-            .setNegativeButton(android.R.string.cancel,null)
-            .setPositiveButton(R.string.apply_wallpaper,(dialog,which)->{
-                try{
-                    BatteryState state=BatteryState.read(this);
-                    final int theme=ThemeCatalog.resolve(this,selection,state.percent,state.charging);
-                    wallpaperWorker.execute(()->{
-                        try{
-                            BatteryLockWallpaper.apply(getApplicationContext(),theme);
-                            uiHandler.post(()->{if(!isDestroyed()&&!isFinishing())Toast.makeText(this,R.string.wallpaper_applied,Toast.LENGTH_LONG).show();});
-                        }catch(Exception ex){
-                            uiHandler.post(()->{if(!isDestroyed()&&!isFinishing())new AlertDialog.Builder(this).setTitle(R.string.wallpaper_confirm_title).setMessage(R.string.wallpaper_failed).setPositiveButton(android.R.string.ok,null).show();});
-                        }
-                    });
-                }catch(Exception ex){
-                    new AlertDialog.Builder(this).setTitle(R.string.wallpaper_confirm_title)
-                        .setMessage(R.string.wallpaper_failed)
-                        .setPositiveButton(android.R.string.ok,null).show();
-                }
-            }).show();
+        if(applyingWallpaper || (wallpaperDialog!=null && wallpaperDialog.isShowing()))return;
+        BatteryState state=BatteryState.read(this);
+        int theme=ThemeCatalog.resolve(this,selection,state.percent,state.charging);
+        LinearLayout content=col();
+        content.setPadding(dp(20),dp(10),dp(20),dp(8));
+        ImageView image=new ImageView(this);
+        image.setContentDescription(getString(R.string.set_lock_wallpaper));
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int height=Math.round(getResources().getDisplayMetrics().heightPixels*.45f);
+        content.addView(image,new LinearLayout.LayoutParams(-1,height));
+        android.widget.CheckBox level=new android.widget.CheckBox(this);
+        level.setText(R.string.snapshot_level);
+        if(state.percent>=0)content.addView(level,lp(-1,-2,6));
+        content.addView(text(getString(R.string.wallpaper_confirm_message),14,0xFF433D5B,false),lp(-1,-2,4));
+        ScrollView holder=new ScrollView(this);
+        holder.addView(content);
+        AlertDialog dialog=new AlertDialog.Builder(this)
+                .setTitle(R.string.wallpaper_confirm_title).setView(holder)
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.apply_wallpaper,(d,which)->
+                        applyLock(theme,level.isChecked()?state.percent:-1)).create();
+        wallpaperDialog=dialog;
+        dialog.setOnDismissListener(d->{wallpaperTicket++;image.setImageDrawable(null);wallpaperDialog=null;});
+        dialog.show();
+        level.setOnCheckedChangeListener((v,checked)->loadLockPreview(dialog,image,theme,checked?state.percent:-1));
+        loadLockPreview(dialog,image,theme,-1);
+    }
+
+    private void loadLockPreview(AlertDialog dialog,ImageView image,int theme,int percent){
+        int ticket=++wallpaperTicket;
+        Button apply=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        apply.setEnabled(false);
+        wallpaperWorker.execute(()->{
+            try{
+                android.graphics.Bitmap bmp=BatteryLockWallpaper.render(getApplicationContext(),theme,percent,true);
+                uiHandler.post(()->{
+                    if(isDestroyed()||isFinishing()||!dialog.isShowing()||ticket!=wallpaperTicket){bmp.recycle();return;}
+                    image.setImageBitmap(bmp);
+                    apply.setEnabled(true);
+                });
+            }catch(java.io.IOException|RuntimeException|OutOfMemoryError error){
+                uiHandler.post(()->{
+                    if(ticket==wallpaperTicket && dialog.isShowing() && !isDestroyed()){
+                        dialog.dismiss();
+                        Toast.makeText(this,R.string.wallpaper_failed,Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void applyLock(int theme,int percent){
+        applyingWallpaper=true;
+        wallpaperWorker.execute(()->{
+            int result=R.string.wallpaper_applied;
+            try{BatteryLockWallpaper.apply(getApplicationContext(),theme,percent);}
+            catch(java.io.IOException|RuntimeException|OutOfMemoryError error){result=R.string.wallpaper_failed;}
+            final int message=result;
+            uiHandler.post(()->{
+                applyingWallpaper=false;
+                if(!isDestroyed()&&!isFinishing())Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+            });
+        });
     }
     private void jumpTo(View target){
         if(target==null)return;

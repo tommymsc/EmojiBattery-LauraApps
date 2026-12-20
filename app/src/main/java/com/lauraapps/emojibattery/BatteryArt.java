@@ -54,6 +54,15 @@ public final class BatteryArt {
         }catch(Exception ignored){atlas=null;}
         return atlas;
     }
+    static Bitmap portrait(Context context,int theme){
+        Bitmap custom=customMascot(context,theme);
+        if(custom!=null)return custom;
+        Bitmap sheet=atlas(context);
+        if(sheet==null)return null;
+        int index=ThemeCatalog.species(theme);
+        int w=sheet.getWidth()/4,h=sheet.getHeight()/3;
+        return Bitmap.createBitmap(sheet,index%4*w,index/4*h,w,h);
+    }
     private static void illustrated(Context context,Canvas c,Bitmap sheet,Bitmap custom,int theme,int level,boolean charging){
         int gl=charging?0xFF5BE5FD:level<=20?0xFFFF5D91:level<=45?0xFFFFB353:level<80?0xFF559FFF:0xFF55EBA2;
         Paint back=p(0xFF101448);

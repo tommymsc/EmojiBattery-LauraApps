@@ -84,6 +84,40 @@ def tap_label(label):
 def visible(label):
     return any(n.get("text")==label for n in hierarchy().iter("node"))
 
+def check_tools():
+    for label in ("Set up charging screensaver","Preview screensaver","Set lock-screen wallpaper"):
+        assert visible(label), "Requires scrolling: "+label
+
+def snap(name):
+    with open("qa-"+name+".png","wb") as file:
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=file,check=True,timeout=30)
+
+check_tools()
+snap("home")
+tap_label("Set up charging screensaver")
+adb("shell","input","keyevent","KEYCODE_BACK")
+time.sleep(1)
+tap_label("Preview screensaver")
+snap("dream")
+adb("shell","input","keyevent","KEYCODE_BACK")
+time.sleep(1)
+tap_label("Set lock-screen wallpaper")
+def wait_render():
+    for attempt in range(8):
+        if any(n.get("resource-id")=="android:id/button1" and n.get("enabled")=="true" for n in hierarchy().iter("node")):
+            return
+        time.sleep(1)
+    raise AssertionError("Wallpaper preview unavailable")
+assert visible("Show current percentage (fixed)")
+wait_render()
+snap("lock")
+tap_label("Show current percentage (fixed)")
+wait_render()
+snap("level")
+adb("shell","input","keyevent","KEYCODE_BACK")
+time.sleep(1)
+check_tools()
+
 assert visible("Rate on Google Play")
 if not visible("Next"):
     tap_label("Quick guide")
@@ -108,6 +142,8 @@ assert locate("edit_selected_mascot")
 assert not visible("Next")
 tap("edit_selected_mascot","up")
 assert locate("back_to_gallery"), "Editor did not open"
+check_tools()
+snap("editor")
 tap("automatic_battery_mode")
 assert "✓" in seek("automatic_battery_mode")[0], "Automatic mode did not activate"
 tap("fixed_battery_mode","up")
