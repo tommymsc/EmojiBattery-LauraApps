@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
 import com.google.android.gms.ads.*;
+import com.google.android.gms.ads.appopen.AppOpenAd;
 import com.google.android.gms.ads.interstitial.*;
 import com.google.android.ump.*;
 
@@ -26,7 +27,7 @@ final class AdsController {
     private FrameLayout bannerHost;
     private Runnable pendingNavigation;
     AdsController(Activity a,Runnable refreshUi,int count,long last){
-        activity=a;this.refreshUi=refreshUi;gate=new CategoryAdGate(count,last);
+        activity=a;this.refreshUi=refreshUi;gate=new CategoryAdGate(count,last>now()?0:last);
     }
     int count(){return gate.count();}
     long last(){return gate.last();}
@@ -36,16 +37,70 @@ final class AdsController {
     private long now(){return SystemClock.elapsedRealtime();}
     private int dp(int v){return Math.round(v*activity.getResources().getDisplayMetrics().density);}
     private void log(String s){android.util.Log.d("EmojiAds",s);}
-    void begin(){
+    private OpeningWindow opening;
+    private final Runnable timeout=this::skipOpening;
+    void begin(boolean launch){
+        if(launch){
+            opening=new OpeningWindow(now());
+            handler.postDelayed(timeout,OpeningWindow.LIMIT);
+            log("opening window started");
+        }
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false))return;
         UserMessagingPlatform.getConsentInformation(activity).requestConsentInfoUpdate(activity,new ConsentRequestParameters.Builder().build(),
           ()->{if(alive())UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity,e->consentComplete());},
-          e->{log("consent update failed "+e.getErrorCode()+" "+e.getMessage());consentComplete();});
+          e->{log("consent update failed "+e.getErrorCode());consentComplete();});
+    }
+    void skipOpening(){
+        if(opening!=null && opening.waiting())finishOpening();
+    }
+    private void finishOpening(){
+        if(opening==null||!opening.close())return;
+        handler.removeCallbacks(timeout);
+        showing=false;
+        if(!alive())return;
+        log("opening window closed");
+        refreshUi.run();
+        loadVisible();
+    }
+    private void requestOpening(){
+        if(!opening.request(now()))return;
+        log("app open request");
+        try{
+            AppOpenAd.load(activity,BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
+                new AppOpenAd.AppOpenAdLoadCallback(){
+                    @Override public void onAdFailedToLoad(LoadAdError error){
+                        log("app open unavailable "+error.getCode());
+                        skipOpening();
+                    }
+                    @Override public void onAdLoaded(AppOpenAd ad){
+                        if(!opening.show(now(),usable() && activity.hasWindowFocus())){
+                            skipOpening();
+                            return;
+                        }
+                        handler.removeCallbacks(timeout);
+                        showing=true;
+                        ad.setFullScreenContentCallback(new FullScreenContentCallback(){
+                            @Override public void onAdShowedFullScreenContent(){
+                                gate.shown(now());
+                                if(alive())saveGate();
+                                log("app open shown");
+                            }
+                            @Override public void onAdImpression(){log("app open impression");}
+                            @Override public void onAdDismissedFullScreenContent(){finishOpening();}
+                            @Override public void onAdFailedToShowFullScreenContent(AdError error){finishOpening();}
+                        });
+                        try{ad.show(activity);}catch(RuntimeException ex){finishOpening();}
+                    }
+                });
+        }catch(RuntimeException ex){skipOpening();}
+    }
+    private void saveGate(){
+        activity.getSharedPreferences("ads",0).edit().putLong("lastFullscreen",gate.last()).apply();
     }
     private void consentComplete(){
         if(!alive())return;
         consentReady=true;
-        if(!allowed()){log("ads unavailable: consent cannot request ads");clearAds();return;}
+        if(!allowed()){log("ads unavailable: consent cannot request ads");clearAds();skipOpening();return;}
         if(!initialized&&!initializing){
             initializing=true;
             MobileAds.initialize(activity,status->handler.post(()->{
@@ -62,8 +117,8 @@ final class AdsController {
         });
     }
     void resume(){foreground=true;if(banner!=null)banner.resume();loadVisible();}
-    void pause(){foreground=false;if(banner!=null)banner.pause();}
-    void destroy(){destroyed=true;handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
+    void pause(){foreground=false;skipOpening();if(banner!=null)banner.pause();}
+    void destroy(){destroyed=true;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
     private void detach(View v){if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);}
     private void clearAds(){
         if(banner!=null){detach(banner);banner.destroy();banner=null;}
@@ -76,6 +131,7 @@ final class AdsController {
     }
     private void loadVisible(){
         if(!usable())return;
+        if(opening!=null && opening.waiting()){requestOpening();return;}
         if(bannerHost!=null)loadBanner();
         loadInterstitial();
     }
@@ -122,7 +178,7 @@ final class AdsController {
         if(usable()&&gate.eligible(now())&&interstitial!=null){
             InterstitialAd ad=interstitial;interstitial=null;showing=true;pendingNavigation=navigate;
             ad.setFullScreenContentCallback(new FullScreenContentCallback(){
-                @Override public void onAdShowedFullScreenContent(){gate.shown(now());log("interstitial shown");}
+                @Override public void onAdShowedFullScreenContent(){gate.shown(now());saveGate();log("interstitial shown");}
                 @Override public void onAdImpression(){log("interstitial impression");}
                 @Override public void onAdDismissedFullScreenContent(){finishInterstitial();}
                 @Override public void onAdFailedToShowFullScreenContent(AdError e){log("interstitial show failed "+e.getCode());finishInterstitial();}

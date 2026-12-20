@@ -62,6 +62,9 @@ def tap(key,direction="down"):
 
 adb("shell","am","force-stop","com.lauraapps.EmojiBatteryDIYWidgets")
 adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
+with open("qa-opening.png","wb") as shot:
+    time.sleep(1)
+    subprocess.run(["adb","exec-out","screencap","-p"],stdout=shot,check=True,timeout=30)
 # Wait for the initial gallery without swiping away from its top controls.
 for attempt in range(15):
     if locate("language_selector"):
@@ -74,6 +77,9 @@ else:
     print(ET.tostring(hierarchy(),encoding="unicode"))
     print(adb("logcat","-d","-t","300"))
     raise AssertionError("Initial gallery did not become ready")
+events=adb("logcat","-d","-s","EmojiAds:D")
+assert "opening window closed" in events, events
+assert "app open request" not in events, events
 def tap_label(label):
     for n in hierarchy().iter("node"):
         if n.get("text")==label:

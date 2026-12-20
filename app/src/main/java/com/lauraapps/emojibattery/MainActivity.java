@@ -79,9 +79,35 @@ public final class MainActivity extends Activity {
         guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
                 :state.getInt("guideStep",-1);
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
-        ads=new AdsController(this,()->{},state==null?0:state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
-        build();syncBackNavigation();ads.begin();
+        ads=new AdsController(this,this::revealGallery,state==null?0:state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
+        build();syncBackNavigation();
+        boolean launch=state==null && isTaskRoot() && Intent.ACTION_MAIN.equals(getIntent().getAction());
+        if(BuildConfig.DEBUG && state==null && getIntent().getBooleanExtra("qa_skip_ads",false))launch=true;
+        if(launch)showOpening();
+        ads.begin(launch);
         if(state!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
+    }
+    private LaunchView cover;
+    private void showOpening(){
+        LaunchView view=new LaunchView(this);
+        cover=view;
+        FrameLayout host=findViewById(android.R.id.content);
+        host.getChildAt(0).setVisibility(View.INVISIBLE);
+        host.addView(view,new FrameLayout.LayoutParams(-1,-1));
+        view.requestFocus();
+        int theme=selection;
+        wallpaperWorker.execute(()->{
+            android.graphics.Bitmap art=BatteryArt.portrait(getApplicationContext(),theme);
+            uiHandler.post(()->{if(cover==view && !isDestroyed())view.setPortrait(art);});
+        });
+    }
+    private void revealGallery(){
+        if(cover==null)return;
+        FrameLayout host=findViewById(android.R.id.content);
+        host.removeView(cover);
+        cover=null;
+        host.getChildAt(0).setVisibility(View.VISIBLE);
+        scroll.requestApplyInsets();
     }
     @Override protected void onSaveInstanceState(Bundle out){
         out.putInt("guideStep",guideStep);
@@ -233,6 +259,7 @@ public final class MainActivity extends Activity {
     }
     private AlertDialog exitDialog;
     private void handleBack(){
+        if(cover!=null){ads.skipOpening();return;}
         if(editing){showGallery();return;}
         if(guideStep>=0){finishGuide();return;}
         if(isFinishing() || (exitDialog!=null && exitDialog.isShowing()))return;
