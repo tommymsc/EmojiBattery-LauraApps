@@ -29,12 +29,18 @@ public final class BatteryLockWallpaper {
     }
 
     static Bitmap card(Context context,int theme,int level,boolean charging){
+        return card(context,theme,level,charging,480);
+    }
+    static Bitmap card(Context context,int theme,int level,boolean charging,int size){
         Bitmap art=BatteryArt.portrait(context,theme);
         if(art==null)return BatteryArt.draw(context,540,335,theme,level,charging);
-        Bitmap bitmap=Bitmap.createBitmap(480,480,Bitmap.Config.ARGB_8888);
+        Bitmap bitmap=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(bitmap);
+        Path bounds=new Path();
+        bounds.addRoundRect(new RectF(0,0,size,size),size*.19f,size*.19f,Path.Direction.CW);
+        canvas.clipPath(bounds);
         canvas.scale(1.8f,1.8f);
-        canvas.translate(-106.67f,-125.87f);
+        canvas.translate(-size*(.50f-.50f/1.8f),-size*(.54f-.50f/1.8f));
         draw(canvas,art,theme,level,charging);
         return bitmap;
     }
@@ -75,6 +81,7 @@ public final class BatteryLockWallpaper {
             p.setColor(0x47ffffff);
             c.drawCircle(x,y,1+stars.nextFloat()*2.2f,p);
         }
+        p.setAlpha(255); // Do not inherit the opacity of the background stars.
         c.translate(500,cy);
         float fit=Math.min(1,height/1430f);
         c.scale(fit,fit);

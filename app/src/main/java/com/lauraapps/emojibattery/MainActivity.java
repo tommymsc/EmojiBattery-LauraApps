@@ -682,7 +682,7 @@ public final class MainActivity extends Activity {
                 if(hit!=null)image.setImageBitmap(hit);
                 else renderWorker.execute(()->{
                     if(Thread.currentThread().isInterrupted() || generation!=galleryGeneration)return;
-                    android.graphics.Bitmap bmp=BatteryArt.draw(getApplicationContext(),240,150,theme,level,charging);
+                    android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,level,charging,200);
                     thumbnails.put(thumbKey,bmp);
                     uiHandler.post(()->{
                         if(!isFinishing()&&!isDestroyed()&&generation==galleryGeneration)image.setImageBitmap(bmp);
