@@ -30,36 +30,30 @@ def recover_launcher():
             print('Recovered external emulator launcher',flush=True)
             time.sleep(2)
             break
-time.sleep(12)
+time.sleep(18)
 recover_launcher()
-adb('logcat','-c')
-observed=""
-for attempt in range(3):
-    recover_launcher()
-    if attempt==0:adb('shell','am','force-stop',pkg)
-    adb('shell','am','start','-W','-f','0x10008000','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
-    wait_for(['app open impression','opening window closed'],16)
-    time.sleep(2)
-    shot('launch'+str(attempt))
-    if 'app open shown' in report():
-        time.sleep(6)
-        adb('shell','input','keyevent','KEYCODE_BACK')
-    wait_for(['banner impression','banner load failed','ads unavailable'],18)
-    shot('gallery'+str(attempt))
+for attempt in range(2):
+    adb('shell','am','force-stop',pkg)
+    assert 'Success' in adb('shell','pm','clear',pkg)
+    adb('logcat','-c')
+    adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
+    wait_for(['app open impression','opening window closed','gallery visible'],34)
+    time.sleep(1)
+    shot('cold'+str(attempt))
     logs=report()
-    if 'gallery visible' in logs:
-        before, after=logs.split('gallery visible',1)
-        assert 'opening window closed' in before and 'app open presenting' not in after, logs
-        if 'app open presenting' in before:
-            assert any(x in before for x in ('app open dismissed','app open show failed','app open show exception')), logs
-    observed+=logs
     print(logs,flush=True)
-    if 'app open impression' in logs:break
-    if attempt<2:
-        wait_for(['app open cached','app open unavailable'],12)
-        print(report(),flush=True)
-        adb('logcat','-c')
-assert 'opening window started' in logs
-assert 'FATAL EXCEPTION' not in adb('logcat','-d','-b','crash','-s','AndroidRuntime:E')
-for event in ('app open impression','banner impression'):
-    if event not in observed:print('::warning::No SDK callback for '+event)
+    assert logs.count('app open impression')==1, "Missing first-launch impression"
+    assert logs.count('app open presenting')==1
+    assert 'app open cache hit' not in logs and 'app open timeout' not in logs
+    assert 'gallery visible' not in logs.split('app open impression')[0]
+    time.sleep(7)
+    adb('shell','input','keyevent','KEYCODE_BACK')
+    wait_for(['gallery visible'],10)
+    if 'gallery visible' in report():
+        wait_for(['banner impression','banner load failed'],12)
+        shot('gallery'+str(attempt))
+        logs=report()
+        print(logs,flush=True)
+        assert 'app open dismissed' in logs.split('gallery visible')[0]
+        assert 'app open presenting' not in logs.split('gallery visible')[1]
+    assert 'FATAL EXCEPTION' not in adb('logcat','-d','-b','crash','-s','AndroidRuntime:E')

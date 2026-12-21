@@ -93,20 +93,37 @@ public final class MainActivity extends Activity {
             ratingDue=count==3 && !usage.getBoolean("prompted",false);
         }else if(state!=null)ratingDue=state.getBoolean("ratingDue");
         boolean restoringCover=state!=null && state.getBoolean("loading");
+        long elapsed=android.os.SystemClock.elapsedRealtime();
+        boolean resumeOpening=restoringCover && state.containsKey("openingStart")
+                && state.getLong("openingStart")<=elapsed && elapsed<state.getLong("openingDeadline");
         if(launch || restoringCover){
             showOpening();
             // A recreated window must regain focus after the previous ad activity exits.
-            openingFinished=restoringCover;
+            openingFinished=restoringCover && !resumeOpening;
         }else build();
         syncBackNavigation();
-        ads.begin(launch);
+        ads.begin(launch || resumeOpening,state);
         if(state!=null && scroll!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
     }
     private LaunchView cover;
     private void showOpening(){
         LaunchView view=new LaunchView(this);
         cover=view;
-        setContentView(view);
+        FrameLayout stage=new FrameLayout(this);
+        stage.addView(view,new FrameLayout.LayoutParams(-1,-1));
+        Button skip=new Button(this);
+        skip.setText(getString(R.string.guide_skip));
+        skip.setAllCaps(false);
+        skip.setTextColor(Color.WHITE);
+        skip.setBackground(solid(0xff493c82,24));
+        skip.setPadding(dp(22),0,dp(22),0);
+        skip.setVisibility(View.GONE);
+        skip.setOnClickListener(v->{if(cover==view)ads.skipOpening();});
+        FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(-2,dp(48),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+        params.bottomMargin=dp(54);
+        stage.addView(skip,params);
+        setContentView(stage);
+        uiHandler.postDelayed(()->{if(cover==view && !isDestroyed())skip.setVisibility(View.VISIBLE);},3500);
         view.requestFocus();
         int theme=selection;
         wallpaperWorker.execute(()->{
@@ -143,6 +160,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out){
         out.putInt("guideStep",guideStep);
         out.putBoolean("loading",cover!=null);
+        if(cover!=null && !openingFinished && ads!=null)ads.saveOpening(out);
         out.putBoolean("ratingDue",ratingDue);
         if(ads!=null)out.putInt("adVisits",ads.count());
         out.putInt("galleryScrollY",galleryScrollY);out.putString("searchText",searchText);out.putBoolean("editing",editing);out.putInt("filter",filter);out.putInt("galleryLimit",galleryLimit);out.putInt("previewValue",previewValue);out.putInt("selection",selection);out.putInt("scrollY",scroll==null?0:scroll.getScrollY());super.onSaveInstanceState(out);

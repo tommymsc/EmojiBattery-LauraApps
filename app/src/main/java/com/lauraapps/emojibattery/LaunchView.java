@@ -5,7 +5,7 @@ import android.graphics.*;
 import android.os.SystemClock;
 import android.view.View;
 
-/** Non-interactive first frame, drawn over the gallery while the SDK starts. */
+/** First frame while preparing the gallery and requesting the opening ad. */
 final class LaunchView extends View {
     private final Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final RectF box=new RectF();
@@ -37,7 +37,7 @@ final class LaunchView extends View {
         if(unit<=0)return;
         long elapsed=SystemClock.elapsedRealtime()-start;
         float t=elapsed/1000f, wave=(float)Math.sin(3.6*t);
-        float progress=Math.min(1f,elapsed/(float)OpeningWindow.LIMIT);
+        float progress=.5f+.5f*(float)Math.sin(t*2.4);
         ink.setStyle(Paint.Style.FILL);
         ink.setShader(sky);
         c.drawRect(0,0,getWidth(),getHeight(),ink);
@@ -84,9 +84,9 @@ final class LaunchView extends View {
         ink.setColor(0x35ffffff);
         c.drawRoundRect(-105,169,105,177,4,4,ink);
         ink.setShader(ribbon);
-        c.drawRoundRect(-105,169,-97+202*progress,177,4,4,ink);
+        c.drawRoundRect(-105+148*progress,169,-43+148*progress,177,4,4,ink);
         ink.setShader(null);
         c.restore();
-        if(progress<1 && isShown())postInvalidateOnAnimation();
+        if(isShown())postInvalidateOnAnimation();
     }
 }

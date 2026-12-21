@@ -1,0 +1,5 @@
+<resources>
+    <style name="EmojiLaunch" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#101437</item>
+    </style>
+</resources>

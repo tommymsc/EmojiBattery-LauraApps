@@ -50,7 +50,9 @@ final class AdsController {
     private static long requestedAt;
     private static int consentGeneration;
     private static final long MAX_AGE=3*60*60*1000L;
-    private boolean attempted,loadingOpening;
+    private boolean attempted, cold;
+    private static boolean loadingOpening;
+    private static java.lang.ref.WeakReference<AdsController> current=new java.lang.ref.WeakReference<>(null);
     private static boolean sdkReady;
     private long leftAt;
     private boolean canReturn;
@@ -114,10 +116,23 @@ final class AdsController {
     }
     private OpeningWindow opening;
     private final Runnable timeout=()->{log("app open timeout");skipOpening();};
-    void begin(boolean launch){
+    void saveOpening(android.os.Bundle out){
+        if(cold && opening!=null && opening.waiting()){
+            out.putLong("openingStart",opening.start());
+            out.putLong("openingDeadline",opening.deadline());
+        }
+    }
+    private void scheduleTimeout(){
+        handler.removeCallbacks(timeout);
+        handler.postDelayed(timeout,opening.remaining(now()));
+    }
+    void begin(boolean launch,android.os.Bundle saved){
+        current=new java.lang.ref.WeakReference<>(this);
+        cold=launch;
         if(launch){
-            opening=new OpeningWindow(now());
-            handler.postDelayed(timeout,OpeningWindow.LIMIT);
+            opening=saved==null?new OpeningWindow(now()):
+                    new OpeningWindow(saved.getLong("openingStart"),saved.getLong("openingDeadline"));
+            scheduleTimeout();
             log("opening window started");
         }
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false))return;
@@ -151,7 +166,8 @@ final class AdsController {
     private void requestOpening(){
         if(attempted || opening==null)return;
         attempted=true;
-        opening.request(now());
+        boolean active=opening.request(now());
+        if(cold && active)scheduleTimeout();
         if(cachedOpening!=null && now()-requestedAt<MAX_AGE){
             log("app open cache hit");
             tryShowOpening();
@@ -161,19 +177,22 @@ final class AdsController {
         loadOpening();
     }
     private void loadOpening(){
-        if(loadingOpening || !allowed())return;
+        if(loadingOpening){log("app open request already in flight");return;}
+        if(!allowed())return;
         loadingOpening=true;
         final int generation=consentGeneration;
         final long sent=now();
-        log("app open request");
+        if(opening!=null && opening.waiting())log("app open request");
+        else log("app open preload");
         try{
             AppOpenAd.load(activity.getApplicationContext(),BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
                 new AppOpenAd.AppOpenAdLoadCallback(){
                     @Override public void onAdFailedToLoad(LoadAdError error){
                         loadingOpening=false;
-                        if(generation!=consentGeneration || !alive())return;
-                        log("app open unavailable "+error.getCode()+" "+error.getMessage());
-                        skipOpening();
+                        AdsController target=current.get();
+                        if(generation!=consentGeneration || target==null || !target.alive())return;
+                        target.log("app open unavailable "+error.getCode()+" "+error.getMessage());
+                        if(target.attempted)target.skipOpening();
                     }
                     @Override public void onAdLoaded(AppOpenAd ad){
                         loadingOpening=false;
@@ -181,9 +200,13 @@ final class AdsController {
                         if(cachedOpening!=null && requestedAt>sent)return;
                         cachedOpening=ad;
                         requestedAt=sent;
-                        if(!alive() || opening==null || !opening.waiting()){log("app open cached for next launch");return;}
-                        log("app open loaded");
-                        tryShowOpening();
+                        AdsController target=current.get();
+                        if(target==null || !target.alive() || target.opening==null || !target.opening.waiting()){
+                            log("app open cached for next launch");return;
+                        }
+                        target.log("app open loaded");
+                        target.loadVisible();
+                        target.tryShowOpening();
                     }
                 });
         }catch(RuntimeException ex){loadingOpening=false;log("app open load exception");skipOpening();}
@@ -196,6 +219,7 @@ final class AdsController {
         consentReady=true;
         if(!allowed()){invalidateOpening();log("ads unavailable: consent cannot request ads");clearAds();skipOpening();return;}
         if(sdkReady)initialized=true;
+        if(cachedOpening!=null && !consentForm && foreground)loadVisible();
         if(!initialized&&!initializing){
             log("consent ok, SDK starting");
             initializing=true;
