@@ -46,20 +46,17 @@ public final class MainActivity extends Activity {
     private final Handler searchHandler=new Handler(Looper.getMainLooper());
     private final Runnable searchRefresh=this::refreshSearchResults;
     private void refreshSearchResults(){if(!editing&&gallery!=null){galleryLimit=16;renderGallery();}}
-    private TextView widgetAction,widgetCountNotice;
     private static final long PIN_COOLDOWN_MS=60000L;
     private LinearLayout modePanel,levelControls;
     private final android.util.LruCache<String,android.graphics.Bitmap> thumbnails=new android.util.LruCache<String,android.graphics.Bitmap>(8*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
     private final android.util.LruCache<String,android.graphics.Bitmap> previews=new android.util.LruCache<String,android.graphics.Bitmap>(5*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
     private String requestedPreview="";
-    private View customAnchor;
     private final int[] paletteNames={R.string.palette_0,R.string.palette_1,R.string.palette_2,R.string.palette_3,R.string.palette_4,R.string.palette_5,R.string.palette_6};
     private ScrollView scroll;
     private LinearLayout root;
     private LinearLayout gallery,filters;
     private ImageView heroArt;
     private TextView heroStatus,selectionLabel;
-    private View galleryAnchor;
     private ObjectAnimator pulse;
     private boolean listening=false;
     private final java.util.concurrent.ThreadPoolExecutor renderWorker=new java.util.concurrent.ThreadPoolExecutor(1,1,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.LinkedBlockingQueue<>());
@@ -126,7 +123,6 @@ public final class MainActivity extends Activity {
             listening=true;
         }
         updatePreview();
-        updateWidgetAction();
         BatteryWidgetProvider.refreshAsync(this);
         if(pulse!=null && !pulse.isStarted()) pulse.start();
     }
@@ -226,15 +222,14 @@ public final class MainActivity extends Activity {
             });
             screen.requestApplyInsets();
         }
-        widgetAction=null;widgetCountNotice=null;
         heroArt=null;requestedPreview="";previewGeneration++;previewWorker.getQueue().clear();
         drawHeader();
         if(editing){
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->showGallery());
-            drawHero();drawModeSelector();drawCustomize();
+            drawHero();drawCustomize();drawModeSelector();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);root.addView(edit,lp(-1,48,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
-            drawGallery();drawFooter();
+            drawGallery();
         }
         if(ads!=null)ads.hosts(bannerSlot);
         scroll.post(()->scroll.scrollTo(0,0));
@@ -287,11 +282,10 @@ public final class MainActivity extends Activity {
 
     private int guideStep=-1;
     private LinearLayout guide;
-    private Button guideButton;
     private void finishGuide(){
         guideStep=-1;
         getSharedPreferences("welcome",0).edit().putBoolean("done",true).apply();
-        renderGuide();
+        if(guide!=null)renderGuide();
     }
     private Button guideAction(int label, View.OnClickListener listener){
         Button button=new Button(this);
@@ -308,13 +302,6 @@ public final class MainActivity extends Activity {
         return button;
     }
     private void guideControls(){
-        LinearLayout controls=row();
-        guideButton=guideAction(R.string.quick_guide,v->{guideStep=0;renderGuide();});
-        controls.addView(guideButton,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
-        right.setMarginStart(dp(8));
-        controls.addView(guideAction(R.string.play_rating,v->openListing()),right);
-        root.addView(controls,lp(-1,-2,10));
         guide=col();
         guide.setPadding(dp(14),dp(14),dp(14),dp(14));
         guide.setBackground(gradient(new int[]{0xFF302477,0xFF233775},18,0xFF9889EF));
@@ -325,8 +312,6 @@ public final class MainActivity extends Activity {
     private void renderGuide(){
         guide.removeAllViews();
         guide.setVisibility(guideStep<0?View.GONE:View.VISIBLE);
-        guideButton.setEnabled(guideStep<0);
-        guideButton.setAlpha(guideStep<0?1f:0.65f);
         if(guideStep<0)return;
         int[] titles={R.string.guide_choose,R.string.guide_preview,R.string.guide_pin};
         int[] tips={R.string.guide_choose_tip,R.string.guide_preview_tip,R.string.guide_pin_tip};
@@ -370,11 +355,47 @@ public final class MainActivity extends Activity {
             return true;
         });
         top.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
-        TextView lang=text("🌐 "+getString(R.string.language_button),12,0xFFFFE394,true);
-        lang.setPadding(dp(8),0,dp(8),0);lang.setMinHeight(dp(48));lang.setFocusable(true);lang.setContentDescription("language_selector");
-        top.addView(lang);lang.setOnClickListener(v->chooseLanguage());
+        Button settings=guideAction(R.string.settings_menu,v->settingsMenu());
+        settings.setContentDescription("settings_menu");
+        top.addView(settings);
         drawScreenTools();
         if(!editing)guideControls();
+    }
+    private void settingsMenu(){
+        String[] items={getString(R.string.language_button),getString(R.string.quick_guide),
+                getString(R.string.widget_menu),getString(R.string.play_rating),
+                getString(R.string.share),getString(R.string.privacy_read),getString(R.string.ads_privacy_options)};
+        new AlertDialog.Builder(this).setTitle(R.string.settings_menu).setItems(items,(d,which)->{
+            switch(which){
+                case 0:chooseLanguage();break;
+                case 1:
+                    if(editing)showGallery();
+                    guideStep=0;renderGuide();scroll.post(()->scroll.scrollTo(0,0));break;
+                case 2:widgetOptions();break;
+                case 3:openListing();break;
+                case 4:
+                    Intent out=new Intent(Intent.ACTION_SEND).setType("text/plain");
+                    out.putExtra(Intent.EXTRA_TEXT,getString(R.string.share_message));
+                    startActivity(Intent.createChooser(out,getString(R.string.share)));break;
+                case 5:new AlertDialog.Builder(this).setTitle(R.string.privacy_full_title)
+                        .setMessage(R.string.privacy_full_body).setPositiveButton(android.R.string.ok,null).show();break;
+                case 6:ads.privacy();break;
+            }
+        }).show();
+    }
+    private void widgetOptions(){
+        boolean active=BatteryWidgetProvider.ownWallpaper(this);
+        boolean installed=widgetCount()>0;
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(R.string.widget_menu);
+        if(active){
+            dialog.setMessage(installed?R.string.widget_hidden_help:R.string.widget_live_help)
+                    .setPositiveButton(android.R.string.ok,null);
+        }else{
+            dialog.setMessage(R.string.widget_optional)
+                  .setNegativeButton(android.R.string.cancel,null)
+                  .setPositiveButton(installed?R.string.widget_update_existing:R.string.button_add,(d,i)->pin());
+        }
+        dialog.show();
     }
     private void chooseLanguage(){
         String current=AppLanguage.selected(this);
@@ -392,9 +413,6 @@ public final class MainActivity extends Activity {
         panel.setBackground(gradient(new int[]{0xFF172B7A,0xFF5431A7,0xFFB656B6},24,0xFF8FE2FF));
         panel.setElevation(dp(6));
         root.addView(panel,lp(-1,-2,19));
-        TextView tag=text("✦    "+getString(R.string.hero_tag)+"    ✦",12,0xFFFFE7B9,true);
-        tag.setGravity(Gravity.CENTER);
-        panel.addView(tag,lp(-1,24,3));
         heroArt=new ImageView(this);
         heroArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
         heroArt.setAdjustViewBounds(true);
@@ -403,32 +421,6 @@ public final class MainActivity extends Activity {
         heroStatus.setGravity(Gravity.CENTER);
         heroStatus.setContentDescription("battery_status");
         panel.addView(heroStatus,lp(-1,-2,0));
-        TextView real=action(getString(R.string.real_battery_action),false,0);
-        real.setOnClickListener(v->{previewValue=-1;refreshLevels();updatePreview();});
-        panel.addView(real,lp(-1,48,8));
-        TextView helpGuide=text(getString(R.string.battery_guide_short),12,WHITE,false);panel.addView(helpGuide,lp(-1,-2,5));helpGuide.setOnClickListener(v->new AlertDialog.Builder(this).setMessage(R.string.battery_guide).setPositiveButton(android.R.string.ok,null).show());
-        widgetAction=action(getString(R.string.button_add),true,0);
-        widgetAction.setOnClickListener(v->pin());
-        panel.addView(widgetAction,lp(-1,55,12));
-        widgetCountNotice=text("",12,WHITE,false);
-        panel.addView(widgetCountNotice,lp(-1,-2,5));
-        updateWidgetAction();
-        TextView help=text(getString(R.string.widget_help),11,0xFFE5DBFF,false);
-        help.setGravity(Gravity.CENTER);
-        panel.addView(help,lp(-1,-2,6));
-    }
-    private void drawMenu(){
-        LinearLayout area=col();
-        root.addView(area,lp(-1,-2,17));
-        TextView explore=action(getString(R.string.button_gallery),true,0);
-        area.addView(explore,lp(-1,55,0));
-        explore.setOnClickListener(v->jumpTo(galleryAnchor));
-        TextView personalize=action(getString(R.string.customize_title),false,0);
-        area.addView(personalize,lp(-1,52,10));
-        personalize.setOnClickListener(v->jumpTo(customAnchor));
-        TextView apply=action(getString(R.string.button_apply),false,0);
-        area.addView(apply,lp(-1,52,10));
-        apply.setOnClickListener(v->applyExisting());
     }
     private void drawModeSelector(){
         LinearLayout panel=col();
@@ -462,12 +454,12 @@ public final class MainActivity extends Activity {
         panel.setPadding(dp(6),dp(4),dp(6),dp(4));
         panel.setBackground(gradient(new int[]{0xFF35367A,0xFF242356},22,0xFF786CD2));
         root.addView(panel,lp(-1,-2,4));
+        tool(panel,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper());
         tool(panel,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
             new AlertDialog.Builder(this).setTitle(R.string.dream_name).setMessage(R.string.dream_guide)
                 .setPositiveButton(R.string.open_dream_settings,(dialog,which)->openDreamSettings())
                 .setNegativeButton(android.R.string.cancel,null).show());
         tool(panel,R.string.dream_preview,R.drawable.ic_dream_play,0xFFE5C6FF,v->previewDream());
-        tool(panel,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper());
     }
     private void tool(LinearLayout panel,int label,int icon,int tint,View.OnClickListener listener){
         Button b=new Button(this);
@@ -484,7 +476,7 @@ public final class MainActivity extends Activity {
         b.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph,null,getDrawable(R.drawable.ic_tool_arrow),null);
         b.setCompoundDrawablePadding(dp(10));
         b.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x44ffffff),solid(0x10ffffff,16),null));
+                android.content.res.ColorStateList.valueOf(0x44ffffff),solid(label==R.string.set_lock_wallpaper?0xff6546be:0x10ffffff,16),null));
         b.setOnClickListener(listener);
         panel.addView(b,lp(-1,-2,panel.getChildCount()==0?0:3));
     }
@@ -520,6 +512,7 @@ public final class MainActivity extends Activity {
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int height=Math.round(getResources().getDisplayMetrics().heightPixels*.45f);
         content.addView(image,new LinearLayout.LayoutParams(-1,height));
+        if(widgetCount()>0)content.addView(text(getString(R.string.widget_hidden_help),13,0xff433d5b,false),lp(-1,-2,4));
         android.widget.CheckBox level=new android.widget.CheckBox(this);
         level.setText(R.string.snapshot_level);
         level.setChecked(true);
@@ -598,15 +591,8 @@ public final class MainActivity extends Activity {
             });
         });
     }
-    private void jumpTo(View target){
-        if(target==null)return;
-        scroll.post(()->scroll.smoothScrollTo(0,Math.max(0,target.getTop()-dp(20))));
-    }
     private void drawGallery(){
-        galleryAnchor=text("✦  "+getString(R.string.section_explore),23,WHITE,true);
-        root.addView(galleryAnchor,lp(-1,-2,26));
-        TextView sub=text(getString(R.string.gallery_subtitle),13,MUTED,false);
-        root.addView(sub,lp(-1,-2,4));
+        root.addView(text(getString(R.string.section_explore),21,WHITE,true),lp(-1,-2,15));
         filters=row();
         android.widget.HorizontalScrollView categoryScroll=new android.widget.HorizontalScrollView(this);
         categoryScroll.setHorizontalScrollBarEnabled(false);
@@ -736,36 +722,35 @@ public final class MainActivity extends Activity {
     }
     private void drawCustomize(){
         LinearLayout section=col();
-        customAnchor=section;
         section.setPadding(dp(13),dp(13),dp(13),dp(13));
         section.setBackground(gradient(new int[]{0xFF282377,0xFF423390},20,0xFF8863DE));
-        root.addView(section,lp(-1,-2,24));
+        root.addView(section,lp(-1,-2,8));
         int ni=ThemeCatalog.newIndex(selection);
         selectionLabel=text(getString(ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]),19,WHITE,true);
         selectionLabel.setContentDescription("selected_mascot_"+selection);
         section.addView(selectionLabel);
         section.addView(text(getString(R.string.palette_title),16,WHITE,true),lp(-1,-2,12));
-        final TextView[] swatches=new TextView[ThemeCatalog.PALETTES];
-        for(int start=0;start<ThemeCatalog.PALETTES;start+=3){
-            LinearLayout colors=row();
-            section.addView(colors,lp(-1,39,5));
-            for(int i=start;i<Math.min(start+3,ThemeCatalog.PALETTES);i++){
-                final int palette=i;
-                final int theme=ThemeCatalog.withPalette(selection,palette);
-                TextView swatch=text(getString(paletteNames[i])+(ThemeCatalog.palette(selection)==i?" ✓":""),12,WHITE,true);
-                swatches[i]=swatch;swatch.setGravity(Gravity.CENTER);
-                swatch.setBackground(solid(ThemeCatalog.background(theme),14));
-                LinearLayout.LayoutParams colorParams=new LinearLayout.LayoutParams(0,-1,1);
-                colorParams.rightMargin=dp(5);
-                colors.addView(swatch,colorParams);
-                swatch.setOnClickListener(v->{
-                    selection=ThemeCatalog.withPalette(selection,palette);ThemeCatalog.save(this,selection);
-                    for(int k=0;k<swatches.length;k++)if(swatches[k]!=null)swatches[k].setText(getString(paletteNames[k])+(k==palette?" ✓":""));
-                    selectionLabel.setContentDescription("selected_mascot_"+selection);
-                    BatteryWidgetProvider.applyToAll(this);updatePreview();
-                });
-            }
+        LinearLayout colors=row();
+        section.addView(colors,lp(-1,50,6));
+        for(int i=0;i<ThemeCatalog.PALETTES;i++){
+            final int index=i;
+            TextView swatch=text("",17,0xFF15213C,true);
+            swatch.setGravity(Gravity.CENTER);
+            swatch.setFocusable(true);
+            swatch.setContentDescription(getString(paletteNames[i]));
+            colors.addView(swatch,new LinearLayout.LayoutParams(0,-1,1));
+            swatch.setOnClickListener(v->{
+                selection=ThemeCatalog.withPalette(selection,index);
+                ThemeCatalog.save(this,selection);
+                ThemeCatalog.setAuto(this,false);
+                fillModes();
+                colorSelection(colors);
+                selectionLabel.setContentDescription("selected_mascot_"+selection);
+                BatteryWidgetProvider.applyToAll(this);
+                updatePreview();
+            });
         }
+        colorSelection(colors);
         TextView instruction=text(getString(R.string.preview_levels),13,MUTED,false);
         section.addView(instruction,lp(-1,-2,6));
         LinearLayout switches=row();levelControls=switches;
@@ -774,13 +759,17 @@ public final class MainActivity extends Activity {
         level(switches,"15%",15);level(switches,"40%",40);
         level(switches,"70%",70);level(switches,"100%",100);
         level(switches,"⚡",-2);
-        TextView tip=text(getString(R.string.preview_hint),11,0xFFD8D4FF,false);
-        section.addView(tip,lp(-1,-2,8));
-        TextView apply=text("✓  "+getString(R.string.button_apply),14,WHITE,true);
-        apply.setGravity(Gravity.CENTER);
-        apply.setBackground(gradient(new int[]{0xFF26BFF6,0xFFB654E3},14,0xFF95D7FF));
-        apply.setOnClickListener(v->applyExisting());
-        section.addView(apply,lp(-1,46,14));
+    }
+    private void colorSelection(LinearLayout colors){
+        for(int i=0;i<colors.getChildCount();i++){
+            TextView swatch=(TextView)colors.getChildAt(i);
+            boolean selected=ThemeCatalog.palette(selection)==i;
+            swatch.setSelected(selected);
+            swatch.setText(selected?"✓":"");
+            GradientDrawable tile=solid(ThemeCatalog.accent(ThemeCatalog.withPalette(selection,i)),13);
+            if(selected)tile.setStroke(dp(3),WHITE);
+            swatch.setBackground(new android.graphics.drawable.InsetDrawable(tile,dp(2),dp(5),dp(2),dp(5)));
+        }
     }
     private void level(LinearLayout items,String caption,int percent){
         TextView chip=text(caption,11,previewValue==percent?WHITE:0xFFE1D8FF,true);
@@ -792,30 +781,6 @@ public final class MainActivity extends Activity {
         chip.setSelected(previewValue==percent);chip.setFocusable(true);chip.setContentDescription("battery_preview_"+percent);chip.setTag(percent);chip.setOnClickListener(v->{previewValue=percent;refreshLevels();updatePreview();});
     }
     private void refreshLevels(){if(levelControls==null)return;for(int i=0;i<levelControls.getChildCount();i++){TextView chip=(TextView)levelControls.getChildAt(i);boolean active=((Integer)chip.getTag())==previewValue;chip.setSelected(active);chip.setTextColor(active?WHITE:0xFFE1D8FF);chip.setBackground(active?gradient(new int[]{0xFF06B6EF,0xFF9165EF},13,0xFFA2E6FF):solid(0xFF352A73,13));}}
-    private void drawFooter(){
-        LinearLayout card=col();
-        card.setPadding(dp(14),dp(15),dp(14),dp(15));
-        card.setBackground(gradient(new int[]{0xFF30237B,0xFF283D8B},18,0xFF6B60A9));
-        root.addView(card,lp(-1,-2,18));
-        card.addView(text("🔒  "+getString(R.string.privacy_title),15,WHITE,true));
-        card.addView(text(getString(R.string.privacy_info),12,MUTED,false),lp(-1,-2,6));
-        TextView privacy=action(getString(R.string.privacy_read),false,0);
-        privacy.setOnClickListener(v->new AlertDialog.Builder(this)
-            .setTitle(R.string.privacy_full_title)
-            .setMessage(R.string.privacy_full_body)
-            .setPositiveButton(android.R.string.ok,null)
-            .show());
-        card.addView(privacy,lp(-1,50,12));
-        TextView options=action(getString(R.string.ads_privacy_options),false,0);options.setOnClickListener(v->{if(ads!=null)ads.privacy();});card.addView(options,lp(-1,50,8));
-        TextView share=text("♡  "+getString(R.string.share_design)+"   ↗",15,0xFFFFC4EB,true);
-        share.setGravity(Gravity.CENTER);
-        root.addView(share,lp(-1,52,8));
-        share.setOnClickListener(v->{
-            Intent out=new Intent(Intent.ACTION_SEND);out.setType("text/plain");
-            out.putExtra(Intent.EXTRA_TEXT,getString(R.string.share_message));
-            startActivity(Intent.createChooser(out,getString(R.string.share)));
-        });
-    }
     private void updatePreview(){
         if(heroArt==null)return;
         BatteryState actual=liveBattery!=null?liveBattery:BatteryState.read(this);
@@ -831,7 +796,7 @@ public final class MainActivity extends Activity {
             if(cached!=null)heroArt.setImageBitmap(cached);
             else previewWorker.execute(()->{
                 if(Thread.currentThread().isInterrupted()||generation!=previewGeneration)return;
-                android.graphics.Bitmap bmp=BatteryArt.draw(getApplicationContext(),540,335,theme,pct,charging);
+                android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,pct,charging);
                 previews.put(key,bmp);
                 uiHandler.post(()->{if(!isFinishing()&&!isDestroyed()&&generation==previewGeneration&&heroArt!=null)heroArt.setImageBitmap(bmp);});
             });
@@ -844,23 +809,13 @@ public final class MainActivity extends Activity {
     private int widgetCount(){
         return AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this,BatteryWidgetProvider.class)).length;
     }
-    private void updateWidgetAction(){
-        int count=widgetCount();
-        if(count>0)getSharedPreferences("widget_pin",0).edit().remove("requested_at").apply();
-        if(widgetAction!=null)widgetAction.setText(getString(count>0?R.string.widget_update_existing:R.string.button_add)+"    ›");
-        if(widgetCountNotice!=null){
-            widgetCountNotice.setVisibility(count>1?View.VISIBLE:View.GONE);
-            widgetCountNotice.setText(getString(R.string.widget_duplicate_notice));
-        }
-    }
-    private void applyExisting(){pin();}
     private void pin(){
         AppWidgetManager am=AppWidgetManager.getInstance(this);
         ComponentName provider=new ComponentName(this,BatteryWidgetProvider.class);
+        if(BatteryWidgetProvider.ownWallpaper(this)){widgetOptions();return;}
         if(widgetCount()>0){
             BatteryWidgetProvider.applyToAll(this);
-            updateWidgetAction();
-            Toast.makeText(this,widgetCount()>1?R.string.widget_duplicate_notice:R.string.text_apply_success,Toast.LENGTH_LONG).show();
+                Toast.makeText(this,widgetCount()>1?R.string.widget_duplicate_notice:R.string.text_apply_success,Toast.LENGTH_LONG).show();
             return;
         }
         android.content.SharedPreferences prefs=getSharedPreferences("widget_pin",0);

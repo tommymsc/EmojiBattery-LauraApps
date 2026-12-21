@@ -67,7 +67,7 @@ with open("qa-opening.png","wb") as shot:
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=shot,check=True,timeout=30)
 # Wait for the initial gallery without swiping away from its top controls.
 for attempt in range(15):
-    if locate("language_selector"):
+    if locate("settings_menu"):
         break
     time.sleep(2)
 else:
@@ -119,6 +119,15 @@ def wait_render():
 assert visible("Live fill and percentage")
 wait_render()
 snap("live-level")
+try:
+    adb("shell","dumpsys","battery","unplug")
+    adb("shell","dumpsys","battery","set","status","3")
+    for level,color in ((17,"red"),(85,"green")):
+        adb("shell","dumpsys","battery","set","level",str(level))
+        time.sleep(2)
+        snap("live-"+color)
+finally:
+    adb("shell","dumpsys","battery","reset")
 tap_label("Live fill and percentage")
 wait_render()
 snap("static-lock")
@@ -126,12 +135,14 @@ adb("shell","input","keyevent","KEYCODE_BACK")
 time.sleep(1)
 check_tools()
 
+tap("settings_menu","up")
+snap("settings")
 assert visible("Rate on Google Play")
-if not visible("Next"):
-    tap_label("Quick guide")
+tap_label("Quick guide")
 tap_label("Next")
 tap_label("Previous")
 tap_label("Skip")
+tap("settings_menu","up")
 tap_label("Quick guide")
 tap_label("Next")
 tap_label("Next")
@@ -156,7 +167,7 @@ tap("automatic_battery_mode")
 assert "✓" in seek("automatic_battery_mode")[0], "Automatic mode did not activate"
 tap("fixed_battery_mode","up")
 assert "✓" in seek("fixed_battery_mode","up")[0], "Fixed mode did not activate"
-tap("battery_preview_15")
+tap("battery_preview_15","up")
 assert locate("battery_preview_15"), "Preview controls disappeared"
 tap("battery_preview_100")
 tap("battery_preview_-1")
@@ -192,7 +203,8 @@ if not selected:
     time.sleep(.5)
     selected=[n.get("content-desc","") for n in hierarchy().iter("node") if n.get("content-desc","").startswith("selected_mascot_")]
 assert selected, "Selected mascot title missing"
-tap("language_selector","up")
+tap("settings_menu","up")
+tap_label("Language")
 def pick_language(label):
     for n in hierarchy().iter("node"):
         if n.get("text")==label:
@@ -204,7 +216,9 @@ def pick_language(label):
 pick_language("Español")
 assert "Volver" in seek("back_to_gallery","up")[0], "Language change left editor"
 assert seek(selected[0],"down"), "Selected mascot changed"
-tap("language_selector","up")
+snap("spanish")
+tap("settings_menu","up")
+tap_label("Idioma")
 pick_language("English")
 assert "Back to gallery" in seek("back_to_gallery","up")[0]
 tap("back_to_gallery","up")

@@ -46,9 +46,9 @@
 <string name="hero_tag">YOUR LIVE BATTERY</string>
 <string name="hero_title">Cute battery, happy phone</string>
 <string name="hero_subtitle">Colorful friends that react to every charge.</string>
-<string name="section_explore">Explore Widgets</string>
+<string name="section_explore">Choose a character</string>
 <string name="section_preview">LIVE PREVIEW</string>
-<string name="button_add">Add to home screen</string>
+<string name="button_add">Add widget</string>
 <string name="button_apply">Use on my widgets</string>
 <string name="share_design">Share</string>
 <string name="filter_all">All</string>
@@ -69,9 +69,9 @@
 <string name="set_lock_wallpaper">Set battery wallpaper</string>
 <string name="lock_static_notice">Live wallpaper destinations depend on your phone.</string>
 <string name="dream_unavailable">Screensaver settings are unavailable on this device. You can still use the home-screen widgets.</string>
-<string name="wallpaper_confirm_title">Battery wallpaper</string>
+<string name="wallpaper_confirm_title">Wallpaper preview</string>
 <string name="snapshot_level">Live fill and percentage</string>
-<string name="wallpaper_confirm_message">Choose the screen in Android. Some phones require both home and lock screens. Turn off live mode to apply a still lock image without a percentage.</string>
+<string name="wallpaper_confirm_message">Select your screen in Android. Turn off live mode for a fixed lock screen image without a percentage.</string>
 <string name="apply_wallpaper">Apply wallpaper</string>
 <string name="wallpaper_applied">Lock-screen wallpaper updated.</string>
 <string name="wallpaper_failed">Could not set this wallpaper on your device. Your existing background was not intentionally changed.</string>
@@ -85,7 +85,7 @@
 <string name="mode_fixed_desc">Keep your chosen mascot; the battery colors and level react in real time while the app is open.</string>
 <string name="mode_auto_desc">Changes mascots when battery levels shift. Widgets refresh on the schedule controlled by Android and on power events.</string>
 <string name="mode_now_active">Active mode</string>
-<string name="palette_title">Choose a color collection</string>
+<string name="palette_title">Color palette</string>
 <string name="palette_0">Berry</string>
 <string name="palette_1">Lavender</string>
 <string name="palette_2">Mint</string>
@@ -188,7 +188,7 @@
 <string name="dream_preview">Preview screensaver</string>
 <string name="dream_preview_notice">This preview does not activate the Android system screensaver.</string>
 <string name="back_gallery">Back to gallery</string>
-<string name="edit_selected">Edit selected mascot</string>
+<string name="edit_selected">Customize colors</string>
 <string name="battery_guide_short">Widget setup: tap here for help.</string>
 <string name="widget_update_existing">Update existing widget</string>
 <string name="widget_duplicate_notice">More than one widget is installed. To keep only one, long-press the extra widget on your home screen and select Remove. Android controls removal.</string>
@@ -205,15 +205,20 @@
     <string name="exit_confirm">Exit</string>
     <string name="play_unavailable">Google Play could not open. Try again later.</string>
     <string name="guide_choose">1/3 · Choose a mascot</string>
-    <string name="guide_choose_tip">Search by name or browse categories. Tap a mascot to open the editor. Your choice also updates existing widgets.</string>
+    <string name="guide_choose_tip">Tap a character below or use search to find your favorite.</string>
     <string name="guide_preview">2/3 · Try different battery levels</string>
-    <string name="guide_preview_tip">Pick a color and preview different percentages. Use fixed mode to keep your mascot or automatic mode to let it change with the battery.</string>
-    <string name="guide_pin">3/3 · Add your widget</string>
-    <string name="guide_pin_tip">Tap Add widget to home screen and confirm. If your phone does not show a prompt, touch and hold the home screen, open Widgets and find Emoji Battery.</string>
+    <string name="guide_preview_tip">Pick a color and preview how the frame fills as your battery charges.</string>
+    <string name="guide_pin">3/3 · Set your wallpaper</string>
+    <string name="guide_pin_tip">Choose Set battery wallpaper and confirm in Android. The widget in Settings is optional.</string>
     <string name="guide_skip">Skip</string>
     <string name="guide_previous">Previous</string>
     <string name="guide_done">Got it</string>
     <string name="guide_next">Next</string>
     <string name="launch_caption">Getting your gallery ready…</string>
 <string name="live_unavailable">Your phone could not open the live wallpaper picker.</string>
+<string name="settings_menu">Settings</string>
+<string name="widget_menu">Home screen widget</string>
+<string name="widget_hidden_help">The live wallpaper hides the extra widget. To free its space, press and hold the widget area on your home screen and tap Remove.</string>
+<string name="widget_live_help">Your wallpaper already shows the battery. No extra widget is needed.</string>
+<string name="widget_optional">A widget adds a separate battery card to your home screen. To use just one centered character, choose Set battery wallpaper instead.</string>
 </resources>

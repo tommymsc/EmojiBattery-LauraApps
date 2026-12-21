@@ -12,6 +12,20 @@ public final class BatteryWallpaperService extends WallpaperService {
         private boolean visible,ready,listening;
         private int lastPercent=-2,lastTheme=-1;
         private boolean lastCharging;
+        private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
+        private float pulse;
+        private int phase;
+        private final Runnable shimmer=new Runnable(){
+            @Override public void run(){
+                if(!visible || !ready || !lastCharging)return;
+                pulse=(float)Math.sin(Math.PI*(++phase)/12);
+                render(BatteryState.read(BatteryWallpaperService.this),true);
+                if(phase<12)handler.postDelayed(this,100);
+            }
+        };
+        private final SharedPreferences.OnSharedPreferenceChangeListener changed=(prefs,key)->{
+            if(visible && ready)render(BatteryState.read(BatteryWallpaperService.this),true);
+        };
         private final BroadcastReceiver receiver=new BroadcastReceiver(){
             @Override public void onReceive(Context context,Intent intent){
                 render(BatteryState.fromIntent(intent),false);
@@ -24,10 +38,15 @@ public final class BatteryWallpaperService extends WallpaperService {
                     androidx.core.content.ContextCompat.registerReceiver(BatteryWallpaperService.this,
                         receiver,new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
                         androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+                    getSharedPreferences("style",0).registerOnSharedPreferenceChangeListener(changed);
+                    if(!isPreview())BatteryWidgetProvider.refreshAsync(BatteryWallpaperService.this);
                     listening=true;
                 }
                 render(BatteryState.read(BatteryWallpaperService.this),true);
             }else if(listening){
+                handler.removeCallbacks(shimmer);
+                pulse=0;
+                getSharedPreferences("style",0).unregisterOnSharedPreferenceChangeListener(changed);
                 unregisterReceiver(receiver);
                 listening=false;
             }
@@ -60,6 +79,12 @@ public final class BatteryWallpaperService extends WallpaperService {
         private void render(BatteryState state,boolean force){
             if(!visible || !ready)return;
             Context ctx=BatteryWallpaperService.this;
+            if(!state.charging){handler.removeCallbacks(shimmer);pulse=0;}
+            else if((!lastCharging||lastPercent!=state.percent) && android.animation.ValueAnimator.areAnimatorsEnabled()){
+                handler.removeCallbacks(shimmer);
+                phase=0;
+                handler.postDelayed(shimmer,100);
+            }
             int theme=ThemeCatalog.resolve(ctx,ThemeCatalog.load(ctx),state.percent,state.charging);
             if(!force && state.percent==lastPercent && state.charging==lastCharging && theme==lastTheme)return;
             SurfaceHolder holder=getSurfaceHolder();
@@ -70,7 +95,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                 Canvas canvas=holder.lockCanvas();
                 if(canvas==null)return;
                 try{
-                    BatteryLockWallpaper.draw(canvas,art,theme,state.percent,state.charging);
+                    BatteryLockWallpaper.draw(canvas,art,theme,state.percent,state.charging,pulse);
                 }finally{holder.unlockCanvasAndPost(canvas);}
                 lastPercent=state.percent;
                 lastCharging=state.charging;

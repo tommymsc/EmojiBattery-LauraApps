@@ -7,22 +7,22 @@ public class OpeningWindowTest {
     @Test public void exactDeadlineAndLateRequests(){
         OpeningWindow w=new OpeningWindow(100);
         assertTrue(w.request(200));
-        assertFalse(w.show(7100,true));
-        assertFalse(w.show(9000,true));
+        assertFalse(w.show(12100,true));
+        assertFalse(w.show(15000,true));
         assertTrue(w.close());
         assertFalse(w.close());
-        assertFalse(new OpeningWindow(100).request(7100));
+        assertFalse(new OpeningWindow(100).request(12100));
     }
     @Test public void oneShowBeforeTimeout(){
         OpeningWindow w=new OpeningWindow(0);
         assertTrue(w.request(0));
         assertFalse(w.request(1));
-        assertTrue(w.show(6999,true));
+        assertTrue(w.show(11999,true));
         assertFalse(w.waiting());
         assertTrue(w.showing());
-        assertFalse(w.show(6999,true));
+        assertFalse(w.show(11999,true));
         assertTrue(w.close());
-        assertFalse(w.request(6999));
+        assertFalse(w.request(11999));
     }
     @Test public void backgroundAndFailure(){
         OpeningWindow w=new OpeningWindow(120);

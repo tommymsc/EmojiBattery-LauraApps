@@ -11,6 +11,12 @@ import android.widget.RemoteViews;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 public class BatteryWidgetProvider extends AppWidgetProvider {
+  static boolean ownWallpaper(Context context){
+    try{
+      android.app.WallpaperInfo current=android.app.WallpaperManager.getInstance(context).getWallpaperInfo();
+      return current!=null && new ComponentName(context,BatteryWallpaperService.class).equals(current.getComponent());
+    }catch(SecurityException unavailable){return false;}
+  }
   private static final ExecutorService worker=Executors.newSingleThreadExecutor();
   private static boolean monitoring=false;
   private static final java.util.concurrent.atomic.AtomicBoolean pending=new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -30,7 +36,7 @@ public class BatteryWidgetProvider extends AppWidgetProvider {
     e.apply();
     super.onDeleted(c,ids);
   }
-  @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);String a=i.getAction();if(Intent.ACTION_POWER_CONNECTED.equals(a)||Intent.ACTION_POWER_DISCONNECTED.equals(a)||Intent.ACTION_BATTERY_LOW.equals(a)||Intent.ACTION_BATTERY_OKAY.equals(a))refreshAsync(c);}
+  @Override public void onReceive(Context c,Intent i){super.onReceive(c,i);String a=i.getAction();if(Intent.ACTION_WALLPAPER_CHANGED.equals(a)||Intent.ACTION_POWER_CONNECTED.equals(a)||Intent.ACTION_POWER_DISCONNECTED.equals(a)||Intent.ACTION_BATTERY_LOW.equals(a)||Intent.ACTION_BATTERY_OKAY.equals(a))refreshAsync(c);}
   @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager am,int id,Bundle b){super.onAppWidgetOptionsChanged(c,am,id,b);refreshAsync(c);}
   public static void applyToAll(Context c){
     AppWidgetManager manager=AppWidgetManager.getInstance(c);
@@ -41,7 +47,12 @@ public class BatteryWidgetProvider extends AppWidgetProvider {
     editor.apply();
     refreshAsync(c);
   }
-  public static void refresh(Context c){AppWidgetManager am=AppWidgetManager.getInstance(c);int[] ids=am.getAppWidgetIds(new ComponentName(c,BatteryWidgetProvider.class));for(int id:ids)updateOne(c,am,id);}
+  public static void refresh(Context c){AppWidgetManager am=AppWidgetManager.getInstance(c);int[] ids=am.getAppWidgetIds(new ComponentName(c,BatteryWidgetProvider.class));if(ids.length==0)return;
+    boolean hide=ownWallpaper(c);
+    for(int id:ids){
+      if(hide)am.updateAppWidget(id,new RemoteViews(c.getPackageName(),R.layout.widget_hidden));
+      else updateOne(c,am,id);
+    }}
   private static void updateOne(Context c,AppWidgetManager am,int id){
     Bundle opts=am.getAppWidgetOptions(id);float d=c.getResources().getDisplayMetrics().density;
     int w=(int)(Math.max(180,opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,210))*d);

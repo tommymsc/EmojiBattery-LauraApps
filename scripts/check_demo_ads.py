@@ -37,7 +37,7 @@ for attempt in range(3):
     recover_launcher()
     if attempt==0:adb('shell','am','force-stop',pkg)
     adb('shell','am','start','-W','-f','0x10008000','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
-    wait_for(['app open impression','opening window closed'],12)
+    wait_for(['app open impression','opening window closed'],16)
     time.sleep(2)
     shot('launch'+str(attempt))
     if 'app open shown' in report():

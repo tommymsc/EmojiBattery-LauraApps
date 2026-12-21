@@ -28,6 +28,17 @@ public final class BatteryLockWallpaper {
         c.drawPath(s,p);
     }
 
+    static Bitmap card(Context context,int theme,int level,boolean charging){
+        Bitmap art=BatteryArt.portrait(context,theme);
+        if(art==null)return BatteryArt.draw(context,540,335,theme,level,charging);
+        Bitmap bitmap=Bitmap.createBitmap(480,480,Bitmap.Config.ARGB_8888);
+        Canvas canvas=new Canvas(bitmap);
+        canvas.scale(1.8f,1.8f);
+        canvas.translate(-106.67f,-125.87f);
+        draw(canvas,art,theme,level,charging);
+        return bitmap;
+    }
+
     static Bitmap render(Context context,int theme,int snapshot,boolean preview) throws IOException {
         DisplayMetrics dm=context.getResources().getDisplayMetrics();
         int shortSide=Math.max(1,Math.min(dm.widthPixels,dm.heightPixels));
@@ -43,6 +54,9 @@ public final class BatteryLockWallpaper {
     }
 
     static void draw(Canvas c,Bitmap art,int theme,int snapshot,boolean charging){
+        draw(c,art,theme,snapshot,charging,0f);
+    }
+    static void draw(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse){
         int w=c.getWidth(),h=c.getHeight();
         c.save();
         c.scale(w/1000f,w/1000f);
@@ -65,25 +79,34 @@ public final class BatteryLockWallpaper {
         float fit=Math.min(1,height/1430f);
         c.scale(fit,fit);
         RectF frame=new RectF(-365,-365,365,365);
-        p.setShader(new LinearGradient(-350,-360,250,355,new int[]{0x60ffffff,0x206976c4,0x51303869},null,CLAMP));
+        int tone=BatteryMath.fillColor(snapshot);
+        int tint=tone&0xffffff;
+        p.setShader(new LinearGradient(-350,-360,250,355,
+                new int[]{0x59ffffff,snapshot<0?0x206976c4:0x27000000|tint,0x63303869},null,CLAMP));
         c.drawRoundRect(frame,146,146,p);
+        p.setShader(null);
         if(snapshot>0){
             float top=BatteryMath.fillTop(snapshot,frame.top,frame.bottom);
             Path mask=new Path();
             mask.addRoundRect(frame,146,146,Path.Direction.CW);
             c.save();
             c.clipPath(mask);
-            p.setShader(new LinearGradient(0,-365,0,365,
-                    (accent&0xffffff)|0xcf000000,0x991675dd,CLAMP));
-            c.drawRect(-365,top,365,365,p);
+            float wave=Math.min(10f, Math.min(top-frame.top,frame.bottom-top)*.5f);
+            Path liquid=new Path();
+            liquid.moveTo(-365,top);
+            liquid.cubicTo(-145,top-wave*3,145,top+wave*3,365,top);
+            liquid.lineTo(365,367);
+            liquid.lineTo(-365,367);
+            liquid.close();
+            p.setShader(new LinearGradient(0,top,0,366,0xe9000000|tint,0xa9000000|tint,CLAMP));
+            c.drawPath(liquid,p);
             p.setShader(null);
-            p.setColor(charging?0xff78ffbc:0xc4ffffff);
-            c.drawRect(-365,top,365,top+4,p);
             c.restore();
         }
         p.setStyle(Paint.Style.STROKE);
-        p.setStrokeWidth(4);
-        p.setShader(new LinearGradient(-315,-370,250,360,new int[]{0xeaffffff,0x32ffffff,0x99b4edff},null,CLAMP));
+        p.setStrokeWidth(charging?7f+4f*pulse:5f);
+        int edge=charging?0xff68eaff:snapshot<0?0x99b4edff:tone;
+        p.setShader(new LinearGradient(-315,-370,250,360,new int[]{0xeaffffff,edge,edge},null,CLAMP));
         c.drawRoundRect(frame,146,146,p);
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
@@ -102,12 +125,19 @@ public final class BatteryLockWallpaper {
         glint(c,p,281,210,25);glint(c,p,304,165,11);
         glint(c,p,382,-393,26);glint(c,p,-393,375,19);
         if(snapshot>=0){
-            p.setColor(0x980c102f);
+            p.setColor(0xff101533);
             c.drawRoundRect(new RectF(-129,223,129,323),50,50,p);
             p.setColor(Color.WHITE);
             p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             p.setTextSize(62);p.setTextAlign(Paint.Align.CENTER);
-            c.drawText(snapshot+"%",0,294,p);
+            c.drawText(snapshot+"%",charging?15:0,294,p);
+            if(charging){
+                p.setColor(0xff86f3ff);
+                Path bolt=new Path();
+                bolt.moveTo(-71,239);bolt.lineTo(-103,277);bolt.lineTo(-84,277);
+                bolt.lineTo(-90,305);bolt.lineTo(-58,264);bolt.lineTo(-77,264);bolt.close();
+                c.drawPath(bolt,p);
+            }
         }
         c.restore();
     }
