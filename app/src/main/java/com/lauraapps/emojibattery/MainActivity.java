@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
             liveBattery=BatteryState.fromIntent(intent);
             if(before==null || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
-                if(cover==null && wallpaperDialog==null && !applyingWallpaper && !editing && guideStep<0)LockRefreshJob.refreshAsync(context);
+                if(cover==null && wallpaperDialog==null && !applyingWallpaper)LockRefreshJob.refreshAsync(context);
                 if(!editing && gallery!=null && cover==null)renderGallery();
                 if(refreshDream!=null)refreshDream.run();
             }
