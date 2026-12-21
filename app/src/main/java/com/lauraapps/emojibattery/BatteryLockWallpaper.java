@@ -78,7 +78,7 @@ public final class BatteryLockWallpaper {
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w;
         // Leave room for Android's two-line clock and the bottom shortcuts.
-        float cy=height*(lock?.713f:.54f);
+        float cy=height*(lock?.668f:.54f);
         int accent=ThemeCatalog.accent(theme),base=ThemeCatalog.background(theme);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
         p.setShader(new LinearGradient(0,0,780,height,new int[]{0xff090e27,base,0xff0b1029},

@@ -7,8 +7,8 @@ public class OpeningWindowTest {
     @Test public void exactDeadlineAndLateRequests(){
         OpeningWindow w=new OpeningWindow(100);
         assertTrue(w.request(200));
-        assertFalse(w.show(18200,true));
-        assertFalse(w.show(19000,true));
+        assertFalse(w.show(27100,true));
+        assertFalse(w.show(28000,true));
         assertTrue(w.close());
         assertFalse(w.close());
         assertFalse(new OpeningWindow(100).request(12100));
@@ -23,6 +23,11 @@ public class OpeningWindowTest {
         assertFalse(w.show(11999,true));
         assertTrue(w.close());
         assertFalse(w.request(11999));
+    }
+    @Test public void receivedWhileStillOnCover(){
+        OpeningWindow w=new OpeningWindow(0);
+        assertTrue(w.request(6762));
+        assertTrue(w.show(24834,true));
     }
     @Test public void slowColdStart(){
         OpeningWindow w=new OpeningWindow(0);

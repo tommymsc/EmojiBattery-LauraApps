@@ -3,7 +3,7 @@ package com.lauraapps.emojibattery;
 /** Main-thread, single-use window. A late response can never reopen the gallery overlay. */
 final class OpeningWindow {
     static final long LIMIT=12000L;
-    static final long LOAD_LIMIT=18000L, TOTAL_LIMIT=27000L;
+    static final long TOTAL_LIMIT=27000L;
     private final long start;
     private long deadline;
     long start(){return start;}
@@ -16,7 +16,7 @@ final class OpeningWindow {
         if(!waiting||requested||now>=deadline)return false;
         requested=true;
         // Preparation and network time are separate, with one absolute cap across recreation.
-        if(deadline==start+LIMIT)deadline=Math.min(start+TOTAL_LIMIT,now+LOAD_LIMIT);
+        if(deadline==start+LIMIT)deadline=start+TOTAL_LIMIT;
         return true;
     }
     boolean show(long now,boolean foreground){
