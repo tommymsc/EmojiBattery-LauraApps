@@ -1,0 +1,37 @@
+name: Verify lock screen with built APK
+on:
+  push:
+    branches: [verify-emoji-lock-34]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50835272212
+          name: EmojiBattery-v1.9.22-HD-LOCKSCREEN-APK
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r app-debug.apk
+            python3 scripts/verify_lock.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lock-screens
+          path: qa-*.png
