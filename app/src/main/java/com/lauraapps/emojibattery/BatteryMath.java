@@ -5,6 +5,9 @@ public final class BatteryMath {
     if(level<0||scale<=0)return -1;
     return Math.max(0,Math.min(100,Math.round(level*100f/scale)));
   }
+  static float fillTop(int percent,float top,float bottom){
+    return bottom-(bottom-top)*Math.max(0,Math.min(100,percent))/100f;
+  }
   public static int mood(int value,boolean charging){
     if(charging)return 4;
     if(value<0)return 2;

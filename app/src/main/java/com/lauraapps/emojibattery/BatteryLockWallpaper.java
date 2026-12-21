@@ -68,7 +68,7 @@ public final class BatteryLockWallpaper {
         p.setShader(new LinearGradient(-350,-360,250,355,new int[]{0x60ffffff,0x206976c4,0x51303869},null,CLAMP));
         c.drawRoundRect(frame,146,146,p);
         if(snapshot>0){
-            float top=365f-730f*snapshot/100f;
+            float top=BatteryMath.fillTop(snapshot,frame.top,frame.bottom);
             Path mask=new Path();
             mask.addRoundRect(frame,146,146,Path.Direction.CW);
             c.save();
