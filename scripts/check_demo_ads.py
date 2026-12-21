@@ -17,8 +17,8 @@ def shot(name):
         subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,timeout=30,check=True)
 adb('logcat','-c')
 for attempt in range(2):
-    adb('shell','am','force-stop',pkg)
-    adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
+    if attempt==0:adb('shell','am','force-stop',pkg)
+    adb('shell','am','start','-W','-f','0x10008000','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
     wait_for(['app open impression','opening window closed'],12)
     time.sleep(2)
     shot('launch'+str(attempt))
@@ -31,6 +31,8 @@ for attempt in range(2):
     print(logs,flush=True)
     if 'app open impression' in logs:break
     if attempt==0:
+        wait_for(['app open cached','app open unavailable'],12)
+        print(report(),flush=True)
         adb('logcat','-c')
 assert 'opening window started' in logs
 assert 'FATAL EXCEPTION' not in adb('logcat','-d','-b','crash','-s','AndroidRuntime:E')

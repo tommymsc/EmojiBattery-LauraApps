@@ -45,14 +45,25 @@ final class AdsController {
         events.append(now()-start).append(" ms · ").append(s).append('\n');
     }
     String diagnostics(){return events.toString();}
-    private AppOpenAd ready;
+    // Accessed on main only. Never retain an Activity in the preloaded ad.
+    private static AppOpenAd cachedOpening;
+    private static long requestedAt;
+    private static int consentGeneration;
+    private static final long MAX_AGE=3*60*60*1000L;
+    private boolean attempted;
+    private static void invalidateOpening(){
+        consentGeneration++;
+        cachedOpening=null;
+    }
     private boolean consentForm;
     void windowReady(){tryShowOpening();}
     private void tryShowOpening(){
-        if(ready==null || consentForm || !usable() || !activity.hasWindowFocus())return;
+        if(opening==null || !opening.waiting() || !attempted || cachedOpening==null
+                || consentForm || !usable() || !activity.hasWindowFocus())return;
+        if(now()-requestedAt>=MAX_AGE){cachedOpening=null;skipOpening();return;}
         if(!opening.show(now(),true)){skipOpening();return;}
-        AppOpenAd ad=ready;
-        ready=null;
+        AppOpenAd ad=cachedOpening;
+        cachedOpening=null;
         handler.removeCallbacks(timeout);
         showing=true;
         ad.setFullScreenContentCallback(new FullScreenContentCallback(){
@@ -100,26 +111,38 @@ final class AdsController {
     private void finishOpening(){
         if(opening==null||!opening.close())return;
         handler.removeCallbacks(timeout);
-        showing=false;ready=null;
+        showing=false;
         if(!alive())return;
         log("opening window closed");
         refreshUi.run();
         loadVisible();
     }
     private void requestOpening(){
-        if(!opening.request(now()))return;
+        if(attempted || opening==null)return;
+        attempted=true;
+        opening.request(now());
+        if(cachedOpening!=null && now()-requestedAt<MAX_AGE){
+            log("app open cache hit");
+            tryShowOpening();
+            return;
+        }
+        cachedOpening=null;
+        final int generation=consentGeneration;
+        final long sent=now();
         log("app open request");
         try{
-            AppOpenAd.load(activity,BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
+            AppOpenAd.load(activity.getApplicationContext(),BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
                 new AppOpenAd.AppOpenAdLoadCallback(){
                     @Override public void onAdFailedToLoad(LoadAdError error){
                         log("app open unavailable "+error.getCode()+" "+error.getMessage());
                         skipOpening();
                     }
                     @Override public void onAdLoaded(AppOpenAd ad){
-                        if(!alive()||!opening.waiting()){log("app open late");return;}
+                        if(generation!=consentGeneration || !allowed() || now()-sent>=MAX_AGE)return;
+                        cachedOpening=ad;
+                        requestedAt=sent;
+                        if(!opening.waiting()){log("app open cached for next launch");return;}
                         log("app open loaded");
-                        ready=ad;
                         tryShowOpening();
                     }
                 });
@@ -131,26 +154,29 @@ final class AdsController {
     private void consentComplete(){
         if(!alive())return;
         consentReady=true;
-        if(!allowed()){log("ads unavailable: consent cannot request ads");clearAds();skipOpening();return;}
+        if(!allowed()){invalidateOpening();log("ads unavailable: consent cannot request ads");clearAds();skipOpening();return;}
         if(!initialized&&!initializing){
             log("consent ok, SDK starting");
             initializing=true;
-            MobileAds.initialize(activity,status->handler.post(()->{
+            android.content.Context app=activity.getApplicationContext();
+            new Thread(()->{
+                MobileAds.initialize(app,status->handler.post(()->{
                 if(!alive())return;initializing=false;initialized=true;log("SDK ready");loadVisible();
-            }));
+                }));
+            },"EmojiAdsInit").start();
         }else loadVisible();
     }
     void privacy(){
         if(!alive())return;
         UserMessagingPlatform.showPrivacyOptionsForm(activity,error->{
             if(!alive())return;
-            clearAds();consentComplete();
+            invalidateOpening();clearAds();consentComplete();
             if(error!=null)Toast.makeText(activity,R.string.ads_privacy_unavailable,Toast.LENGTH_SHORT).show();
         });
     }
     void resume(){foreground=true;if(banner!=null)banner.resume();loadVisible();}
     void pause(){foreground=false;if(banner!=null)banner.pause();}
-    void destroy(){destroyed=true;ready=null;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
+    void destroy(){destroyed=true;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
     private void detach(View v){if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);}
     private void clearAds(){
         if(banner!=null){detach(banner);banner.destroy();banner=null;}
@@ -171,6 +197,8 @@ final class AdsController {
         if(!usable())return;
         if(opening!=null && opening.waiting()){requestOpening();tryShowOpening();return;}
         if(bannerHost!=null)loadBanner();
+        // A slow first consent/SDK startup should still warm the next launch.
+        if(opening!=null && !attempted)requestOpening();
         loadInterstitial();
     }
     private void loadBanner(){
