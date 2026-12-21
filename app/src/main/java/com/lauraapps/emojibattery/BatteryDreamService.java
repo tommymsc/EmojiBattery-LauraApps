@@ -96,7 +96,7 @@ public final class BatteryDreamService extends DreamService {
         int theme=ThemeCatalog.resolve(this,ThemeCatalog.load(this),state.percent,state.charging);
         if(theme==lastTheme && state.percent==lastPercent && state.charging==lastCharging && art.getDrawable()!=null)return;
         final int ticket=++generation;
-        worker.execute(()->{android.graphics.Bitmap bmp=BatteryArt.draw(getApplicationContext(),720,446,theme,state.percent,state.charging);handler.post(()->{if(ticket==generation&&art!=null)art.setImageBitmap(bmp);else bmp.recycle();});});
+        worker.execute(()->{android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,state.percent,state.charging);handler.post(()->{if(ticket==generation&&art!=null)art.setImageBitmap(bmp);else bmp.recycle();});});
         lastTheme=theme;lastPercent=state.percent;lastCharging=state.charging;
         status.setText(state.percent<0?getString(R.string.unknown):
             (state.charging?getString(R.string.charging):getString(R.string.battery_level))

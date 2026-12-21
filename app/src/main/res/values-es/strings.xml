@@ -70,7 +70,7 @@
 <string name="dream_unavailable">La configuración de salvapantallas no está disponible en este teléfono. Puedes seguir usando los widgets.</string>
 <string name="wallpaper_confirm_title">Vista previa del fondo</string>
 <string name="snapshot_level">Nivel y porcentaje en vivo</string>
-<string name="wallpaper_confirm_message">Elige la pantalla en Android. Desactiva el modo dinámico para usar una imagen fija sin porcentaje en el bloqueo.</string>
+<string name="wallpaper_confirm_message">Con el modo en vivo desactivado, la imagen se aplica solo al bloqueo y no muestra el porcentaje. En vivo, Android te muestra las pantallas disponibles.</string>
 <string name="apply_wallpaper">Aplicar fondo</string>
 <string name="wallpaper_applied">Fondo de bloqueo actualizado.</string>
 <string name="wallpaper_failed">No se pudo cambiar el fondo en tu teléfono. No se modificó intencionalmente el fondo anterior.</string>
@@ -220,4 +220,7 @@
 <string name="widget_hidden_help">El fondo dinámico oculta el widget adicional. Para liberar su espacio, mantén pulsada su zona en la pantalla de inicio y toca Quitar.</string>
 <string name="widget_live_help">Tu fondo ya muestra la batería. No necesitas otro widget.</string>
 <string name="widget_optional">El widget añade un cuadro aparte en el inicio. Para ver solo el personaje central, elige Aplicar fondo de pantalla.</string>
+    <string name="lock_only">Pantalla de bloqueo</string>
+    <string name="review_message">¿Quieres compartir tu experiencia con Emoji Battery? Tu opinión nos ayuda a mejorar la aplicación.</string>
+    <string name="review_skip">Ahora no</string>
 </resources>

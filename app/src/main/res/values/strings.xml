@@ -71,7 +71,7 @@
 <string name="dream_unavailable">Screensaver settings are unavailable on this device. You can still use the home-screen widgets.</string>
 <string name="wallpaper_confirm_title">Wallpaper preview</string>
 <string name="snapshot_level">Live fill and percentage</string>
-<string name="wallpaper_confirm_message">Select your screen in Android. Turn off live mode for a fixed lock screen image without a percentage.</string>
+<string name="wallpaper_confirm_message">With live mode off, the image is applied only to the lock screen without a percentage. In live mode, Android shows the available screens.</string>
 <string name="apply_wallpaper">Apply wallpaper</string>
 <string name="wallpaper_applied">Lock-screen wallpaper updated.</string>
 <string name="wallpaper_failed">Could not set this wallpaper on your device. Your existing background was not intentionally changed.</string>
@@ -221,4 +221,7 @@
 <string name="widget_hidden_help">The live wallpaper hides the extra widget. To free its space, press and hold the widget area on your home screen and tap Remove.</string>
 <string name="widget_live_help">Your wallpaper already shows the battery. No extra widget is needed.</string>
 <string name="widget_optional">A widget adds a separate battery card to your home screen. To use just one centered character, choose Set battery wallpaper instead.</string>
+    <string name="lock_only">Lock screen</string>
+    <string name="review_message">Would you like to share your experience with Emoji Battery? Your feedback helps us improve the app.</string>
+    <string name="review_skip">Not now</string>
 </resources>

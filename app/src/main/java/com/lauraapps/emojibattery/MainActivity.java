@@ -69,8 +69,11 @@ public final class MainActivity extends Activity {
     private final BroadcastReceiver live=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){BatteryState before=liveBattery;
             liveBattery=BatteryState.fromIntent(intent);
-            if(refreshWallpaperPreview!=null && (before==null || liveBattery.percent!=before.percent ||
-                    liveBattery.charging!=before.charging))refreshWallpaperPreview.run();
+            if(before==null || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
+                if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
+                if(!editing && gallery!=null && cover==null)renderGallery();
+                if(refreshDream!=null)refreshDream.run();
+            }
             if(previewValue==-1)updatePreview();BatteryWidgetProvider.refreshAsync(context);}
     };
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
@@ -83,10 +86,21 @@ public final class MainActivity extends Activity {
         ads=new AdsController(this,this::revealGallery,state==null?0:state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
         boolean launch=state==null && isTaskRoot() && (getIntent().getAction()==null || Intent.ACTION_MAIN.equals(getIntent().getAction()));
         if(BuildConfig.DEBUG && state==null && getIntent().getBooleanExtra("qa_skip_ads",false))launch=true;
-        if(launch)showOpening();else build();
+        if(launch){
+            android.content.SharedPreferences usage=getSharedPreferences("usage",0);
+            int count=Math.min(3,usage.getInt("starts",0)+1);
+            usage.edit().putInt("starts",count).apply();
+            ratingDue=count==3 && !usage.getBoolean("prompted",false);
+        }else if(state!=null)ratingDue=state.getBoolean("ratingDue");
+        boolean restoringCover=state!=null && state.getBoolean("loading");
+        if(launch || restoringCover){
+            showOpening();
+            // A recreated window must regain focus after the previous ad activity exits.
+            openingFinished=restoringCover;
+        }else build();
         syncBackNavigation();
         ads.begin(launch);
-        if(state!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
+        if(state!=null && scroll!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
     }
     private LaunchView cover;
     private void showOpening(){
@@ -100,43 +114,65 @@ public final class MainActivity extends Activity {
             uiHandler.post(()->{if(cover==view && !isDestroyed())view.setPortrait(art);});
         });
     }
+    private boolean openingFinished,resumed,ratingDue;
+    private AlertDialog ratingDialog;
     private void revealGallery(){
-        if(cover==null)return;
-        cover=null;
-        build();
-        scroll.requestApplyInsets();
+        openingFinished=true;
+        checkLaunch();
+    }
+    private void checkLaunch(){
+        if(!resumed || !hasWindowFocus() || isFinishing() || isDestroyed())return;
+        if(cover!=null){
+            if(!openingFinished)return;
+            cover=null;
+            build();
+            scroll.requestApplyInsets();
+            if(BuildConfig.DEBUG)android.util.Log.d("EmojiAds","gallery visible");
+        }
+        if(ratingDue && scroll!=null)scroll.postDelayed(this::showRating,900);
+    }
+    private void showRating(){
+        if(!ratingDue || !resumed || cover!=null || !hasWindowFocus() || isFinishing() || isDestroyed())return;
+        ratingDue=false;
+        getSharedPreferences("usage",0).edit().putBoolean("prompted",true).apply();
+        ratingDialog=new AlertDialog.Builder(this).setTitle(R.string.play_rating)
+                .setMessage(R.string.review_message)
+                .setNegativeButton(R.string.review_skip,null)
+                .setPositiveButton(R.string.play_rating,(d,i)->openListing()).show();
     }
     @Override protected void onSaveInstanceState(Bundle out){
         out.putInt("guideStep",guideStep);
+        out.putBoolean("loading",cover!=null);
+        out.putBoolean("ratingDue",ratingDue);
         if(ads!=null)out.putInt("adVisits",ads.count());
         out.putInt("galleryScrollY",galleryScrollY);out.putString("searchText",searchText);out.putBoolean("editing",editing);out.putInt("filter",filter);out.putInt("galleryLimit",galleryLimit);out.putInt("previewValue",previewValue);out.putInt("selection",selection);out.putInt("scrollY",scroll==null?0:scroll.getScrollY());super.onSaveInstanceState(out);
     }
     @Override protected void onResume(){
         super.onResume();
+        resumed=true;
         if(ads!=null)ads.resume();
         if(!listening){
-            liveBattery=BatteryState.fromIntent(registerReceiver(live,new IntentFilter(Intent.ACTION_BATTERY_CHANGED)));
+            registerReceiver(live,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
             listening=true;
         }
+        checkLaunch();
         updatePreview();
         BatteryWidgetProvider.refreshAsync(this);
         if(pulse!=null && !pulse.isStarted()) pulse.start();
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
-        if(focused && ads!=null)ads.windowReady();
-    }
-    @Override protected void onStop(){
-        if(ads!=null)ads.skipOpening();
-        super.onStop();
+        if(focused && ads!=null){ads.windowReady();checkLaunch();}
     }
     @Override protected void onPause(){
+        resumed=false;
         if(pulse!=null)pulse.cancel();
         if(listening){unregisterReceiver(live);listening=false;}
         if(ads!=null){ads.pause();getSharedPreferences("ads",0).edit().putLong("lastFullscreen",ads.last()).apply();}
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if(ratingDialog!=null)ratingDialog.dismiss();
         if(exitDialog!=null)exitDialog.dismiss();
         if(wallpaperDialog!=null)wallpaperDialog.dismiss();
         if(ads!=null)ads.destroy();
@@ -450,7 +486,8 @@ public final class MainActivity extends Activity {
         panel.setPadding(dp(6),dp(4),dp(6),dp(4));
         panel.setBackground(gradient(new int[]{0xFF35367A,0xFF242356},22,0xFF786CD2));
         root.addView(panel,lp(-1,-2,4));
-        tool(panel,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper());
+        tool(panel,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper(true));
+        tool(panel,R.string.lock_only,R.drawable.ic_lock_art,0xFFA3EAFF,v->confirmLockWallpaper(false));
         tool(panel,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
             new AlertDialog.Builder(this).setTitle(R.string.dream_name).setMessage(R.string.dream_guide)
                 .setPositiveButton(R.string.open_dream_settings,(dialog,which)->openDreamSettings())
@@ -476,11 +513,24 @@ public final class MainActivity extends Activity {
         b.setOnClickListener(listener);
         panel.addView(b,lp(-1,-2,panel.getChildCount()==0?0:3));
     }
+    private Runnable refreshDream;
     private void previewDream(){
-        BatteryState state=BatteryState.read(this);
-        ImageView image=new ImageView(this);image.setAdjustViewBounds(true);image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setImageBitmap(BatteryArt.draw(this,720,446,ThemeCatalog.resolve(this,selection,state.percent,state.charging),state.percent,state.charging));
-        new AlertDialog.Builder(this).setTitle(R.string.dream_preview).setView(image).setMessage(R.string.dream_preview_notice).setPositiveButton(android.R.string.ok,null).show();
+        ImageView image=new ImageView(this);
+        image.setAdjustViewBounds(true);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setMaxHeight(Math.round(getResources().getDisplayMetrics().heightPixels*.43f));
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.dream_preview).setView(image)
+                .setMessage(R.string.dream_preview_notice).setPositiveButton(android.R.string.ok,null).show();
+        dialog.setOnDismissListener(d->refreshDream=null);
+        refreshDream=()->{
+            BatteryState state=BatteryState.read(this);
+            int theme=ThemeCatalog.resolve(this,selection,state.percent,state.charging);
+            wallpaperWorker.execute(()->{
+                android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,state.percent,state.charging);
+                uiHandler.post(()->{if(dialog.isShowing()&&!isDestroyed())image.setImageBitmap(bmp);});
+            });
+        };
+        refreshDream.run();
     }
     private void openDreamSettings(){
         try{
@@ -497,7 +547,7 @@ public final class MainActivity extends Activity {
     private int wallpaperTicket;
     private boolean applyingWallpaper;
 
-    private void confirmLockWallpaper(){
+    private void confirmLockWallpaper(boolean liveDefault){
         if(applyingWallpaper || (wallpaperDialog!=null && wallpaperDialog.isShowing()))return;
         BatteryState state=BatteryState.read(this);
         int theme=ThemeCatalog.resolve(this,selection,state.percent,state.charging);
@@ -511,7 +561,7 @@ public final class MainActivity extends Activity {
         if(widgetCount()>0)content.addView(text(getString(R.string.widget_hidden_help),13,0xff433d5b,false),lp(-1,-2,4));
         android.widget.CheckBox level=new android.widget.CheckBox(this);
         level.setText(R.string.snapshot_level);
-        level.setChecked(true);
+        level.setChecked(liveDefault);
         content.addView(level,lp(-1,-2,6));
         content.addView(text(getString(R.string.wallpaper_confirm_message),14,0xFF433D5B,false),lp(-1,-2,4));
         ScrollView holder=new ScrollView(this);
@@ -534,7 +584,8 @@ public final class MainActivity extends Activity {
             if(checked)refreshWallpaperPreview.run();
             else loadLockPreview(dialog,image,theme,-1);
         });
-        refreshWallpaperPreview.run();
+        if(liveDefault)refreshWallpaperPreview.run();
+        else loadLockPreview(dialog,image,theme,-1);
     }
 
     private void chooseWallpaper(boolean live,int theme){
@@ -652,8 +703,7 @@ public final class MainActivity extends Activity {
         final int visibleCount=Math.min(totalMatches,galleryLimit);
         if(galleryCount!=null)galleryCount.setText(getString(R.string.gallery_result_count,visibleCount,totalMatches));
         if(totalMatches==0){gallery.addView(text(getString(R.string.search_empty),14,WHITE,false),lp(-1,-2,12));if(ads!=null)ads.hosts(bannerSlot);return;}
-        // Gallery artwork is a stable sample, not a live battery display.
-        final int sampleLevel=70;
+        final BatteryState battery=liveBattery!=null?liveBattery:BatteryState.read(this);
         for(int line=0;line<(visibleCount+1)/2;line++){
             LinearLayout horizontal=row();
             gallery.addView(horizontal,lp(-1,156,10));
@@ -675,8 +725,9 @@ public final class MainActivity extends Activity {
                 ImageView image=new ImageView(this);
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 final int generation=galleryGeneration;
-                final int theme=shownTheme, level=sampleLevel;
-                final boolean charging=false;
+                final int level=battery.percent;
+                final boolean charging=battery.charging;
+                final int theme=chosen?ThemeCatalog.resolve(this,shownTheme,level,charging):shownTheme;
                 final String thumbKey=theme+":"+level+":"+charging;
                 android.graphics.Bitmap hit=thumbnails.get(thumbKey);
                 if(hit!=null)image.setImageBitmap(hit);

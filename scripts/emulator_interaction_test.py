@@ -102,6 +102,11 @@ def snap(name):
 
 check_tools()
 snap("home")
+tap_label("Lock screen")
+assert any(n.get("text")=="Live fill and percentage" and n.get("checked")=="false" for n in hierarchy().iter("node"))
+snap("direct-lock")
+adb("shell","input","keyevent","KEYCODE_BACK")
+time.sleep(1)
 tap_label("Set up charging screensaver")
 adb("shell","input","keyevent","KEYCODE_BACK")
 time.sleep(1)
@@ -228,3 +233,15 @@ tap("back_to_gallery","up")
 assert seek("edit_selected_mascot","up"), "Gallery did not reopen"
 assert adb("shell","pidof","com.lauraapps.EmojiBatteryDIYWidgets").strip(), "App stopped"
 print("PASS: gallery/editor navigation, automatic and fixed mode, preview level controls, return to gallery")
+
+pkg="com.lauraapps.EmojiBatteryDIYWidgets"
+for use in (2,3,4):
+    adb("shell","am","force-stop",pkg)
+    adb("shell","am","start","-W","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
+    time.sleep(15)
+    assert visible("Not now")== (use==3), "Unexpected review prompt on launch "+str(use)
+    if use==3:
+        snap("third-launch")
+        tap_label("Not now")
+    assert locate("settings_menu")
+print("PASS: review prompt appears once on third launch")

@@ -39,9 +39,14 @@ public final class BatteryLockWallpaper {
         Path bounds=new Path();
         bounds.addRoundRect(new RectF(0,0,size,size),size*.19f,size*.19f,Path.Direction.CW);
         canvas.clipPath(bounds);
-        canvas.scale(1.8f,1.8f);
-        canvas.translate(-size*(.50f-.50f/1.8f),-size*(.54f-.50f/1.8f));
-        draw(canvas,art,theme,level,charging);
+        // Crop around the badge using the same portrait geometry as the full wallpaper.
+        DisplayMetrics dm=context.getResources().getDisplayMetrics();
+        float aspect=(float)Math.max(dm.widthPixels,dm.heightPixels)/Math.max(1,Math.min(dm.widthPixels,dm.heightPixels));
+        float zoom=1.16f/Math.min(1f,aspect/1.43f);
+        canvas.translate(size*.5f,size*.5f);
+        canvas.scale(zoom,zoom);
+        canvas.translate(-size*.5f,-size*aspect*.54f);
+        paintScene(canvas,art,theme,level,charging,0f,size,size*aspect);
         return bitmap;
     }
 
@@ -63,7 +68,9 @@ public final class BatteryLockWallpaper {
         draw(c,art,theme,snapshot,charging,0f);
     }
     static void draw(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse){
-        int w=c.getWidth(),h=c.getHeight();
+        paintScene(c,art,theme,snapshot,charging,pulse,c.getWidth(),c.getHeight());
+    }
+    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h){
         c.save();
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w, cy=height*.54f;

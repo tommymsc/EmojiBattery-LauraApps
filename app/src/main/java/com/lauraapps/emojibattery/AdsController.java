@@ -74,6 +74,7 @@ final class AdsController {
             }
             @Override public void onAdImpression(){log("app open impression");}
             @Override public void onAdDismissedFullScreenContent(){
+                log("app open dismissed");
                 finishOpening();
                 // Warm one ad for another launcher start, never show over the gallery.
                 if(alive())handler.postDelayed(()->{
@@ -85,7 +86,7 @@ final class AdsController {
                 finishOpening();
             }
         });
-        try{ad.show(activity);}catch(RuntimeException ex){log("app open show exception");finishOpening();}
+        try{log("app open presenting");ad.show(activity);}catch(RuntimeException ex){log("app open show exception");finishOpening();}
     }
     private OpeningWindow opening;
     private final Runnable timeout=()->{log("app open timeout");skipOpening();};
@@ -112,7 +113,7 @@ final class AdsController {
         if(info.canRequestAds())consentComplete();
     }
     void skipOpening(){
-        if(opening!=null && opening.waiting())finishOpening();
+        if(opening!=null && opening.waiting() && !showing)finishOpening();
     }
     private void finishOpening(){
         if(opening==null||!opening.close())return;

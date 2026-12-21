@@ -47,6 +47,11 @@ for attempt in range(3):
     wait_for(['banner impression','banner load failed','ads unavailable'],18)
     shot('gallery'+str(attempt))
     logs=report()
+    if 'gallery visible' in logs:
+        before, after=logs.split('gallery visible',1)
+        assert 'opening window closed' in before and 'app open presenting' not in after, logs
+        if 'app open presenting' in before:
+            assert any(x in before for x in ('app open dismissed','app open show failed','app open show exception')), logs
     observed+=logs
     print(logs,flush=True)
     if 'app open impression' in logs:break
