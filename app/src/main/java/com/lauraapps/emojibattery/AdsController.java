@@ -56,7 +56,17 @@ final class AdsController {
     private static java.lang.ref.WeakReference<AdsController> current=new java.lang.ref.WeakReference<>(null);
     private static boolean sdkReady;
     private long leftAt;
-    private boolean canReturn;
+    private boolean canReturn,consentPending,engagement;
+    private static final long RETURN_MIN=5000L, RETURN_GAP=120000L;
+    private static long openingRetryAt;
+    void engaged(){
+        engagement=true;
+        warmAfterAction();
+    }
+    private void warmAfterAction(){
+        if(engagement && usable() && !consentForm && !consentPending && cachedOpening==null
+                && !loadingOpening && now()>=openingRetryAt && (opening==null || !opening.waiting()))loadOpening();
+    }
     void background(boolean userLeft){
         canReturn=userLeft && usableForReturn() && !consentForm;
         leftAt=now();
@@ -67,12 +77,12 @@ final class AdsController {
     void returning(){
         boolean eligible=canReturn;
         canReturn=false;
-        if(!eligible || now()-leftAt<30000 || !usableForReturn()
-                || (last()>0 && now()-last()<60000))return;
+        if(!eligible || now()-leftAt<RETURN_MIN || !usableForReturn()
+                || (last()>0 && now()-last()<RETURN_GAP))return;
         // Only use an already available ad at the foreground transition.
         if(cachedOpening==null || now()-requestedAt>=MAX_AGE){
             cachedOpening=null;
-            loadOpening();
+            if(now()>=openingRetryAt)loadOpening();
             return;
         }
         log("warm foreground");
@@ -88,7 +98,7 @@ final class AdsController {
     void windowReady(){tryShowOpening();}
     private void tryShowOpening(){
         if(opening==null || !opening.waiting() || !attempted || cachedOpening==null
-                || consentForm || !foreground || showing || !allowed() || !activity.hasWindowFocus())return;
+                || consentPending || consentForm || !foreground || showing || !allowed() || !activity.hasWindowFocus())return;
         if(now()-requestedAt>=MAX_AGE){cachedOpening=null;skipOpening();return;}
         if(!opening.show(now(),true)){skipOpening();return;}
         AppOpenAd ad=cachedOpening;
@@ -105,8 +115,7 @@ final class AdsController {
             @Override public void onAdDismissedFullScreenContent(){
                 log("app open dismissed");
                 finishOpening();
-                // Warm one ad for another launcher start, never show over the gallery.
-                if(alive() && allowed() && !consentForm && cachedOpening==null)loadOpening();
+                warmAfterAction();
             }
             @Override public void onAdFailedToShowFullScreenContent(AdError error){
                 log("app open show failed "+error.getCode()+" "+error.getMessage());
@@ -146,18 +155,20 @@ final class AdsController {
                 catch(RuntimeException ignored){/* SDK can fall back to its own initialization. */}
             },"EmojiWebInit").start();
         }
+        consentPending=true;
         ConsentInformation info=UserMessagingPlatform.getConsentInformation(activity);
         info.requestConsentInfoUpdate(activity,new ConsentRequestParameters.Builder().build(),
           ()->{
               if(!alive())return;
               consentForm=true;
               UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity,e->{
+                  consentPending=false;
                   consentForm=false;
                   if(e!=null)log("consent form error "+e.getErrorCode());
                   consentComplete();
               });
           },
-          e->{log("consent update failed "+e.getErrorCode()+" "+e.getMessage());consentComplete();});
+          e->{consentPending=false;log("consent update failed "+e.getErrorCode()+" "+e.getMessage());consentComplete();});
         // UMP may already permit requests using consent from a previous session.
         if(info.canRequestAds())consentComplete();
     }
@@ -195,7 +206,7 @@ final class AdsController {
         if(opening!=null && opening.waiting())log("app open request");
         else log("app open preload");
         try{
-            AppOpenAd.load(activity.getApplicationContext(),BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
+            AppOpenAd.load(activity,BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
                 new AppOpenAd.AppOpenAdLoadCallback(){
                     @Override public void onAdFailedToLoad(LoadAdError error){
                         loadingOpening=false;
@@ -212,19 +223,21 @@ final class AdsController {
                             },1000);
                             return;
                         }
+                        openingRetryAt=target.now()+60000;
                         if(target.attempted)target.skipOpening();
                     }
                     @Override public void onAdLoaded(AppOpenAd ad){
                         loadingOpening=false;
                         if(generation!=consentGeneration || !UserMessagingPlatform.getConsentInformation(activity.getApplicationContext()).canRequestAds() || now()-sent>=MAX_AGE)return;
                         if(cachedOpening!=null && requestedAt>sent)return;
+                        openingRetryAt=0;
                         cachedOpening=ad;
                         requestedAt=sent;
                         AdsController target=current.get();
                         if(target==null || !target.alive() || target.opening==null || !target.opening.waiting()){
                             log("app open cached for next launch");return;
                         }
-                        target.log("app open loaded");
+                        target.log("app open loaded latencyMs="+(target.now()-sent));
                         target.loadVisible();
                         target.tryShowOpening();
                     }
@@ -245,11 +258,14 @@ final class AdsController {
             initializing=true;
             android.content.Context app=activity.getApplicationContext();
             new Thread(()->{
-                MobileAds.initialize(app,status->handler.post(()->{
+                try{MobileAds.initialize(app,status->handler.post(()->{
                     sdkReady=true;
                     if(!alive())return;
                     initializing=false;initialized=true;log("SDK ready");loadVisible();
-                }));
+                }));}catch(RuntimeException failure){
+                    handler.post(()->{initializing=false;log("SDK initialization failed");skipOpening();});
+                    return;
+                }
                 // Start Google demand once initialize() returns. Adapter callbacks
                 // may finish later. Only the focused foreground Activity may show it.
                 handler.post(()->{
@@ -290,11 +306,11 @@ final class AdsController {
         if(!foreground || showing || consentForm || !allowed())return;
         if(!initialized && cachedOpening==null)return;
         if(opening!=null && opening.waiting()){requestOpening();tryShowOpening();return;}
-        if(!initialized)return;
+        if(!initialized || consentPending)return;
         if(bannerHost!=null)loadBanner();
         // A slow first consent/SDK startup should still warm the next launch.
         if(opening!=null && !attempted)requestOpening();
-        else if(opening==null && cachedOpening==null && !attempted){attempted=true;loadOpening();}
+        else warmAfterAction();
         loadInterstitial();
     }
     private void loadBanner(){
@@ -338,6 +354,7 @@ final class AdsController {
     }
     void category(Runnable navigate){
         if(showing)return;
+        engaged();
         gate.visit();
         if(interstitial!=null&&now()-interstitialAt>=3600000)interstitial=null;
         if(usable()&&gate.eligible(now())&&interstitial!=null){

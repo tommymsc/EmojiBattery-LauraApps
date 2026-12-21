@@ -71,6 +71,7 @@ public final class MainActivity extends Activity {
             liveBattery=BatteryState.fromIntent(intent);
             if(before==null || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
+                if(cover==null)LockRefreshJob.refreshAsync(context);
                 if(!editing && gallery!=null && cover==null)renderGallery();
                 if(refreshDream!=null)refreshDream.run();
             }
@@ -143,6 +144,7 @@ public final class MainActivity extends Activity {
             if(!openingFinished)return;
             cover=null;
             build();
+            LockRefreshJob.refreshAsync(this);
             BatteryWidgetProvider.refreshAsync(this);
             scroll.requestApplyInsets();
             if(BuildConfig.DEBUG)android.util.Log.d("EmojiAds","gallery visible");
@@ -313,7 +315,7 @@ public final class MainActivity extends Activity {
             pulse.start();
         }
     }
-    private void showEditor(){if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();syncBackNavigation();}
+    private void showEditor(){if(ads!=null)ads.engaged();if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();syncBackNavigation();}
     private void showGallery(){editing=false;build();syncBackNavigation();scroll.post(()->scroll.scrollTo(0,galleryScrollY));}
     private Object backCallback;
     private void syncBackNavigation(){
@@ -601,7 +603,7 @@ public final class MainActivity extends Activity {
         if(widgetCount()>0)content.addView(text(getString(R.string.widget_hidden_help),13,0xff433d5b,false),lp(-1,-2,4));
         android.widget.CheckBox level=new android.widget.CheckBox(this);
         level.setText(R.string.snapshot_level);
-        level.setChecked(liveDefault);
+        level.setChecked(true);
         if(liveDefault)content.addView(level,lp(-1,-2,6));
         content.addView(text(getString(liveDefault?R.string.wallpaper_confirm_message:R.string.lock_instructions),14,0xFF433D5B,false),lp(-1,-2,4));
         ScrollView holder=new ScrollView(this);
@@ -609,9 +611,9 @@ public final class MainActivity extends Activity {
         AlertDialog.Builder builder=new AlertDialog.Builder(this)
                 .setTitle(liveDefault?R.string.wallpaper_confirm_title:R.string.lock_only).setView(holder)
                 .setNegativeButton(android.R.string.cancel,null)
-                .setPositiveButton(R.string.apply_wallpaper,(d,which)->
-                        chooseWallpaper(liveDefault && level.isChecked(),theme));
-        if(!liveDefault)builder.setNeutralButton(R.string.system_picker,(d,which)->systemLock(theme));
+                .setPositiveButton(liveDefault?R.string.apply_wallpaper:R.string.lock_live,(d,which)->
+                        chooseWallpaper(level.isChecked(),theme));
+        if(!liveDefault)builder.setNeutralButton(R.string.lock_solo,(d,which)->applyLock(theme));
         AlertDialog dialog=builder.create();
         wallpaperDialog=dialog;
         dialog.setOnDismissListener(d->{refreshWallpaperPreview=null;wallpaperTicket++;image.setImageDrawable(null);wallpaperDialog=null;});
@@ -620,18 +622,17 @@ public final class MainActivity extends Activity {
             if(!dialog.isShowing() || !level.isChecked())return;
             BatteryState actual=BatteryState.read(this);
             int current=ThemeCatalog.resolve(this,selection,actual.percent,actual.charging);
-            loadLockPreview(dialog,image,current,actual.percent);
+            loadLockPreview(dialog,image,current,actual.percent,!liveDefault);
         };
         level.setOnCheckedChangeListener((v,checked)->{
             if(checked)refreshWallpaperPreview.run();
-            else loadLockPreview(dialog,image,theme,-1);
+            else loadLockPreview(dialog,image,theme,BatteryState.read(this).percent,true);
         });
-        if(liveDefault)refreshWallpaperPreview.run();
-        else loadLockPreview(dialog,image,theme,-1);
+        refreshWallpaperPreview.run();
     }
 
     private void chooseWallpaper(boolean live,int theme){
-        if(!live){applyLock(theme,-1);return;}
+        if(!live){applyLock(theme);return;}
         try{
             openExternal(new Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                 .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
@@ -639,18 +640,20 @@ public final class MainActivity extends Activity {
         }catch(android.content.ActivityNotFoundException|SecurityException e){
             try{openExternal(new Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));}
             catch(android.content.ActivityNotFoundException|SecurityException missing){
-                Toast.makeText(this,R.string.live_unavailable,Toast.LENGTH_LONG).show();
+                new AlertDialog.Builder(this).setMessage(R.string.live_unavailable)
+                    .setPositiveButton(R.string.lock_solo,(d,w)->applyLock(theme))
+                    .setNegativeButton(android.R.string.cancel,null).show();
             }
         }
     }
 
-    private void loadLockPreview(AlertDialog dialog,ImageView image,int theme,int percent){
+    private void loadLockPreview(AlertDialog dialog,ImageView image,int theme,int percent,boolean lock){
         int ticket=++wallpaperTicket;
         Button apply=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         apply.setEnabled(false);
         wallpaperWorker.execute(()->{
             try{
-                android.graphics.Bitmap bmp=BatteryLockWallpaper.render(getApplicationContext(),theme,percent,true);
+                android.graphics.Bitmap bmp=BatteryLockWallpaper.render(getApplicationContext(),theme,percent,true,lock);
                 uiHandler.post(()->{
                     if(isDestroyed()||isFinishing()||!dialog.isShowing()||ticket!=wallpaperTicket){bmp.recycle();return;}
                     image.setImageBitmap(bmp);
@@ -690,11 +693,11 @@ public final class MainActivity extends Activity {
             }
         });
     }
-    private void applyLock(int theme,int percent){
+    private void applyLock(int theme){
         applyingWallpaper=true;
         wallpaperWorker.execute(()->{
             int result=R.string.wallpaper_applied;
-            try{BatteryLockWallpaper.apply(getApplicationContext(),theme,percent);}
+            try{if(!LockRefreshJob.install(getApplicationContext(),theme))result=R.string.lock_once;}
             catch(java.io.IOException|RuntimeException|OutOfMemoryError error){result=R.string.wallpaper_failed;}
             final int message=result;
             uiHandler.post(()->{

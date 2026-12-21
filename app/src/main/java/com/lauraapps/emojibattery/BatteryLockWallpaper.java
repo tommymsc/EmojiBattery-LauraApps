@@ -46,11 +46,11 @@ public final class BatteryLockWallpaper {
         canvas.translate(size*.5f,size*.5f);
         canvas.scale(zoom,zoom);
         canvas.translate(-size*.5f,-size*aspect*.54f);
-        paintScene(canvas,art,theme,level,charging,0f,size,size*aspect);
+        paintScene(canvas,art,theme,level,charging,0f,size,size*aspect,false);
         return bitmap;
     }
 
-    static Bitmap render(Context context,int theme,int snapshot,boolean preview) throws IOException {
+    static Bitmap render(Context context,int theme,int snapshot,boolean preview,boolean lock) throws IOException {
         DisplayMetrics dm=context.getResources().getDisplayMetrics();
         int shortSide=Math.max(1,Math.min(dm.widthPixels,dm.heightPixels));
         int longSide=Math.max(dm.widthPixels,dm.heightPixels);
@@ -60,7 +60,7 @@ public final class BatteryLockWallpaper {
         if(art==null)throw new IOException("Missing mascot");
         Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(result);
-        draw(c,art,theme,snapshot,snapshot>=0 && BatteryState.read(context).charging);
+        paintScene(c,art,theme,snapshot,snapshot>=0 && BatteryState.read(context).charging,0f,w,h,lock);
         return result;
     }
 
@@ -68,14 +68,16 @@ public final class BatteryLockWallpaper {
         draw(c,art,theme,snapshot,charging,0f);
     }
     static void draw(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse){
-        paintScene(c,art,theme,snapshot,charging,pulse,c.getWidth(),c.getHeight());
+        draw(c,art,theme,snapshot,charging,pulse,false);
     }
-    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h){
+    static void draw(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,boolean lock){
+        paintScene(c,art,theme,snapshot,charging,pulse,c.getWidth(),c.getHeight(),lock);
+    }
+    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock){
         c.save();
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w;
         // Leave room for Android's two-line clock and the bottom shortcuts.
-        boolean lock=snapshot<0;
         float cy=height*(lock?.713f:.54f);
         int accent=ThemeCatalog.accent(theme),base=ThemeCatalog.background(theme);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
@@ -143,17 +145,18 @@ public final class BatteryLockWallpaper {
         glint(c,p,382,-393,26);glint(c,p,-393,375,19);
         if(snapshot>=0){
             p.setColor(0xff101533);
-            c.drawRoundRect(new RectF(-129,223,129,323),50,50,p);
+            c.drawRoundRect(new RectF(-151,216,151,328),50,50,p);
             p.setColor(Color.WHITE);
             p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
-            p.setTextSize(62);p.setTextAlign(Paint.Align.CENTER);
-            c.drawText(snapshot+"%",charging?15:0,294,p);
+            p.setTextSize(68);p.setTextAlign(Paint.Align.CENTER);
+            c.drawText(snapshot+"%",charging?21:0,296,p);
             if(charging){
                 p.setColor(0xff86f3ff);
+                c.save();c.translate(-19,0);
                 Path bolt=new Path();
                 bolt.moveTo(-71,239);bolt.lineTo(-103,277);bolt.lineTo(-84,277);
                 bolt.lineTo(-90,305);bolt.lineTo(-58,264);bolt.lineTo(-77,264);bolt.close();
-                c.drawPath(bolt,p);
+                c.drawPath(bolt,p);c.restore();
             }
         }
         c.restore();
@@ -162,24 +165,25 @@ public final class BatteryLockWallpaper {
         java.io.File dir=new java.io.File(context.getCacheDir(),"wallpaper");
         if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Wallpaper cache");
         java.io.File file=new java.io.File(dir,"emoji.png");
-        Bitmap image=render(context,theme,-1,false);
+        Bitmap image=render(context,theme,BatteryState.read(context).percent,false,true);
         try(java.io.FileOutputStream out=new java.io.FileOutputStream(file)){
             if(!image.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG export");
         }finally{image.recycle();}
         return androidx.core.content.FileProvider.getUriForFile(context,context.getPackageName()+".wallpaper",file);
     }
-    static void apply(Context context,int theme,int snapshot) throws IOException {
+    static int apply(Context context,int theme,int snapshot,int expected) throws IOException {
         WallpaperManager manager=WallpaperManager.getInstance(context);
         if(!manager.isWallpaperSupported()||!manager.isSetWallpaperAllowed())throw new IOException("Wallpaper not allowed");
-        Bitmap image=render(context,theme,snapshot,false);
+        Bitmap image=render(context,theme,snapshot,false,true);
         try{
+            if(expected>0 && manager.getWallpaperId(WallpaperManager.FLAG_LOCK)!=expected)return 0;
             int id=manager.setBitmap(image,null,false,WallpaperManager.FLAG_LOCK);
             if(id<=0)throw new IOException("Wallpaper update failed");
             for(int i=0;i<5;i++){
                 android.os.SystemClock.sleep(200);
                 if(manager.getWallpaperId(WallpaperManager.FLAG_LOCK)==id){
-                    if(BuildConfig.DEBUG)android.util.Log.d("EmojiLock","verified lock id="+id);
-                    return;
+                    if(BuildConfig.DEBUG)android.util.Log.d("EmojiLock","verified lock id="+id+" level="+snapshot);
+                    return id;
                 }
             }
             throw new IOException("Lock wallpaper not confirmed");

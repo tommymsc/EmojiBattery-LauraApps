@@ -50,7 +50,9 @@ for attempt in range(2):
     assert logs.count('app open presenting')==1
     assert 'app open cache hit' not in logs and 'app open timeout' not in logs
     assert 'gallery visible' not in logs.split('app open impression')[0]
-    time.sleep(7)
+    time.sleep(6)
+    shot('creative'+str(attempt))
+    time.sleep(1)
     adb('shell','input','keyevent','KEYCODE_BACK')
     wait_for(['gallery visible'],10)
     if 'gallery visible' in report():

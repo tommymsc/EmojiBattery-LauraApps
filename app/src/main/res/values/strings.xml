@@ -71,9 +71,9 @@
 <string name="dream_unavailable">Screensaver settings are unavailable on this device. You can still use the home-screen widgets.</string>
 <string name="wallpaper_confirm_title">Wallpaper preview</string>
 <string name="snapshot_level">Live fill and percentage</string>
-<string name="wallpaper_confirm_message">With live mode off, the image is applied only to the lock screen without a percentage. In live mode, Android shows the available screens.</string>
+<string name="wallpaper_confirm_message">With live mode on, choose screens in Android. With it off, only the lock screen refreshes periodically.</string>
 <string name="apply_wallpaper">Apply wallpaper</string>
-<string name="wallpaper_applied">Lock-screen wallpaper updated.</string>
+<string name="wallpaper_applied">Lock screen updated. The percentage refreshes periodically.</string>
 <string name="wallpaper_failed">Could not set this wallpaper on your device. Your existing background was not intentionally changed.</string>
 <string name="wallpaper_caption">Emoji Battery Live</string>
 <string name="privacy_read">Read privacy policy</string>
@@ -224,8 +224,11 @@
     <string name="lock_only">Lock screen</string>
     <string name="review_message">Would you like to share your experience with Emoji Battery? Your feedback helps us improve the app.</string>
     <string name="review_skip">Not now</string>
-<string name="lock_instructions">Apply this emoji as a still image to the lock screen only. If another wallpaper remains, use the system picker and select Lock screen.</string>
+<string name="lock_instructions">Live updates the fill and percentage instantly. Select Lock screen or Home and lock screens in Android. Lock only keeps your home screen and refreshes periodically. Updates may be delayed.</string>
 <string name="system_picker">Use system</string>
-<string name="lock_destination">Select Lock screen.</string>
+<string name="lock_destination">Choose Lock screen. This image is static.</string>
 <string name="lock_retry">Android did not confirm the change. Try the system picker and select Lock screen.</string>
+<string name="lock_live">Live</string>
+<string name="lock_solo">Lock only</string>
+<string name="lock_once">Wallpaper applied. Android did not allow periodic updates.</string>
 </resources>
