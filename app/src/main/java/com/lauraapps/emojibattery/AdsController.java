@@ -50,7 +50,8 @@ final class AdsController {
     private static long requestedAt;
     private static int consentGeneration;
     private static final long MAX_AGE=3*60*60*1000L;
-    private boolean attempted, cold;
+    private boolean attempted, cold, retriedNetwork;
+    private static boolean webStarted;
     private static boolean loadingOpening;
     private static java.lang.ref.WeakReference<AdsController> current=new java.lang.ref.WeakReference<>(null);
     private static boolean sdkReady;
@@ -136,6 +137,15 @@ final class AdsController {
             log("opening window started");
         }
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false))return;
+        // Resolve the local WebView provider while UMP checks consent. No ad or URL is loaded.
+        if(launch && !webStarted && !sdkReady){
+            webStarted=true;
+            android.content.Context app=activity.getApplicationContext();
+            new Thread(()->{
+                try{android.webkit.WebSettings.getDefaultUserAgent(app);}
+                catch(RuntimeException ignored){/* SDK can fall back to its own initialization. */}
+            },"EmojiWebInit").start();
+        }
         ConsentInformation info=UserMessagingPlatform.getConsentInformation(activity);
         info.requestConsentInfoUpdate(activity,new ConsentRequestParameters.Builder().build(),
           ()->{
@@ -192,6 +202,16 @@ final class AdsController {
                         AdsController target=current.get();
                         if(generation!=consentGeneration || target==null || !target.alive())return;
                         target.log("app open unavailable "+error.getCode()+" "+error.getMessage());
+                        if(error.getCode()==AdRequest.ERROR_CODE_NETWORK_ERROR && target.cold
+                                && !target.retriedNetwork && target.foreground && target.opening!=null
+                                && target.opening.waiting() && target.opening.remaining(target.now())>3000){
+                            target.retriedNetwork=true;
+                            target.handler.postDelayed(()->{
+                                if(target.opening.waiting() && target.foreground && target.allowed()
+                                        && !target.consentForm && cachedOpening==null)target.loadOpening();
+                            },1000);
+                            return;
+                        }
                         if(target.attempted)target.skipOpening();
                     }
                     @Override public void onAdLoaded(AppOpenAd ad){

@@ -30,7 +30,7 @@ def recover_launcher():
             print('Recovered external emulator launcher',flush=True)
             time.sleep(2)
             break
-time.sleep(18)
+time.sleep(30)
 recover_launcher()
 for attempt in range(2):
     adb('shell','am','force-stop',pkg)
@@ -42,6 +42,10 @@ for attempt in range(2):
     shot('cold'+str(attempt))
     logs=report()
     print(logs,flush=True)
+    if 'app open impression' not in logs:
+        wait_for(['app open cached','app open unavailable'],20)
+        print(report(),flush=True)
+        print(adb("logcat","-d","-s","Ads:I"),flush=True)
     assert logs.count('app open impression')==1, "Missing first-launch impression"
     assert logs.count('app open presenting')==1
     assert 'app open cache hit' not in logs and 'app open timeout' not in logs

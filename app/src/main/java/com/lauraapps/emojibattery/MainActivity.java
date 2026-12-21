@@ -74,7 +74,7 @@ public final class MainActivity extends Activity {
                 if(!editing && gallery!=null && cover==null)renderGallery();
                 if(refreshDream!=null)refreshDream.run();
             }
-            if(previewValue==-1)updatePreview();BatteryWidgetProvider.refreshAsync(context);}
+            if(cover==null){if(previewValue==-1)updatePreview();BatteryWidgetProvider.refreshAsync(context);}}
     };
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     @Override public void onCreate(Bundle state){
@@ -143,6 +143,7 @@ public final class MainActivity extends Activity {
             if(!openingFinished)return;
             cover=null;
             build();
+            BatteryWidgetProvider.refreshAsync(this);
             scroll.requestApplyInsets();
             if(BuildConfig.DEBUG)android.util.Log.d("EmojiAds","gallery visible");
         }
@@ -196,8 +197,7 @@ public final class MainActivity extends Activity {
             listening=true;
         }
         checkLaunch();
-        updatePreview();
-        BatteryWidgetProvider.refreshAsync(this);
+        if(cover==null){updatePreview();BatteryWidgetProvider.refreshAsync(this);}
         if(pulse!=null && !pulse.isStarted()) pulse.start();
     }
     @Override public void onWindowFocusChanged(boolean focused){

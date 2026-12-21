@@ -26,6 +26,10 @@ final class LaunchView extends View {
         setFocusableInTouchMode(true);
         setBackgroundColor(0xff101437);
     }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused)invalidate();
+    }
     void setPortrait(Bitmap art){mascot=art;invalidate();}
     @Override protected void onSizeChanged(int w,int h,int oldW,int oldH){
         unit=Math.min(w/360f,h/530f);
@@ -87,6 +91,6 @@ final class LaunchView extends View {
         c.drawRoundRect(-105+148*progress,169,-43+148*progress,177,4,4,ink);
         ink.setShader(null);
         c.restore();
-        if(isShown())postInvalidateOnAnimation();
+        if(isShown() && hasWindowFocus())postInvalidateDelayed(50);
     }
 }
