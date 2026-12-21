@@ -155,7 +155,8 @@ public final class MainActivity extends Activity {
     @Override protected void onUserLeaveHint(){
         super.onUserLeaveHint();
         userLeaving=!externalScreen && cover==null && !editing && guideStep<0
-                && wallpaperDialog==null && !applyingWallpaper && hasWindowFocus();
+                && wallpaperDialog==null && !applyingWallpaper && (ratingDialog==null || !ratingDialog.isShowing())
+                && (exitDialog==null || !exitDialog.isShowing());
     }
     @Override protected void onStop(){
         if(ads!=null)ads.background(userLeaving && !isChangingConfigurations() && !isFinishing());
