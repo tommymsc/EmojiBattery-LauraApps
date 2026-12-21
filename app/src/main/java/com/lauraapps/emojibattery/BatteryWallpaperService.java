@@ -9,68 +9,76 @@ public final class BatteryWallpaperService extends WallpaperService {
     @Override public Engine onCreateEngine(){return new BatteryEngine();}
 
     private final class BatteryEngine extends Engine {
-        private boolean ready, listening;
-        private int lastPercent=-2, lastTheme=-1;
-        private final BroadcastReceiver battery=new BroadcastReceiver(){
+        private boolean visible,ready,listening;
+        private int lastPercent=-2,lastTheme=-1;
+        private boolean lastCharging;
+        private final BroadcastReceiver receiver=new BroadcastReceiver(){
             @Override public void onReceive(Context context,Intent intent){
-                render(BatteryState.fromIntent(intent));
+                render(BatteryState.fromIntent(intent),false);
             }
         };
 
-        @Override public void onVisibilityChanged(boolean visible){
-            super.onVisibilityChanged(visible);
-            if(!visible){stopListening();return;}
-            if(!listening){
-                registerReceiver(battery,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-                listening=true;
+        private void sync(){
+            if(visible && ready){
+                if(!listening){
+                    androidx.core.content.ContextCompat.registerReceiver(BatteryWallpaperService.this,
+                        receiver,new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+                        androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+                    listening=true;
+                }
+                render(BatteryState.read(BatteryWallpaperService.this),true);
+            }else if(listening){
+                unregisterReceiver(receiver);
+                listening=false;
             }
-            refresh();
         }
-
-        private void stopListening(){
-            if(listening){unregisterReceiver(battery);listening=false;}
+        @Override public void onVisibilityChanged(boolean value){
+            super.onVisibilityChanged(value);
+            visible=value;
+            sync();
         }
-
         @Override public void onSurfaceChanged(SurfaceHolder holder,int format,int w,int h){
             super.onSurfaceChanged(holder,format,w,h);
             ready=w>0 && h>0;
-            refresh();
+            sync();
         }
-
-        @Override public void onSurfaceRedrawNeeded(SurfaceHolder holder){refresh();}
-
+        @Override public void onSurfaceRedrawNeeded(SurfaceHolder holder){
+            super.onSurfaceRedrawNeeded(holder);
+            sync();
+        }
         @Override public void onSurfaceDestroyed(SurfaceHolder holder){
             ready=false;
+            sync();
             super.onSurfaceDestroyed(holder);
         }
-
         @Override public void onDestroy(){
-            ready=false;
-            stopListening();
+            visible=false;
+            sync();
             super.onDestroy();
         }
 
-        private void refresh(){
-            lastPercent=-2;
-            if(ready)render(BatteryState.read(BatteryWallpaperService.this));
-        }
-
-        private void render(BatteryState state){
-            if(!ready)return;
-            Context context=BatteryWallpaperService.this;
-            int theme=ThemeCatalog.resolve(context,ThemeCatalog.load(context),state.percent,state.charging);
-            if(lastPercent==state.percent && lastTheme==theme)return;
+        private void render(BatteryState state,boolean force){
+            if(!visible || !ready)return;
+            Context ctx=BatteryWallpaperService.this;
+            int theme=ThemeCatalog.resolve(ctx,ThemeCatalog.load(ctx),state.percent,state.charging);
+            if(!force && state.percent==lastPercent && state.charging==lastCharging && theme==lastTheme)return;
             SurfaceHolder holder=getSurfaceHolder();
             if(!holder.getSurface().isValid())return;
-            Bitmap art=BatteryArt.portrait(context,theme);
+            Bitmap art=BatteryArt.portrait(ctx,theme);
             if(art==null)return;
-            Canvas canvas=holder.lockCanvas();
-            if(canvas==null)return;
             try{
-                BatteryLockWallpaper.draw(canvas,art,theme,state.percent);
+                Canvas canvas=holder.lockCanvas();
+                if(canvas==null)return;
+                try{
+                    BatteryLockWallpaper.draw(canvas,art,theme,state.percent,state.charging);
+                }finally{holder.unlockCanvasAndPost(canvas);}
                 lastPercent=state.percent;
+                lastCharging=state.charging;
                 lastTheme=theme;
-            }finally{holder.unlockCanvasAndPost(canvas);}
+            }catch(IllegalArgumentException|IllegalStateException unavailable){
+                // A replacement surface will request a complete repaint.
+                lastPercent=-2;
+            }
         }
     }
 }

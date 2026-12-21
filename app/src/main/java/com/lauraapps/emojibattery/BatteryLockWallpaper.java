@@ -38,11 +38,11 @@ public final class BatteryLockWallpaper {
         if(art==null)throw new IOException("Missing mascot");
         Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(result);
-        draw(c,art,theme,snapshot);
+        draw(c,art,theme,snapshot,snapshot>=0 && BatteryState.read(context).charging);
         return result;
     }
 
-    static void draw(Canvas c,Bitmap art,int theme,int snapshot){
+    static void draw(Canvas c,Bitmap art,int theme,int snapshot,boolean charging){
         int w=c.getWidth(),h=c.getHeight();
         c.save();
         c.scale(w/1000f,w/1000f);
@@ -77,7 +77,7 @@ public final class BatteryLockWallpaper {
                     (accent&0xffffff)|0xcf000000,0x991675dd,CLAMP));
             c.drawRect(-365,top,365,365,p);
             p.setShader(null);
-            p.setColor(0xc4ffffff);
+            p.setColor(charging?0xff78ffbc:0xc4ffffff);
             c.drawRect(-365,top,365,top+4,p);
             c.restore();
         }

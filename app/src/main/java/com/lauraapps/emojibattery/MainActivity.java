@@ -70,7 +70,11 @@ public final class MainActivity extends Activity {
     private volatile int previewGeneration=0;
     private BatteryState liveBattery;
     private final BroadcastReceiver live=new BroadcastReceiver(){
-        @Override public void onReceive(Context context,Intent intent){liveBattery=BatteryState.fromIntent(intent);if(previewValue==-1)updatePreview();BatteryWidgetProvider.refreshAsync(context);}
+        @Override public void onReceive(Context context,Intent intent){BatteryState before=liveBattery;
+            liveBattery=BatteryState.fromIntent(intent);
+            if(refreshWallpaperPreview!=null && (before==null || liveBattery.percent!=before.percent ||
+                    liveBattery.charging!=before.charging))refreshWallpaperPreview.run();
+            if(previewValue==-1)updatePreview();BatteryWidgetProvider.refreshAsync(context);}
     };
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     @Override public void onCreate(Bundle state){
@@ -501,6 +505,7 @@ public final class MainActivity extends Activity {
         }
     }
     private AlertDialog wallpaperDialog;
+    private Runnable refreshWallpaperPreview;
     private int wallpaperTicket;
     private boolean applyingWallpaper;
 
@@ -528,10 +533,19 @@ public final class MainActivity extends Activity {
                 .setPositiveButton(R.string.apply_wallpaper,(d,which)->
                         chooseWallpaper(level.isChecked(),theme)).create();
         wallpaperDialog=dialog;
-        dialog.setOnDismissListener(d->{wallpaperTicket++;image.setImageDrawable(null);wallpaperDialog=null;});
+        dialog.setOnDismissListener(d->{refreshWallpaperPreview=null;wallpaperTicket++;image.setImageDrawable(null);wallpaperDialog=null;});
         dialog.show();
-        level.setOnCheckedChangeListener((v,checked)->loadLockPreview(dialog,image,theme,checked?state.percent:-1));
-        loadLockPreview(dialog,image,theme,state.percent);
+        refreshWallpaperPreview=()->{
+            if(!dialog.isShowing() || !level.isChecked())return;
+            BatteryState actual=BatteryState.read(this);
+            int current=ThemeCatalog.resolve(this,selection,actual.percent,actual.charging);
+            loadLockPreview(dialog,image,current,actual.percent);
+        };
+        level.setOnCheckedChangeListener((v,checked)->{
+            if(checked)refreshWallpaperPreview.run();
+            else loadLockPreview(dialog,image,theme,-1);
+        });
+        refreshWallpaperPreview.run();
     }
 
     private void chooseWallpaper(boolean live,int theme){
@@ -541,7 +555,10 @@ public final class MainActivity extends Activity {
                 .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
                     new android.content.ComponentName(this,BatteryWallpaperService.class)));
         }catch(android.content.ActivityNotFoundException|SecurityException e){
-            Toast.makeText(this,R.string.live_unavailable,Toast.LENGTH_LONG).show();
+            try{startActivity(new Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));}
+            catch(android.content.ActivityNotFoundException|SecurityException missing){
+                Toast.makeText(this,R.string.live_unavailable,Toast.LENGTH_LONG).show();
+            }
         }
     }
 

@@ -93,7 +93,7 @@ def visible(label):
     return any(n.get("text")==label for n in hierarchy().iter("node"))
 
 def check_tools():
-    for label in ("Set up charging screensaver","Preview screensaver","Set lock-screen wallpaper"):
+    for label in ("Set up charging screensaver","Preview screensaver","Set battery wallpaper"):
         assert visible(label), "Requires scrolling: "+label
 
 def snap(name):
@@ -109,19 +109,19 @@ tap_label("Preview screensaver")
 snap("dream")
 adb("shell","input","keyevent","KEYCODE_BACK")
 time.sleep(1)
-tap_label("Set lock-screen wallpaper")
+tap_label("Set battery wallpaper")
 def wait_render():
     for attempt in range(8):
         if any(n.get("resource-id")=="android:id/button1" and n.get("enabled")=="true" for n in hierarchy().iter("node")):
             return
         time.sleep(1)
     raise AssertionError("Wallpaper preview unavailable")
-assert visible("Show current percentage (fixed)")
+assert visible("Live fill and percentage")
 wait_render()
-snap("lock")
-tap_label("Show current percentage (fixed)")
+snap("live-level")
+tap_label("Live fill and percentage")
 wait_render()
-snap("level")
+snap("static-lock")
 adb("shell","input","keyevent","KEYCODE_BACK")
 time.sleep(1)
 check_tools()
