@@ -172,7 +172,7 @@ final class AdsController {
         // UMP may already permit requests using consent from a previous session.
         if(info.canRequestAds())consentComplete();
     }
-    void skipOpening(){
+    private void skipOpening(){
         if(opening!=null && opening.waiting() && !showing)finishOpening();
     }
     private void finishOpening(){
@@ -213,7 +213,7 @@ final class AdsController {
                         AdsController target=current.get();
                         if(generation!=consentGeneration || target==null || !target.alive())return;
                         target.log("app open unavailable "+error.getCode()+" "+error.getMessage());
-                        if(error.getCode()==AdRequest.ERROR_CODE_NETWORK_ERROR && target.cold
+                        if((error.getCode()==AdRequest.ERROR_CODE_NETWORK_ERROR || error.getCode()==AdRequest.ERROR_CODE_INTERNAL_ERROR) && target.cold
                                 && !target.retriedNetwork && target.foreground && target.opening!=null
                                 && target.opening.waiting() && target.opening.remaining(target.now())>3000){
                             target.retriedNetwork=true;

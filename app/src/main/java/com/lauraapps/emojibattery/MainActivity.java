@@ -31,7 +31,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends androidx.activity.ComponentActivity {
     private final int WHITE=0xFFFFFFFF, MUTED=0xFFC5C7EE, LILAC=0xFFBFA9FF;
     private final int[] names={R.string.mascot_0,R.string.mascot_1,R.string.mascot_2,R.string.mascot_3,R.string.mascot_4,R.string.mascot_5,R.string.mascot_6,R.string.mascot_7,R.string.mascot_8,R.string.mascot_9,R.string.mascot_10,R.string.mascot_11,R.string.mascot_12,R.string.mascot_13,R.string.mascot_14,R.string.mascot_15,R.string.mascot_16,R.string.mascot_17,R.string.mascot_18,R.string.mascot_19,R.string.mascot_20,R.string.mascot_21,R.string.mascot_22,R.string.mascot_23};
     private final int[] newNames={R.string.cat_strawberry,R.string.cat_cotton_candy,R.string.cat_princess,R.string.cat_astronaut,R.string.cat_sleepy,R.string.cat_rainbow,R.string.cat_chocolate,R.string.cat_strawberry_original,R.string.cat_strawberry_wave,R.string.cat_cotton_wave,R.string.cat_sleepy_star,R.string.cat_astronaut_star,R.string.cat_rainbow_cloud,R.string.cat_princess_wave,R.string.dog_astronaut,R.string.dog_chocolate,R.string.dog_cotton_candy,R.string.dog_princess,R.string.dog_rainbow,R.string.dog_sleepy_moon,R.string.dog_strawberry,R.string.bear_polar,R.string.bear_teddy,R.string.panda_rainbow,R.string.koala_leaf,R.string.bear_honey,R.string.panda_red,R.string.fruit_avocado,R.string.fruit_grapes,R.string.fruit_orange,R.string.fruit_peach,R.string.fruit_pineapple,R.string.fruit_strawberry,R.string.fruit_watermelon,R.string.fantasy_ghost,R.string.fantasy_unicorn,R.string.fantasy_wizard,R.string.fantasy_dragon,R.string.fantasy_phoenix,R.string.fantasy_fairy,R.string.food_pizza,R.string.food_icecream,R.string.food_donut,R.string.food_boba,R.string.food_burger,R.string.food_cupcake,R.string.food_sushi,R.string.aquatic_dolphin,R.string.aquatic_jellyfish,R.string.aquatic_octopus,R.string.aquatic_shark,R.string.aquatic_tropical_fish,R.string.aquatic_turtle,R.string.space_alien,R.string.space_astronaut,R.string.space_comet,R.string.space_moon,R.string.space_planet,R.string.space_rocket,R.string.space_star,R.string.emotion_love,R.string.emotion_crystal,R.string.emotion_laugh,R.string.emotion_rainbow,R.string.emotion_sleepy,R.string.emotion_cool,R.string.emotion_hug,R.string.nature_sun,R.string.nature_blossom,R.string.nature_snow};
@@ -70,6 +70,7 @@ public final class MainActivity extends Activity {
         @Override public void onReceive(Context context,Intent intent){BatteryState before=liveBattery;
             liveBattery=BatteryState.fromIntent(intent);
             if(before==null || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
+                if(cover!=null)cover.refresh(wallpaperWorker);
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
                 if(cover==null && wallpaperDialog==null && !applyingWallpaper)LockRefreshJob.refreshAsync(context);
                 if(!editing && gallery!=null && cover==null)renderGallery();
@@ -102,35 +103,17 @@ public final class MainActivity extends Activity {
             // A recreated window must regain focus after the previous ad activity exits.
             openingFinished=restoringCover && !resumeOpening;
         }else build();
-        syncBackNavigation();
+        getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
+            @Override public void handleOnBackPressed(){handleBack();}
+        });
         ads.begin(launch || resumeOpening,state);
         if(state!=null && scroll!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
     }
     private LaunchView cover;
     private void showOpening(){
-        LaunchView view=new LaunchView(this);
-        cover=view;
-        FrameLayout stage=new FrameLayout(this);
-        stage.addView(view,new FrameLayout.LayoutParams(-1,-1));
-        Button skip=new Button(this);
-        skip.setText(getString(R.string.guide_skip));
-        skip.setAllCaps(false);
-        skip.setTextColor(Color.WHITE);
-        skip.setBackground(solid(0xff493c82,24));
-        skip.setPadding(dp(22),0,dp(22),0);
-        skip.setVisibility(View.GONE);
-        skip.setOnClickListener(v->{if(cover==view)ads.skipOpening();});
-        FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(-2,dp(48),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        params.bottomMargin=dp(54);
-        stage.addView(skip,params);
-        setContentView(stage);
-        uiHandler.postDelayed(()->{if(cover==view && !isDestroyed())skip.setVisibility(View.VISIBLE);},3500);
-        view.requestFocus();
-        int theme=selection;
-        wallpaperWorker.execute(()->{
-            android.graphics.Bitmap art=BatteryArt.portrait(getApplicationContext(),theme);
-            uiHandler.post(()->{if(cover==view && !isDestroyed())view.setPortrait(art);});
-        });
+        cover=new LaunchView(this);
+        setContentView(cover);
+        cover.refresh(wallpaperWorker);
     }
     private boolean openingFinished,resumed,ratingDue;
     private AlertDialog ratingDialog;
@@ -315,38 +298,11 @@ public final class MainActivity extends Activity {
             pulse.start();
         }
     }
-    private void showEditor(){if(ads!=null)ads.engaged();if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();syncBackNavigation();}
-    private void showGallery(){editing=false;build();syncBackNavigation();scroll.post(()->scroll.scrollTo(0,galleryScrollY));}
-    private Object backCallback;
-    private void syncBackNavigation(){
-        if(Build.VERSION.SDK_INT>=33)syncModernBack();
-    }
-    @android.annotation.TargetApi(33)
-    private void syncModernBack(){
-        if(backCallback!=null){
-            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((android.window.OnBackInvokedCallback)backCallback);
-            backCallback=null;
-        }
-        {
-            android.window.OnBackInvokedCallback callback=this::handleBack;
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
-            backCallback=callback;
-        }
-    }
-    // Android 13 devices may dispatch the legacy callback for hardware Back.
-    @SuppressWarnings("deprecation")
-    @Override public void onBackPressed(){handleBack();}
-    @Override public boolean onKeyDown(int keyCode,android.view.KeyEvent event){
-        if(Build.VERSION.SDK_INT<33&&keyCode==android.view.KeyEvent.KEYCODE_BACK){event.startTracking();return true;}
-        return super.onKeyDown(keyCode,event);
-    }
-    @Override public boolean onKeyUp(int keyCode,android.view.KeyEvent event){
-        if(Build.VERSION.SDK_INT<33&&keyCode==android.view.KeyEvent.KEYCODE_BACK&&event.isTracking()&&!event.isCanceled()){handleBack();return true;}
-        return super.onKeyUp(keyCode,event);
-    }
+    private void showEditor(){if(ads!=null)ads.engaged();if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();}
+    private void showGallery(){editing=false;build();scroll.post(()->scroll.scrollTo(0,galleryScrollY));}
     private AlertDialog exitDialog;
     private void handleBack(){
-        if(cover!=null){ads.skipOpening();return;}
+        if(cover!=null){finish();return;}
         if(editing){showGallery();return;}
         if(guideStep>=0){finishGuide();return;}
         if(isFinishing() || (exitDialog!=null && exitDialog.isShowing()))return;
@@ -560,21 +516,13 @@ public final class MainActivity extends Activity {
     }
     private Runnable refreshDream;
     private void previewDream(){
-        ImageView image=new ImageView(this);
-        image.setAdjustViewBounds(true);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setMaxHeight(Math.round(getResources().getDisplayMetrics().heightPixels*.43f));
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(R.string.dream_preview).setView(image)
-                .setMessage(R.string.dream_preview_notice).setPositiveButton(android.R.string.ok,null).show();
+        android.app.Dialog dialog=new android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
+        LaunchView scene=new LaunchView(this);
+        scene.setOnClickListener(v->dialog.dismiss());
+        dialog.setContentView(scene);
         dialog.setOnDismissListener(d->refreshDream=null);
-        refreshDream=()->{
-            BatteryState state=BatteryState.read(this);
-            int theme=ThemeCatalog.resolve(this,selection,state.percent,state.charging);
-            wallpaperWorker.execute(()->{
-                android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,state.percent,state.charging);
-                uiHandler.post(()->{if(dialog.isShowing()&&!isDestroyed())image.setImageBitmap(bmp);});
-            });
-        };
+        refreshDream=()->scene.refresh(wallpaperWorker);
+        dialog.show();
         refreshDream.run();
     }
     private void openDreamSettings(){

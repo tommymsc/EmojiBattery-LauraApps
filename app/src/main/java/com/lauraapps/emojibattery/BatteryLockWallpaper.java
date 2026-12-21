@@ -77,8 +77,7 @@ public final class BatteryLockWallpaper {
         c.save();
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w;
-        // Leave room for Android's two-line clock and the bottom shortcuts.
-        float cy=height*(lock?.668f:.54f);
+        float cy=height*.54f;
         int accent=ThemeCatalog.accent(theme),base=ThemeCatalog.background(theme);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
         p.setShader(new LinearGradient(0,0,780,height,new int[]{0xff090e27,base,0xff0b1029},
@@ -95,7 +94,7 @@ public final class BatteryLockWallpaper {
         }
         p.setAlpha(255); // Do not inherit the opacity of the background stars.
         c.translate(500,cy);
-        float fit=lock?Math.min(.88f,height/2550f):Math.min(1,height/1430f);
+        float fit=Math.min(1,height/1430f);
         c.scale(fit,fit);
         RectF frame=new RectF(-365,-365,365,365);
         int tone=BatteryMath.fillColor(snapshot);

@@ -30,13 +30,21 @@ def recover_launcher():
             print('Recovered external emulator launcher',flush=True)
             time.sleep(2)
             break
-time.sleep(30)
+import sys
+time.sleep(35)
+# Test the Android 13 first-use dialog and the Android 15 post-tutorial state separately.
+if sys.argv[1]=='35':
+    adb('shell','settings','put','secure','immersive_mode_confirmations','confirmed')
+
 recover_launcher()
 for attempt in range(2):
     adb('shell','am','force-stop',pkg)
     assert 'Success' in adb('shell','pm','clear',pkg)
+    adb('logcat','-b','events','-c')
     adb('logcat','-c')
     adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
+    time.sleep(2)
+    shot('opening'+str(attempt))
     wait_for(['app open impression','opening window closed','gallery visible'],34)
     time.sleep(1)
     shot('cold'+str(attempt))
@@ -57,6 +65,17 @@ for attempt in range(2):
     events=adb('logcat','-d','-b','events','-s','am_anr:I')
     print(events,flush=True)
     assert pkg not in events, "ANR during opening"
+    if sys.argv[1]=='33':
+        try:
+            adb('shell','uiautomator','dump','/sdcard/immersive.xml')
+            root=ET.fromstring(adb('shell','cat','/sdcard/immersive.xml'))
+            if any(n.get('text')=='Viewing full screen' for n in root.iter('node')):
+                for n in root.iter('node'):
+                    if n.get('text')=='Got it' and n.get('package') in ['android','com.android.systemui']:
+                        x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
+                        adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
+                        break
+        except (ET.ParseError,subprocess.SubprocessError):pass
     adb('shell','input','keyevent','KEYCODE_BACK')
     wait_for(['gallery visible'],10)
     if 'gallery visible' in report():

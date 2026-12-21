@@ -63,7 +63,7 @@ public class BatteryWidgetProvider extends AppWidgetProvider {
     String key="theme_"+id;
     int style=prefs.getInt(key,-1);
     if(style<0){style=ThemeCatalog.load(c);prefs.edit().putInt(key,style).apply();}
-    rv.setImageViewBitmap(R.id.widget_image,BatteryArt.draw(c,w,h,ThemeCatalog.resolve(c,style,b.percent,b.charging),b.percent,b.charging));
+    rv.setImageViewBitmap(R.id.widget_image,BatteryLockWallpaper.card(c,ThemeCatalog.resolve(c,style,b.percent,b.charging),b.percent,b.charging,Math.max(1,Math.min(w,h))));
     Intent launch=new Intent(c,MainActivity.class);launch.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
     PendingIntent pi=PendingIntent.getActivity(c,0,launch,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
     rv.setOnClickPendingIntent(R.id.widget_image,pi);am.updateAppWidget(id,rv);

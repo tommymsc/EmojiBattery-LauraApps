@@ -209,7 +209,7 @@
     <string name="guide_preview_tip">Elige un color y prueba cómo se llena el cuadro al cargar el teléfono.</string>
     <string name="guide_pin">3/3 · Aplica tu fondo</string>
     <string name="guide_pin_tip">Pulsa Aplicar fondo de pantalla y confirma en Android. El widget de Ajustes es opcional.</string>
-    <string name="guide_skip">Omitir</string>
+    <string name="guide_skip">Cerrar guía</string>
     <string name="guide_previous">Anterior</string>
     <string name="guide_done">Entendido</string>
     <string name="guide_next">Siguiente</string>
