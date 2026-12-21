@@ -33,6 +33,7 @@ def recover_launcher():
 time.sleep(12)
 recover_launcher()
 adb('logcat','-c')
+observed=""
 for attempt in range(3):
     recover_launcher()
     if attempt==0:adb('shell','am','force-stop',pkg)
@@ -46,6 +47,7 @@ for attempt in range(3):
     wait_for(['banner impression','banner load failed','ads unavailable'],18)
     shot('gallery'+str(attempt))
     logs=report()
+    observed+=logs
     print(logs,flush=True)
     if 'app open impression' in logs:break
     if attempt<2:
@@ -55,4 +57,4 @@ for attempt in range(3):
 assert 'opening window started' in logs
 assert 'FATAL EXCEPTION' not in adb('logcat','-d','-b','crash','-s','AndroidRuntime:E')
 for event in ('app open impression','banner impression'):
-    if event not in logs:print('::warning::No SDK callback for '+event)
+    if event not in observed:print('::warning::No SDK callback for '+event)

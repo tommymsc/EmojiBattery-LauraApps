@@ -73,7 +73,13 @@ final class AdsController {
                 log("app open shown");
             }
             @Override public void onAdImpression(){log("app open impression");}
-            @Override public void onAdDismissedFullScreenContent(){finishOpening();}
+            @Override public void onAdDismissedFullScreenContent(){
+                finishOpening();
+                // Warm one ad for another launcher start, never show over the gallery.
+                if(alive())handler.postDelayed(()->{
+                    if(usable() && !consentForm && cachedOpening==null)loadOpening();
+                },1500);
+            }
             @Override public void onAdFailedToShowFullScreenContent(AdError error){
                 log("app open show failed "+error.getCode()+" "+error.getMessage());
                 finishOpening();
@@ -127,6 +133,9 @@ final class AdsController {
             return;
         }
         cachedOpening=null;
+        loadOpening();
+    }
+    private void loadOpening(){
         final int generation=consentGeneration;
         final long sent=now();
         log("app open request");

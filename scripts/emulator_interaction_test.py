@@ -167,7 +167,10 @@ tap("automatic_battery_mode")
 assert "✓" in seek("automatic_battery_mode")[0], "Automatic mode did not activate"
 tap("fixed_battery_mode","up")
 assert "✓" in seek("fixed_battery_mode","up")[0], "Fixed mode did not activate"
-tap("battery_preview_15","up")
+tap("Mint","up")
+assert "✓" in seek("Mint","up")[0], "Palette did not apply"
+assert seek("battery_preview_15","down"), "Unexpected widget prompt"
+tap("battery_preview_15","down")
 assert locate("battery_preview_15"), "Preview controls disappeared"
 tap("battery_preview_100")
 tap("battery_preview_-1")

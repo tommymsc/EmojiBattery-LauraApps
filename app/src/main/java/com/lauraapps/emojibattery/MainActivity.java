@@ -81,10 +81,10 @@ public final class MainActivity extends Activity {
                 :state.getInt("guideStep",-1);
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
         ads=new AdsController(this,this::revealGallery,state==null?0:state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
-        build();syncBackNavigation();
         boolean launch=state==null && isTaskRoot() && (getIntent().getAction()==null || Intent.ACTION_MAIN.equals(getIntent().getAction()));
         if(BuildConfig.DEBUG && state==null && getIntent().getBooleanExtra("qa_skip_ads",false))launch=true;
-        if(launch)showOpening();
+        if(launch)showOpening();else build();
+        syncBackNavigation();
         ads.begin(launch);
         if(state!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
     }
@@ -92,9 +92,7 @@ public final class MainActivity extends Activity {
     private void showOpening(){
         LaunchView view=new LaunchView(this);
         cover=view;
-        FrameLayout host=findViewById(android.R.id.content);
-        host.getChildAt(0).setVisibility(View.INVISIBLE);
-        host.addView(view,new FrameLayout.LayoutParams(-1,-1));
+        setContentView(view);
         view.requestFocus();
         int theme=selection;
         wallpaperWorker.execute(()->{
@@ -104,10 +102,8 @@ public final class MainActivity extends Activity {
     }
     private void revealGallery(){
         if(cover==null)return;
-        FrameLayout host=findViewById(android.R.id.content);
-        host.removeView(cover);
         cover=null;
-        host.getChildAt(0).setVisibility(View.VISIBLE);
+        build();
         scroll.requestApplyInsets();
     }
     @Override protected void onSaveInstanceState(Bundle out){
