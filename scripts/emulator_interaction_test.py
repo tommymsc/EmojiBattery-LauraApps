@@ -18,6 +18,11 @@ def hierarchy():
                 raise
             time.sleep(1)
 
+# Let Android finish initial display configuration before measuring cold launch.
+time.sleep(18)
+adb("shell","locksettings","set-disabled","false")
+adb("shell","wm","dismiss-keyguard")
+adb("logcat","-c")
 sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
 width, height = map(int, sizes[-1])
 def locate(key):
@@ -117,6 +122,7 @@ adb("shell","input","keyevent","KEYCODE_WAKEUP")
 time.sleep(2)
 snap("lock-wake")
 adb("shell","wm","dismiss-keyguard")
+adb("shell","locksettings","set-disabled","true")
 time.sleep(1)
 tap_label("Set up charging screensaver")
 adb("shell","input","keyevent","KEYCODE_BACK")

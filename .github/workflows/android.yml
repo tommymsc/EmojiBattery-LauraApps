@@ -28,38 +28,6 @@ jobs:
         run: |
           echo "code=$(awk '$1=="versionCode" {print $2; exit}' app/build.gradle)" >> "$GITHUB_OUTPUT"
           echo "name=$(awk '$1=="versionName" {print $2; exit}' app/build.gradle | tr -d "'")" >> "$GITHUB_OUTPUT"
-      - name: Audit resolved SDK versions
-        run: |
-          set -euo pipefail
-          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.fragment:fragment | tee /tmp/fragment.txt
-          grep -Eq '^androidx.fragment:fragment:1[.]8[.]9([[:space:]]|$)' /tmp/fragment.txt
-          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency com.google.android.gms:play-services-ads | tee /tmp/ads.txt
-          grep -Eq '^com.google.android.gms:play-services-ads:25[.]5[.]0([[:space:]]|$)' /tmp/ads.txt
-      - name: Resource and privacy checks
-        run: python3 scripts/check_android_project.py
-      - name: Unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest
-      - name: Android lint
-        run: gradle --no-daemon :app:lintDebug
-      - name: Build unsigned release AAB
-        run: gradle --no-daemon :app:bundleRelease
-      - name: Verify R8 mapping
-        run: |
-          test -s app/build/outputs/mapping/release/mapping.txt
-          python3 - <<'PY'
-          import re
-          from pathlib import Path
-          mapping = Path('app/build/outputs/mapping/release/mapping.txt').read_text()
-          assert mapping.startswith('# compiler: R8')
-          renamed = [(a,b) for a,b in re.findall(r'^(\S+) -> (\S+):$', mapping, re.M) if a.startswith('com.lauraapps.emojibattery.') and a != b and not b.startswith('R8$$REMOVED$$CLASS$$')]
-          assert renamed, 'No renamed app classes'
-          print('R8 renamed app classes:', len(renamed))
-          PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: EmojiBattery-v${{ steps.version.outputs.name }}-UNSIGNED-AAB-NOT-FOR-PLAY
-          path: app/build/outputs/bundle/release/*.aab
-          if-no-files-found: error
       - name: Build installable debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Verify packaged permissions and native libraries
@@ -112,6 +80,38 @@ jobs:
           path: qa-*.png
           if-no-files-found: warn
           retention-days: 5
+      - name: Audit resolved SDK versions
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency androidx.fragment:fragment | tee /tmp/fragment.txt
+          grep -Eq '^androidx.fragment:fragment:1[.]8[.]9([[:space:]]|$)' /tmp/fragment.txt
+          gradle --no-daemon :app:dependencyInsight --configuration releaseRuntimeClasspath --dependency com.google.android.gms:play-services-ads | tee /tmp/ads.txt
+          grep -Eq '^com.google.android.gms:play-services-ads:25[.]5[.]0([[:space:]]|$)' /tmp/ads.txt
+      - name: Resource and privacy checks
+        run: python3 scripts/check_android_project.py
+      - name: Unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Android lint
+        run: gradle --no-daemon :app:lintDebug
+      - name: Build unsigned release AAB
+        run: gradle --no-daemon :app:bundleRelease
+      - name: Verify R8 mapping
+        run: |
+          test -s app/build/outputs/mapping/release/mapping.txt
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          mapping = Path('app/build/outputs/mapping/release/mapping.txt').read_text()
+          assert mapping.startswith('# compiler: R8')
+          renamed = [(a,b) for a,b in re.findall(r'^(\S+) -> (\S+):$', mapping, re.M) if a.startswith('com.lauraapps.emojibattery.') and a != b and not b.startswith('R8$$REMOVED$$CLASS$$')]
+          assert renamed, 'No renamed app classes'
+          print('R8 renamed app classes:', len(renamed))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EmojiBattery-v${{ steps.version.outputs.name }}-UNSIGNED-AAB-NOT-FOR-PLAY
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
   demo-ads:
     runs-on: ubuntu-latest
     timeout-minutes: 20
