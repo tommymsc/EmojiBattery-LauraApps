@@ -14,7 +14,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 50847545732
+          run-id: 50848867216
           name: EmojiBattery-36-ColdStart-APK
       - name: Enable KVM for Android emulator
         run: |
