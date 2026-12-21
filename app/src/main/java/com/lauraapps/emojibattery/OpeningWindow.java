@@ -12,6 +12,11 @@ final class OpeningWindow {
     OpeningWindow(long start){this(start,start+LIMIT);}
     OpeningWindow(long start,long deadline){this.start=start;this.deadline=Math.min(deadline,start+TOTAL_LIMIT);}
     long deadline(){return deadline;}
+    boolean preparing(long now){
+        if(!waiting || requested || now>=deadline)return false;
+        deadline=start+TOTAL_LIMIT;
+        return true;
+    }
     boolean request(long now){
         if(!waiting||requested||now>=deadline)return false;
         requested=true;

@@ -48,11 +48,15 @@ for attempt in range(2):
         print(adb("logcat","-d","-s","Ads:I"),flush=True)
     assert logs.count('app open impression')==1, "Missing first-launch impression"
     assert logs.count('app open presenting')==1
+    assert logs.index('SDK ready')<logs.index('app open request')
     assert 'app open cache hit' not in logs and 'app open timeout' not in logs
     assert 'gallery visible' not in logs.split('app open impression')[0]
     time.sleep(6)
     shot('creative'+str(attempt))
     time.sleep(1)
+    events=adb('logcat','-d','-b','events','-s','am_anr:I')
+    print(events,flush=True)
+    assert pkg not in events, "ANR during opening"
     adb('shell','input','keyevent','KEYCODE_BACK')
     wait_for(['gallery visible'],10)
     if 'gallery visible' in report():

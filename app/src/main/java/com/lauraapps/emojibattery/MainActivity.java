@@ -71,7 +71,7 @@ public final class MainActivity extends Activity {
             liveBattery=BatteryState.fromIntent(intent);
             if(before==null || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
-                if(cover==null && wallpaperDialog==null && !applyingWallpaper)LockRefreshJob.refreshAsync(context);
+                if(cover==null && wallpaperDialog==null && !applyingWallpaper && !editing && guideStep<0)LockRefreshJob.refreshAsync(context);
                 if(!editing && gallery!=null && cover==null)renderGallery();
                 if(refreshDream!=null)refreshDream.run();
             }
@@ -333,6 +333,9 @@ public final class MainActivity extends Activity {
             backCallback=callback;
         }
     }
+    // Android 13 devices may dispatch the legacy callback for hardware Back.
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed(){handleBack();}
     @Override public boolean onKeyDown(int keyCode,android.view.KeyEvent event){
         if(Build.VERSION.SDK_INT<33&&keyCode==android.view.KeyEvent.KEYCODE_BACK){event.startTracking();return true;}
         return super.onKeyDown(keyCode,event);

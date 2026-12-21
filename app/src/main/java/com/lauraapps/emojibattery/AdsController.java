@@ -256,6 +256,7 @@ final class AdsController {
         if(!initialized&&!initializing){
             log("consent ok, SDK starting");
             initializing=true;
+            if(cold && opening!=null && opening.preparing(now()))scheduleTimeout();
             android.content.Context app=activity.getApplicationContext();
             new Thread(()->{
                 try{MobileAds.initialize(app,status->handler.post(()->{
@@ -266,12 +267,6 @@ final class AdsController {
                     handler.post(()->{initializing=false;log("SDK initialization failed");skipOpening();});
                     return;
                 }
-                // Start Google demand once initialize() returns. Adapter callbacks
-                // may finish later. Only the focused foreground Activity may show it.
-                handler.post(()->{
-                    if(alive() && allowed() && !consentForm && opening!=null && !attempted)
-                        requestOpening();
-                });
             },"EmojiAdsInit").start();
         }else loadVisible();
     }
