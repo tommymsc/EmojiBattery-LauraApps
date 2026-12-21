@@ -1,4 +1,4 @@
-name: Verify review timing
+name: Verify review timing and buttons
 on:
   push:
     branches: [emoji-qa-1.9.21]

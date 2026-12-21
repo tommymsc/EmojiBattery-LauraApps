@@ -72,6 +72,11 @@ def tap_label(label):
 def visible(label):
     return any(n.get("text","").casefold()==label.casefold() for n in hierarchy().iter("node"))
 
+def snap(name):
+    with open("qa-"+name+".png","wb") as file:
+        subprocess.run(["adb","exec-out","screencap","-p"],stdout=file,check=True,timeout=30)
+
+
 pkg="com.lauraapps.EmojiBatteryDIYWidgets"
 for use in (1,2,3,4):
     adb("shell","am","force-stop",pkg)
