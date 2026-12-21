@@ -103,9 +103,14 @@ def snap(name):
 check_tools()
 snap("home")
 tap_label("Lock screen")
-assert any(n.get("text")=="Live fill and percentage" and n.get("checked")=="false" for n in hierarchy().iter("node"))
+assert not visible("Live fill and percentage")
 snap("direct-lock")
-adb("shell","input","keyevent","KEYCODE_BACK")
+tap_label("Apply wallpaper")
+for _ in range(20):
+    if "verified lock id=" in adb("logcat","-d","-s","EmojiLock:D"):break
+    time.sleep(1)
+else:raise AssertionError("Android did not confirm lock wallpaper")
+print(adb("logcat","-d","-s","EmojiLock:D"),flush=True)
 time.sleep(1)
 tap_label("Set up charging screensaver")
 adb("shell","input","keyevent","KEYCODE_BACK")

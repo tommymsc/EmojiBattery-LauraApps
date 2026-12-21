@@ -223,4 +223,8 @@
     <string name="lock_only">Pantalla de bloqueo</string>
     <string name="review_message">¿Quieres compartir tu experiencia con Emoji Battery? Tu opinión nos ayuda a mejorar la aplicación.</string>
     <string name="review_skip">Ahora no</string>
+<string name="lock_instructions">Aplica este emoji como imagen fija solo al bloqueo. Si sigue apareciendo otro fondo, usa el selector del sistema y elige Pantalla de bloqueo.</string>
+<string name="system_picker">Usar sistema</string>
+<string name="lock_destination">Elige Pantalla de bloqueo.</string>
+<string name="lock_retry">Android no confirmó el cambio. Prueba con el selector del sistema y elige Pantalla de bloqueo.</string>
 </resources>

@@ -224,4 +224,8 @@
     <string name="lock_only">Lock screen</string>
     <string name="review_message">Would you like to share your experience with Emoji Battery? Your feedback helps us improve the app.</string>
     <string name="review_skip">Not now</string>
+<string name="lock_instructions">Apply this emoji as a still image to the lock screen only. If another wallpaper remains, use the system picker and select Lock screen.</string>
+<string name="system_picker">Use system</string>
+<string name="lock_destination">Select Lock screen.</string>
+<string name="lock_retry">Android did not confirm the change. Try the system picker and select Lock screen.</string>
 </resources>

@@ -147,7 +147,28 @@ public final class MainActivity extends Activity {
         if(ads!=null)out.putInt("adVisits",ads.count());
         out.putInt("galleryScrollY",galleryScrollY);out.putString("searchText",searchText);out.putBoolean("editing",editing);out.putInt("filter",filter);out.putInt("galleryLimit",galleryLimit);out.putInt("previewValue",previewValue);out.putInt("selection",selection);out.putInt("scrollY",scroll==null?0:scroll.getScrollY());super.onSaveInstanceState(out);
     }
+    private void openExternal(Intent intent){
+        startActivity(intent);
+        externalScreen=true;
+    }
+    private boolean userLeaving, externalScreen;
+    @Override protected void onUserLeaveHint(){
+        super.onUserLeaveHint();
+        userLeaving=!externalScreen && cover==null && !editing && guideStep<0
+                && wallpaperDialog==null && !applyingWallpaper && hasWindowFocus();
+    }
+    @Override protected void onStop(){
+        if(ads!=null)ads.background(userLeaving && !isChangingConfigurations() && !isFinishing());
+        userLeaving=false;
+        super.onStop();
+    }
+    @Override protected void onStart(){
+        super.onStart();
+        if(ads!=null)ads.returning();
+    }
     @Override protected void onResume(){
+        userLeaving=false;
+        externalScreen=false;
         super.onResume();
         resumed=true;
         if(ads!=null)ads.resume();
@@ -369,9 +390,9 @@ public final class MainActivity extends Activity {
         android.net.Uri page=android.net.Uri.parse("https://play.google.com/store/apps/details")
                 .buildUpon().appendQueryParameter("id",getPackageName()).build();
         Intent intent=new Intent(Intent.ACTION_VIEW,page).setPackage("com.android.vending");
-        try {startActivity(intent);}
+        try {openExternal(intent);}
         catch(android.content.ActivityNotFoundException | SecurityException unavailable){
-            try {startActivity(intent.setPackage(null));}
+            try {openExternal(intent.setPackage(null));}
             catch(android.content.ActivityNotFoundException | SecurityException noBrowser){
                 Toast.makeText(this,R.string.play_unavailable,Toast.LENGTH_LONG).show();
             }
@@ -408,7 +429,7 @@ public final class MainActivity extends Activity {
                 case 4:
                     Intent out=new Intent(Intent.ACTION_SEND).setType("text/plain");
                     out.putExtra(Intent.EXTRA_TEXT,getString(R.string.share_message));
-                    startActivity(Intent.createChooser(out,getString(R.string.share)));break;
+                    openExternal(Intent.createChooser(out,getString(R.string.share)));break;
                 case 5:new AlertDialog.Builder(this).setTitle(R.string.privacy_full_title)
                         .setMessage(R.string.privacy_full_body).setPositiveButton(android.R.string.ok,null).show();break;
                 case 6:ads.privacy();break;
@@ -534,7 +555,7 @@ public final class MainActivity extends Activity {
     }
     private void openDreamSettings(){
         try{
-            startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
+            openExternal(new Intent(Settings.ACTION_DREAM_SETTINGS));
         }catch(Exception ex){
             new AlertDialog.Builder(this)
                 .setTitle(R.string.dream_name)
@@ -562,15 +583,17 @@ public final class MainActivity extends Activity {
         android.widget.CheckBox level=new android.widget.CheckBox(this);
         level.setText(R.string.snapshot_level);
         level.setChecked(liveDefault);
-        content.addView(level,lp(-1,-2,6));
-        content.addView(text(getString(R.string.wallpaper_confirm_message),14,0xFF433D5B,false),lp(-1,-2,4));
+        if(liveDefault)content.addView(level,lp(-1,-2,6));
+        content.addView(text(getString(liveDefault?R.string.wallpaper_confirm_message:R.string.lock_instructions),14,0xFF433D5B,false),lp(-1,-2,4));
         ScrollView holder=new ScrollView(this);
         holder.addView(content);
-        AlertDialog dialog=new AlertDialog.Builder(this)
-                .setTitle(R.string.wallpaper_confirm_title).setView(holder)
+        AlertDialog.Builder builder=new AlertDialog.Builder(this)
+                .setTitle(liveDefault?R.string.wallpaper_confirm_title:R.string.lock_only).setView(holder)
                 .setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(R.string.apply_wallpaper,(d,which)->
-                        chooseWallpaper(level.isChecked(),theme)).create();
+                        chooseWallpaper(liveDefault && level.isChecked(),theme));
+        if(!liveDefault)builder.setNeutralButton(R.string.system_picker,(d,which)->systemLock(theme));
+        AlertDialog dialog=builder.create();
         wallpaperDialog=dialog;
         dialog.setOnDismissListener(d->{refreshWallpaperPreview=null;wallpaperTicket++;image.setImageDrawable(null);wallpaperDialog=null;});
         dialog.show();
@@ -591,11 +614,11 @@ public final class MainActivity extends Activity {
     private void chooseWallpaper(boolean live,int theme){
         if(!live){applyLock(theme,-1);return;}
         try{
-            startActivity(new Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+            openExternal(new Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
                 .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
                     new android.content.ComponentName(this,BatteryWallpaperService.class)));
         }catch(android.content.ActivityNotFoundException|SecurityException e){
-            try{startActivity(new Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));}
+            try{openExternal(new Intent(android.app.WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));}
             catch(android.content.ActivityNotFoundException|SecurityException missing){
                 Toast.makeText(this,R.string.live_unavailable,Toast.LENGTH_LONG).show();
             }
@@ -625,6 +648,29 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void systemLock(int theme){
+        if(applyingWallpaper)return;
+        applyingWallpaper=true;
+        wallpaperWorker.execute(()->{
+            try{
+                android.net.Uri uri=BatteryLockWallpaper.export(getApplicationContext(),theme);
+                uiHandler.post(()->{
+                    applyingWallpaper=false;
+                    if(isDestroyed() || isFinishing())return;
+                    try{
+                        Intent picker=android.app.WallpaperManager.getInstance(this).getCropAndSetWallpaperIntent(uri);
+                        openExternal(picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                        Toast.makeText(this,R.string.lock_destination,Toast.LENGTH_LONG).show();
+                    }catch(RuntimeException e){Toast.makeText(this,R.string.wallpaper_failed,Toast.LENGTH_LONG).show();}
+                });
+            }catch(java.io.IOException|RuntimeException|OutOfMemoryError error){
+                uiHandler.post(()->{
+                    applyingWallpaper=false;
+                    if(!isDestroyed()&&!isFinishing())Toast.makeText(this,R.string.wallpaper_failed,Toast.LENGTH_LONG).show();
+                });
+            }
+        });
+    }
     private void applyLock(int theme,int percent){
         applyingWallpaper=true;
         wallpaperWorker.execute(()->{
@@ -634,7 +680,12 @@ public final class MainActivity extends Activity {
             final int message=result;
             uiHandler.post(()->{
                 applyingWallpaper=false;
-                if(!isDestroyed()&&!isFinishing())Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+                if(isDestroyed()||isFinishing())return;
+                if(message==R.string.wallpaper_failed && resumed){
+                    new AlertDialog.Builder(this).setMessage(R.string.lock_retry)
+                        .setNegativeButton(android.R.string.cancel,null)
+                        .setPositiveButton(R.string.system_picker,(d,w)->systemLock(theme)).show();
+                }else Toast.makeText(this,message,Toast.LENGTH_LONG).show();
             });
         });
     }

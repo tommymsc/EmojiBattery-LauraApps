@@ -155,12 +155,31 @@ public final class BatteryLockWallpaper {
         }
         c.restore();
     }
+    static android.net.Uri export(Context context,int theme) throws IOException {
+        java.io.File dir=new java.io.File(context.getCacheDir(),"wallpaper");
+        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Wallpaper cache");
+        java.io.File file=new java.io.File(dir,"emoji.png");
+        Bitmap image=render(context,theme,-1,false);
+        try(java.io.FileOutputStream out=new java.io.FileOutputStream(file)){
+            if(!image.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG export");
+        }finally{image.recycle();}
+        return androidx.core.content.FileProvider.getUriForFile(context,context.getPackageName()+".wallpaper",file);
+    }
     static void apply(Context context,int theme,int snapshot) throws IOException {
         WallpaperManager manager=WallpaperManager.getInstance(context);
         if(!manager.isWallpaperSupported()||!manager.isSetWallpaperAllowed())throw new IOException("Wallpaper not allowed");
         Bitmap image=render(context,theme,snapshot,false);
         try{
-            if(manager.setBitmap(image,null,false,WallpaperManager.FLAG_LOCK)==0)throw new IOException("Wallpaper update failed");
+            int id=manager.setBitmap(image,null,false,WallpaperManager.FLAG_LOCK);
+            if(id<=0)throw new IOException("Wallpaper update failed");
+            for(int i=0;i<5;i++){
+                android.os.SystemClock.sleep(200);
+                if(manager.getWallpaperId(WallpaperManager.FLAG_LOCK)==id){
+                    if(BuildConfig.DEBUG)android.util.Log.d("EmojiLock","verified lock id="+id);
+                    return;
+                }
+            }
+            throw new IOException("Lock wallpaper not confirmed");
         }finally{image.recycle();}
     }
 }
