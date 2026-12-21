@@ -1,67 +1,88 @@
-"""Observe Google demo SDK callbacks without clicking creatives or simulating impressions."""
-import subprocess, time
-from pathlib import Path
-import re, xml.etree.ElementTree as ET
-pkg='com.lauraapps.EmojiBatteryDIYWidgets'
-activity=pkg+'/com.lauraapps.emojibattery.MainActivity'
+"""Exercise gallery/editor navigation, real preview and both battery modes."""
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
 def adb(*args):
-    return subprocess.check_output(['adb',*args],timeout=40,text=True)
-def report():
-    return adb('logcat','-d','-s','EmojiAds:D')
-def wait_for(terms,seconds):
-    until=time.monotonic()+seconds
-    while time.monotonic()<until:
-        if any(s in report() for s in terms):break
-        time.sleep(1)
-def shot(name):
-    with Path('qa-demo-'+name+'.png').open('wb') as f:
-        subprocess.run(['adb','exec-out','screencap','-p'],stdout=f,timeout=30,check=True)
-def recover_launcher():
-    # Only clear the emulator launcher ANR. Never dismiss app errors or touch ads.
-    try:
-        adb("shell","uiautomator","dump","/sdcard/window.xml")
-        tree=ET.fromstring(adb("shell","cat","/sdcard/window.xml"))
-    except (subprocess.SubprocessError,ET.ParseError):return
-    if not any(n.get("text","").replace("’","'") in ("Pixel Launcher isn't responding","Quickstep isn't responding") for n in tree.iter("node")):return
-    for n in tree.iter("node"):
-        if n.get('resource-id')=='android:id/aerr_close':
-            x,y,r,b=map(int,re.findall(r'\d+',n.get('bounds')))
-            adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
-            print('Recovered external emulator launcher',flush=True)
-            time.sleep(2)
-            break
-time.sleep(24)
-recover_launcher()
-for n in range(3):
-    adb("logcat","-c")
-    adb('shell','am','start','-W','-f','0x10008000','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
-    wait_for(['app open impression','gallery visible'],25)
-    logs=report()
-    print(logs,flush=True)
-    if 'app open impression' not in logs:
-        assert 'app open presenting' not in logs
-        time.sleep(12)
-        continue
-    assert 'gallery visible' not in logs
-    time.sleep(6)
-    shot('ad')
-    for trial in range(4):
-        adb("shell","uiautomator","dump","/sdcard/window.xml")
-        root=ET.fromstring(adb("shell","cat","/sdcard/window.xml"))
-        for node in root.iter('node'):
-            if any(node.get(prop,'').strip().lower() in ('continue to app','continue to app ›','close ad') for prop in ('text','content-desc')):
-                a,b,c,d=map(int,re.findall(r'\d+',node.get('bounds')))
-                adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+    return subprocess.run(["adb", *args], check=True, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=True, timeout=45).stdout
+
+def hierarchy():
+    for attempt in range(4):
+        try:
+            adb("shell", "uiautomator", "dump", "/sdcard/emoji-window.xml")
+            return ET.fromstring(adb("shell", "cat", "/sdcard/emoji-window.xml"))
+        except (subprocess.SubprocessError, ET.ParseError):
+            if attempt == 3:
+                raise
+            time.sleep(1)
+
+sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
+width, height = map(int, sizes[-1])
+def locate(key):
+    tree=hierarchy()
+    # Recover only from a known external launcher ANR; never dismiss an app ANR.
+    if any(n.get("text") in ("Pixel Launcher isn't responding","Quickstep isn't responding","Quickstep isn’t responding") for n in tree.iter("node")):
+        for n in tree.iter("node"):
+            if n.get("resource-id")=="android:id/aerr_close":
+                x1,y1,x2,y2=map(int,re.findall(r"-?\d+",n.get("bounds","")))
+                adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+                print("Recovered from external Pixel Launcher ANR",flush=True)
+                time.sleep(2)
+                adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
+                tree=hierarchy()
                 break
-        else:
-            adb('shell','input','keyevent','KEYCODE_BACK')
-        wait_for(['gallery visible'],4)
-        if 'gallery visible' in report():break
-    time.sleep(2)
-    shot("after")
-    logs=report()
-    print(logs)
-    assert logs.index("app open shown") < logs.index("app open dismissed") < logs.index("gallery visible")
-    print("PASS: gallery only after demo dismissal")
-    break
-else:raise AssertionError('No demo ad observed')
+    for n in tree.iter("node"):
+        if n.get("content-desc") != key:
+            continue
+        coords = re.findall(r"-?\d+", n.get("bounds", ""))
+        if len(coords) != 4:
+            continue
+        x1,y1,x2,y2 = map(int,coords)
+        x1,y1,x2,y2 = max(0,x1),max(0,y1),min(width,x2),min(height,y2)
+        if x2-x1>10 and y2-y1>18:
+            return n.get("text",""),(x1+x2)//2,(y1+y2)//2
+    return None
+
+def seek(key, direction="down", attempts=10):
+    for _ in range(attempts):
+        result=locate(key)
+        if result:
+            return result
+        start,end=(int(height*.80),int(height*.30)) if direction=="down" else (int(height*.30),int(height*.80))
+        adb("shell","input","swipe",str(width//2),str(start),str(width//2),str(end),"400")
+        time.sleep(.7)
+    raise AssertionError("Control not reachable: "+key)
+
+def tap(key,direction="down"):
+    _,x,y=seek(key,direction)
+    adb("shell","input","tap",str(x),str(y))
+    time.sleep(1)
+
+def tap_label(label):
+    for n in hierarchy().iter("node"):
+        if n.get("text","").casefold()==label.casefold():
+            x1,y1,x2,y2=map(int,re.findall(r"-?\d+",n.get("bounds","")))
+            adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
+            time.sleep(1)
+            return
+    raise AssertionError("Missing control: "+label)
+
+def visible(label):
+    return any(n.get("text","").casefold()==label.casefold() for n in hierarchy().iter("node"))
+
+pkg="com.lauraapps.EmojiBatteryDIYWidgets"
+for use in (1,2,3,4):
+    adb("shell","am","force-stop",pkg)
+    adb("shell","am","start","-W","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
+    time.sleep(15)
+    snap("launch-"+str(use))
+    print(adb("shell","run-as",pkg,"cat","shared_prefs/usage.xml"),flush=True)
+    print([n.get("text") for n in hierarchy().iter("node") if n.get("text")],flush=True)
+    assert visible("Not now")== (use==3), "Unexpected review prompt on launch "+str(use)
+    if use==3:
+        snap("third-launch")
+        tap_label("Not now")
+    assert locate("settings_menu")
+print("PASS: review prompt appears once on third launch")

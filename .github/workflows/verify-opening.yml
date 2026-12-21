@@ -1,4 +1,4 @@
-name: Verify opening sequence
+name: Verify review timing
 on:
   push:
     branches: [emoji-qa-1.9.21]
@@ -24,7 +24,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -35,6 +35,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: opening-review
+          name: review-timing
           path: qa-*.png
           retention-days: 3
