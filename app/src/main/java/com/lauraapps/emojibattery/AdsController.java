@@ -36,9 +36,42 @@ final class AdsController {
     private boolean usable(){return allowed()&&initialized&&foreground&&!showing;}
     private long now(){return SystemClock.elapsedRealtime();}
     private int dp(int v){return Math.round(v*activity.getResources().getDisplayMetrics().density);}
-    private void log(String s){android.util.Log.d("EmojiAds",s);}
+    private final StringBuilder events=new StringBuilder();
+    private final long start=SystemClock.elapsedRealtime();
+    private void log(String s){
+        if(!BuildConfig.DEBUG)return;
+        android.util.Log.d("EmojiAds",s);
+        if(events.length()>2200)events.delete(0,events.indexOf("\n")+1);
+        events.append(now()-start).append(" ms · ").append(s).append('\n');
+    }
+    String diagnostics(){return events.toString();}
+    private AppOpenAd ready;
+    private boolean consentForm;
+    void windowReady(){tryShowOpening();}
+    private void tryShowOpening(){
+        if(ready==null || consentForm || !usable() || !activity.hasWindowFocus())return;
+        if(!opening.show(now(),true)){skipOpening();return;}
+        AppOpenAd ad=ready;
+        ready=null;
+        handler.removeCallbacks(timeout);
+        showing=true;
+        ad.setFullScreenContentCallback(new FullScreenContentCallback(){
+            @Override public void onAdShowedFullScreenContent(){
+                gate.shown(now());
+                if(alive())saveGate();
+                log("app open shown");
+            }
+            @Override public void onAdImpression(){log("app open impression");}
+            @Override public void onAdDismissedFullScreenContent(){finishOpening();}
+            @Override public void onAdFailedToShowFullScreenContent(AdError error){
+                log("app open show failed "+error.getCode()+" "+error.getMessage());
+                finishOpening();
+            }
+        });
+        try{ad.show(activity);}catch(RuntimeException ex){log("app open show exception");finishOpening();}
+    }
     private OpeningWindow opening;
-    private final Runnable timeout=this::skipOpening;
+    private final Runnable timeout=()->{log("app open timeout");skipOpening();};
     void begin(boolean launch){
         if(launch){
             opening=new OpeningWindow(now());
@@ -46,9 +79,20 @@ final class AdsController {
             log("opening window started");
         }
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false))return;
-        UserMessagingPlatform.getConsentInformation(activity).requestConsentInfoUpdate(activity,new ConsentRequestParameters.Builder().build(),
-          ()->{if(alive())UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity,e->consentComplete());},
-          e->{log("consent update failed "+e.getErrorCode());consentComplete();});
+        ConsentInformation info=UserMessagingPlatform.getConsentInformation(activity);
+        info.requestConsentInfoUpdate(activity,new ConsentRequestParameters.Builder().build(),
+          ()->{
+              if(!alive())return;
+              consentForm=true;
+              UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity,e->{
+                  consentForm=false;
+                  if(e!=null)log("consent form error "+e.getErrorCode());
+                  consentComplete();
+              });
+          },
+          e->{log("consent update failed "+e.getErrorCode()+" "+e.getMessage());consentComplete();});
+        // UMP may already permit requests using consent from a previous session.
+        if(info.canRequestAds())consentComplete();
     }
     void skipOpening(){
         if(opening!=null && opening.waiting())finishOpening();
@@ -56,7 +100,7 @@ final class AdsController {
     private void finishOpening(){
         if(opening==null||!opening.close())return;
         handler.removeCallbacks(timeout);
-        showing=false;
+        showing=false;ready=null;
         if(!alive())return;
         log("opening window closed");
         refreshUi.run();
@@ -69,30 +113,17 @@ final class AdsController {
             AppOpenAd.load(activity,BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
                 new AppOpenAd.AppOpenAdLoadCallback(){
                     @Override public void onAdFailedToLoad(LoadAdError error){
-                        log("app open unavailable "+error.getCode());
+                        log("app open unavailable "+error.getCode()+" "+error.getMessage());
                         skipOpening();
                     }
                     @Override public void onAdLoaded(AppOpenAd ad){
-                        if(!opening.show(now(),usable() && activity.hasWindowFocus())){
-                            skipOpening();
-                            return;
-                        }
-                        handler.removeCallbacks(timeout);
-                        showing=true;
-                        ad.setFullScreenContentCallback(new FullScreenContentCallback(){
-                            @Override public void onAdShowedFullScreenContent(){
-                                gate.shown(now());
-                                if(alive())saveGate();
-                                log("app open shown");
-                            }
-                            @Override public void onAdImpression(){log("app open impression");}
-                            @Override public void onAdDismissedFullScreenContent(){finishOpening();}
-                            @Override public void onAdFailedToShowFullScreenContent(AdError error){finishOpening();}
-                        });
-                        try{ad.show(activity);}catch(RuntimeException ex){finishOpening();}
+                        if(!alive()||!opening.waiting()){log("app open late");return;}
+                        log("app open loaded");
+                        ready=ad;
+                        tryShowOpening();
                     }
                 });
-        }catch(RuntimeException ex){skipOpening();}
+        }catch(RuntimeException ex){log("app open load exception");skipOpening();}
     }
     private void saveGate(){
         activity.getSharedPreferences("ads",0).edit().putLong("lastFullscreen",gate.last()).apply();
@@ -102,9 +133,10 @@ final class AdsController {
         consentReady=true;
         if(!allowed()){log("ads unavailable: consent cannot request ads");clearAds();skipOpening();return;}
         if(!initialized&&!initializing){
+            log("consent ok, SDK starting");
             initializing=true;
             MobileAds.initialize(activity,status->handler.post(()->{
-                if(!alive())return;initializing=false;initialized=true;loadVisible();
+                if(!alive())return;initializing=false;initialized=true;log("SDK ready");loadVisible();
             }));
         }else loadVisible();
     }
@@ -117,8 +149,8 @@ final class AdsController {
         });
     }
     void resume(){foreground=true;if(banner!=null)banner.resume();loadVisible();}
-    void pause(){foreground=false;skipOpening();if(banner!=null)banner.pause();}
-    void destroy(){destroyed=true;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
+    void pause(){foreground=false;if(banner!=null)banner.pause();}
+    void destroy(){destroyed=true;ready=null;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
     private void detach(View v){if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);}
     private void clearAds(){
         if(banner!=null){detach(banner);banner.destroy();banner=null;}
@@ -127,11 +159,17 @@ final class AdsController {
     }
     void hosts(FrameLayout b){
         if(bannerHost!=b&&banner!=null)detach(banner);
+        if(bannerHost!=b && b!=null && b.getParent() instanceof View){
+            View parent=(View)b.getParent();
+            parent.addOnLayoutChangeListener((v,l,t,r,bottom,ol,ot,or,ob)->{
+                if(bannerHost==b && r-l!=or-ol)loadVisible();
+            });
+        }
         bannerHost=b;loadVisible();
     }
     private void loadVisible(){
         if(!usable())return;
-        if(opening!=null && opening.waiting()){requestOpening();return;}
+        if(opening!=null && opening.waiting()){requestOpening();tryShowOpening();return;}
         if(bannerHost!=null)loadBanner();
         loadInterstitial();
     }
@@ -141,7 +179,10 @@ final class AdsController {
         host.post(()->{
             if(host!=bannerHost||!usable()||!host.isAttachedToWindow())return;
             int px=host.getWidth();
-            if(px<=0&&host.getParent() instanceof View)px=((View)host.getParent()).getWidth();
+            if(host.getParent() instanceof View){
+                View parent=(View)host.getParent();
+                px=parent.getWidth()-parent.getPaddingLeft()-parent.getPaddingRight();
+            }
             if(px<=0)return;
             int width=(int)(px/activity.getResources().getDisplayMetrics().density);
             if(width<=0)return;
@@ -157,7 +198,7 @@ final class AdsController {
                     @Override public void onAdFailedToLoad(LoadAdError error){
                         if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=now()+60000;
                         if(!bannerLoaded){if(bannerHost!=null)bannerHost.setVisibility(View.GONE);handler.postDelayed(()->{if(usable()&&bannerHost!=null)loadBanner();},60000);}
-                        log("banner load failed "+error.getCode());
+                        log("banner load failed "+error.getCode()+" "+error.getMessage());
                     }
                 });
             }
@@ -167,7 +208,7 @@ final class AdsController {
         });
     }
     private void attachBanner(){
-        if(!usable()||bannerHost==null||banner==null||!bannerLoaded)return;
+        if(!usable()||bannerHost==null||banner==null||!bannerLoaded||(opening!=null&&opening.waiting()))return;
         if(banner.getParent()!=bannerHost){detach(banner);bannerHost.removeAllViews();FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER);bannerHost.addView(banner,p);}
         bannerHost.setVisibility(View.VISIBLE);
     }

@@ -6,8 +6,8 @@ android {
     applicationId 'com.lauraapps.EmojiBatteryDIYWidgets'
     minSdk 26
     targetSdk 36
-    versionCode 29
-    versionName '1.9.17'
+    versionCode 30
+    versionName '1.9.18'
   }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   lint { abortOnError true }
@@ -24,8 +24,8 @@ android {
   buildTypes {
     debug {
       buildConfigField 'String','OPEN_ID','"ca-app-pub-3940256099942544/9257395921"'
-      manifestPlaceholders=[ADMOB_APP_ID:'ca-app-pub-3940256099942544~3347511713']
-      buildConfigField 'String','BANNER_ID','"ca-app-pub-3940256099942544/6300978111"'
+      manifestPlaceholders=[ADMOB_APP_ID:'ca-app-pub-2506564165861733~2430066561']
+      buildConfigField 'String','BANNER_ID','"ca-app-pub-3940256099942544/9214589741"'
       buildConfigField 'String','INTERSTITIAL_ID','"ca-app-pub-3940256099942544/1033173712"'
     }
     release {

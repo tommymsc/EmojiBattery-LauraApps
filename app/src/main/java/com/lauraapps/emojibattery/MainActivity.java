@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
         ads=new AdsController(this,this::revealGallery,state==null?0:state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
         build();syncBackNavigation();
-        boolean launch=state==null && isTaskRoot() && Intent.ACTION_MAIN.equals(getIntent().getAction());
+        boolean launch=state==null && isTaskRoot() && (getIntent().getAction()==null || Intent.ACTION_MAIN.equals(getIntent().getAction()));
         if(BuildConfig.DEBUG && state==null && getIntent().getBooleanExtra("qa_skip_ads",false))launch=true;
         if(launch)showOpening();
         ads.begin(launch);
@@ -125,6 +125,14 @@ public final class MainActivity extends Activity {
         updateWidgetAction();
         BatteryWidgetProvider.refreshAsync(this);
         if(pulse!=null && !pulse.isStarted()) pulse.start();
+    }
+    @Override public void onWindowFocusChanged(boolean focused){
+        super.onWindowFocusChanged(focused);
+        if(focused && ads!=null)ads.windowReady();
+    }
+    @Override protected void onStop(){
+        if(ads!=null)ads.skipOpening();
+        super.onStop();
     }
     @Override protected void onPause(){
         if(pulse!=null)pulse.cancel();
@@ -199,8 +207,11 @@ public final class MainActivity extends Activity {
         scroll.addView(root);
         LinearLayout screen=col();screen.setBackgroundColor(0xFF161B52);
         screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        bannerSlot=null;
-        if(editing){bannerSlot=new FrameLayout(this);bannerSlot.setVisibility(View.GONE);screen.addView(bannerSlot,new LinearLayout.LayoutParams(-1,-2));}
+        bannerSlot=new FrameLayout(this);
+        bannerSlot.setVisibility(View.GONE);
+        bannerSlot.setBackgroundColor(0xFF10163F);
+        bannerSlot.setPadding(0,dp(8),0,0);
+        screen.addView(bannerSlot,new LinearLayout.LayoutParams(-1,-2));
         setContentView(screen);
         if(Build.VERSION.SDK_INT>=35){
             screen.setOnApplyWindowInsetsListener((v,i)->{
@@ -349,6 +360,11 @@ public final class MainActivity extends Activity {
         LinearLayout top=row();
         root.addView(top,lp(-1,48,0));
         TextView brand=text("Emoji Battery",22,0xFFFFDB76,true);
+        if(BuildConfig.DEBUG)brand.setOnLongClickListener(v->{
+            new AlertDialog.Builder(this).setTitle("AdMob · TEST").setMessage(ads.diagnostics())
+                    .setPositiveButton(android.R.string.ok,null).show();
+            return true;
+        });
         top.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
         TextView lang=text("🌐 "+getString(R.string.language_button),12,0xFFFFE394,true);
         lang.setPadding(dp(8),0,dp(8),0);lang.setMinHeight(dp(48));lang.setFocusable(true);lang.setContentDescription("language_selector");
