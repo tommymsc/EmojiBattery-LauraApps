@@ -6,7 +6,7 @@ import android.graphics.*;
 import android.util.DisplayMetrics;
 import java.io.IOException;
 
-/** One renderer for the preview and the static lock wallpaper. */
+/** One renderer for the preview and the live and static wallpapers. */
 public final class BatteryLockWallpaper {
     private BatteryLockWallpaper(){}
     private static final Shader.TileMode CLAMP=Shader.TileMode.CLAMP;
@@ -38,6 +38,13 @@ public final class BatteryLockWallpaper {
         if(art==null)throw new IOException("Missing mascot");
         Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(result);
+        draw(c,art,theme,snapshot);
+        return result;
+    }
+
+    static void draw(Canvas c,Bitmap art,int theme,int snapshot){
+        int w=c.getWidth(),h=c.getHeight();
+        c.save();
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w, cy=height*.54f;
         int accent=ThemeCatalog.accent(theme),base=ThemeCatalog.background(theme);
@@ -60,6 +67,20 @@ public final class BatteryLockWallpaper {
         RectF frame=new RectF(-365,-365,365,365);
         p.setShader(new LinearGradient(-350,-360,250,355,new int[]{0x60ffffff,0x206976c4,0x51303869},null,CLAMP));
         c.drawRoundRect(frame,146,146,p);
+        if(snapshot>0){
+            float top=365f-730f*snapshot/100f;
+            Path mask=new Path();
+            mask.addRoundRect(frame,146,146,Path.Direction.CW);
+            c.save();
+            c.clipPath(mask);
+            p.setShader(new LinearGradient(0,-365,0,365,
+                    (accent&0xffffff)|0xcf000000,0x991675dd,CLAMP));
+            c.drawRect(-365,top,365,365,p);
+            p.setShader(null);
+            p.setColor(0xc4ffffff);
+            c.drawRect(-365,top,365,top+4,p);
+            c.restore();
+        }
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(4);
         p.setShader(new LinearGradient(-315,-370,250,360,new int[]{0xeaffffff,0x32ffffff,0x99b4edff},null,CLAMP));
@@ -88,7 +109,7 @@ public final class BatteryLockWallpaper {
             p.setTextSize(62);p.setTextAlign(Paint.Align.CENTER);
             c.drawText(snapshot+"%",0,294,p);
         }
-        return result;
+        c.restore();
     }
     static void apply(Context context,int theme,int snapshot) throws IOException {
         WallpaperManager manager=WallpaperManager.getInstance(context);

@@ -517,7 +517,8 @@ public final class MainActivity extends Activity {
         content.addView(image,new LinearLayout.LayoutParams(-1,height));
         android.widget.CheckBox level=new android.widget.CheckBox(this);
         level.setText(R.string.snapshot_level);
-        if(state.percent>=0)content.addView(level,lp(-1,-2,6));
+        level.setChecked(true);
+        content.addView(level,lp(-1,-2,6));
         content.addView(text(getString(R.string.wallpaper_confirm_message),14,0xFF433D5B,false),lp(-1,-2,4));
         ScrollView holder=new ScrollView(this);
         holder.addView(content);
@@ -525,12 +526,23 @@ public final class MainActivity extends Activity {
                 .setTitle(R.string.wallpaper_confirm_title).setView(holder)
                 .setNegativeButton(android.R.string.cancel,null)
                 .setPositiveButton(R.string.apply_wallpaper,(d,which)->
-                        applyLock(theme,level.isChecked()?state.percent:-1)).create();
+                        chooseWallpaper(level.isChecked(),theme)).create();
         wallpaperDialog=dialog;
         dialog.setOnDismissListener(d->{wallpaperTicket++;image.setImageDrawable(null);wallpaperDialog=null;});
         dialog.show();
         level.setOnCheckedChangeListener((v,checked)->loadLockPreview(dialog,image,theme,checked?state.percent:-1));
-        loadLockPreview(dialog,image,theme,-1);
+        loadLockPreview(dialog,image,theme,state.percent);
+    }
+
+    private void chooseWallpaper(boolean live,int theme){
+        if(!live){applyLock(theme,-1);return;}
+        try{
+            startActivity(new Intent(android.app.WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
+                .putExtra(android.app.WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
+                    new android.content.ComponentName(this,BatteryWallpaperService.class)));
+        }catch(android.content.ActivityNotFoundException|SecurityException e){
+            Toast.makeText(this,R.string.live_unavailable,Toast.LENGTH_LONG).show();
+        }
     }
 
     private void loadLockPreview(AlertDialog dialog,ImageView image,int theme,int percent){

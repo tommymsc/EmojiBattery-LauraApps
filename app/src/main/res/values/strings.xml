@@ -64,18 +64,18 @@
 <string name="steps_choose">Choose</string><string name="steps_preview">Preview</string><string name="steps_add">Add</string><string name="dream_name">Emoji Battery screensaver</string>
 <string name="dream_heading">YOUR BATTERY BUDDY</string>
 <string name="screen_tools_title">✨ On your screen</string>
-<string name="screen_tools_desc">Use your mascot in the optional Android screensaver or as a still lock-screen wallpaper.</string>
+<string name="screen_tools_desc">Use your mascot as a screensaver or live battery wallpaper.</string>
 <string name="open_dream_settings">Set up charging screensaver</string>
-<string name="set_lock_wallpaper">Set lock-screen wallpaper</string>
-<string name="lock_static_notice">Lock wallpaper is a static snapshot. The Android screensaver shows the current battery while active; availability depends on your phone.</string>
+<string name="set_lock_wallpaper">Set battery wallpaper</string>
+<string name="lock_static_notice">Live wallpaper destinations depend on your phone.</string>
 <string name="dream_unavailable">Screensaver settings are unavailable on this device. You can still use the home-screen widgets.</string>
-<string name="wallpaper_confirm_title">Change lock-screen wallpaper?</string>
-<string name="snapshot_level">Show current percentage (fixed)</string>
-<string name="wallpaper_confirm_message">This replaces your lock screen wallpaper. The image will not update as the battery changes.</string>
+<string name="wallpaper_confirm_title">Battery wallpaper</string>
+<string name="snapshot_level">Live fill and percentage</string>
+<string name="wallpaper_confirm_message">Choose the screen in Android. Some phones require both home and lock screens. Turn off live mode to apply a still lock image without a percentage.</string>
 <string name="apply_wallpaper">Apply wallpaper</string>
 <string name="wallpaper_applied">Lock-screen wallpaper updated.</string>
 <string name="wallpaper_failed">Could not set this wallpaper on your device. Your existing background was not intentionally changed.</string>
-<string name="wallpaper_caption">Your battery buddy</string>
+<string name="wallpaper_caption">Emoji Battery Live</string>
 <string name="privacy_read">Read privacy policy</string>
 <string name="privacy_full_title">Emoji Battery — Privacy Policy</string>
 <string name="privacy_full_body">LauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
@@ -215,4 +215,5 @@
     <string name="guide_done">Got it</string>
     <string name="guide_next">Next</string>
     <string name="launch_caption">Getting your gallery ready…</string>
+<string name="live_unavailable">Your phone could not open the live wallpaper picker.</string>
 </resources>

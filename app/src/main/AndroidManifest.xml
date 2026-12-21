@@ -14,4 +14,9 @@
   <intent-filter><action android:name="android.service.dreams.DreamService"/>
   <category android:name="android.intent.category.DEFAULT"/></intent-filter>
   <meta-data android:name="android.service.dream" android:resource="@xml/dream_info"/>
+</service>
+<service android:name=".BatteryWallpaperService" android:exported="true"
+    android:label="@string/wallpaper_caption" android:permission="android.permission.BIND_WALLPAPER">
+    <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/></intent-filter>
+    <meta-data android:name="android.service.wallpaper" android:resource="@xml/live_battery"/>
 </service></application></manifest>

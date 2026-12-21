@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [main, emoji-qa-1.9.18]
+    branches: [main, emoji-qa-1.9.19]
   pull_request:
   workflow_dispatch:
 permissions:
