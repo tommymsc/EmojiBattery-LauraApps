@@ -14,7 +14,27 @@ adb("shell","dumpsys","battery","set","ac","1")
 adb("shell","dumpsys","battery","set","level","6")
 adb("shell","dumpsys","battery","set","status","3")
 try:
-    adb("shell","cmd","dreams","start-dreaming")
+    adb("shell","am","start","-a","android.settings.DREAM_SETTINGS")
+    time.sleep(5)
+    snap("settings")
+    import xml.etree.ElementTree as ET,re
+    adb("shell","uiautomator","dump","/sdcard/dream.xml")
+    tree=ET.fromstring(adb("shell","cat","/sdcard/dream.xml"))
+    printed=[]
+    for n in tree.iter("node"):
+        label=n.get("text","") or n.get("content-desc","")
+        if label:printed.append(label)
+        if label.lower() in ["start now","preview","preview screen saver","start screen saver"]:
+            x,y,r,b=map(int,re.findall(r"\d+",n.get("bounds")))
+            adb("shell","input","tap",str((x+r)//2),str((y+b)//2))
+            break
+    print(printed,flush=True)
+    time.sleep(4)
+    if "BatteryDreamService" not in adb("shell","dumpsys","window","windows"):
+        adb("shell","input","keyevent","KEYCODE_HOME")
+        adb("shell","settings","put","global","stay_on_while_plugged_in","0")
+        adb("shell","settings","put","system","screen_off_timeout","15000")
+        time.sleep(20)
     time.sleep(7)
     print(adb("shell","dumpsys","dreams")[:2500])
     snap("dream6")
@@ -25,5 +45,5 @@ try:
     assert "BatteryDreamService" in adb("shell","dumpsys","window","windows")
     assert "app open request" not in adb("logcat","-d","-s","EmojiAds:D")
 finally:
-    adb("shell","cmd","dreams","stop-dreaming")
+    adb("shell","input","keyevent","KEYCODE_WAKEUP")
     adb("shell","dumpsys","battery","reset")
