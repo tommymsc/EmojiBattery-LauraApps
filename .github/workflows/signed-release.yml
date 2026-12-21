@@ -2,7 +2,7 @@ name: Signed release AAB
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [release-1.9.25-37]
     paths: ['.github/workflows/signed-release.yml', 'app/**']
 permissions:
   contents: read
@@ -61,8 +61,12 @@ jobs:
           print('R8 renamed app classes:', len(renamed))
           PY
       - name: Verify signature
-        run: jarsigner -verify app/build/outputs/bundle/release/*.aab | grep 'jar verified'
+        run: |
+          set -euo pipefail
+          jarsigner -verify app/build/outputs/bundle/release/*.aab | grep 'jar verified'
+          sha256sum app/build/outputs/bundle/release/*.aab
+          keytool -printcert -jarfile app/build/outputs/bundle/release/*.aab | grep SHA256
       - uses: actions/upload-artifact@v4
         with:
-          name: EmojiBattery-SIGNED-AAB
+          name: EmojiBattery-37-SIGNED-AAB
           path: app/build/outputs/bundle/release/*.aab
