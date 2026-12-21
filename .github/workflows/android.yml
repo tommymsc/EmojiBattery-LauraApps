@@ -2,7 +2,6 @@ name: Android CI
 on:
   push:
     branches: [main, emoji-qa-1.9.21]
-    paths-ignore: ['.github/workflows/verify-opening.yml', 'scripts/verify_opening.py', '.github/workflows/android.yml']
   pull_request:
   workflow_dispatch:
 permissions:

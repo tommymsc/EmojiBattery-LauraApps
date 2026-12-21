@@ -82,7 +82,7 @@ assert "opening window closed" in events, events
 assert "app open request" not in events, events
 def tap_label(label):
     for n in hierarchy().iter("node"):
-        if n.get("text")==label:
+        if n.get("text","").casefold()==label.casefold():
             x1,y1,x2,y2=map(int,re.findall(r"-?\d+",n.get("bounds","")))
             adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
             time.sleep(1)
@@ -90,7 +90,7 @@ def tap_label(label):
     raise AssertionError("Missing control: "+label)
 
 def visible(label):
-    return any(n.get("text")==label for n in hierarchy().iter("node"))
+    return any(n.get("text","").casefold()==label.casefold() for n in hierarchy().iter("node"))
 
 def check_tools():
     for label in ("Set up charging screensaver","Preview screensaver","Set battery wallpaper"):
@@ -239,6 +239,7 @@ for use in (2,3,4):
     adb("shell","am","force-stop",pkg)
     adb("shell","am","start","-W","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
     time.sleep(15)
+    snap("launch-"+str(use))
     assert visible("Not now")== (use==3), "Unexpected review prompt on launch "+str(use)
     if use==3:
         snap("third-launch")
