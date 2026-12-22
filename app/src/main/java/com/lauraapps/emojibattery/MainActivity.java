@@ -1,6 +1,6 @@
 package com.lauraapps.emojibattery;
 
-import android.animation.ObjectAnimator;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.provider.Settings;
@@ -49,15 +49,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private static final long PIN_COOLDOWN_MS=60000L;
     private LinearLayout modePanel,levelControls;
     private final android.util.LruCache<String,android.graphics.Bitmap> thumbnails=new android.util.LruCache<String,android.graphics.Bitmap>(8*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
-    private final android.util.LruCache<String,android.graphics.Bitmap> previews=new android.util.LruCache<String,android.graphics.Bitmap>(5*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
+
     private String requestedPreview="";
     private final int[] paletteNames={R.string.palette_0,R.string.palette_1,R.string.palette_2,R.string.palette_3,R.string.palette_4,R.string.palette_5,R.string.palette_6};
     private ScrollView scroll;
     private LinearLayout root;
     private LinearLayout gallery,filters;
-    private ImageView heroArt;
+    private LaunchView heroArt;
     private TextView heroStatus,selectionLabel;
-    private ObjectAnimator pulse;
+
     private boolean listening=false;
     private final java.util.concurrent.ThreadPoolExecutor renderWorker=new java.util.concurrent.ThreadPoolExecutor(1,1,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.LinkedBlockingQueue<>());
     private final ExecutorService wallpaperWorker=Executors.newSingleThreadExecutor();
@@ -183,7 +183,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         checkLaunch();
         if(cover==null){updatePreview();BatteryWidgetProvider.refreshAsync(this);}
-        if(pulse!=null && !pulse.isStarted()) pulse.start();
+
     }
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
@@ -191,7 +191,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     @Override protected void onPause(){
         resumed=false;
-        if(pulse!=null)pulse.cancel();
+
         if(listening){unregisterReceiver(live);listening=false;}
         if(ads!=null){ads.pause();getSharedPreferences("ads",0).edit().putLong("lastFullscreen",ads.last()).apply();}
         super.onPause();
@@ -203,7 +203,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(ads!=null)ads.destroy();
         searchHandler.removeCallbacksAndMessages(null);
         galleryGeneration++;
-        previewGeneration++;
+        
         renderWorker.shutdownNow();
         wallpaperWorker.shutdown();
         previewWorker.shutdownNow();
@@ -246,7 +246,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         return b;
     }
     private void build(){
-        if(pulse!=null){pulse.cancel();pulse=null;}
+
         if(Build.VERSION.SDK_INT<35){
             getWindow().setStatusBarColor(0xFF111A53);
             getWindow().setNavigationBarColor(0xFF10163F);
@@ -291,12 +291,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(ads!=null)ads.hosts(bannerSlot);
         scroll.post(()->scroll.scrollTo(0,0));
         updatePreview();
-        if(heroArt!=null){
-            pulse=ObjectAnimator.ofFloat(heroArt,"alpha",1.0f,0.97f,1.0f);
-            pulse.setDuration(2300);
-            pulse.setRepeatCount(0);
-            pulse.start();
-        }
+
     }
     private void showEditor(){if(ads!=null)ads.engaged();if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();}
     private void showGallery(){editing=false;build();scroll.post(()->scroll.scrollTo(0,galleryScrollY));}
@@ -446,9 +441,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         panel.setBackground(gradient(new int[]{0xFF172B7A,0xFF5431A7,0xFFB656B6},24,0xFF8FE2FF));
         panel.setElevation(dp(6));
         root.addView(panel,lp(-1,-2,19));
-        heroArt=new ImageView(this);
-        heroArt.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        heroArt.setAdjustViewBounds(true);
+        heroArt=new LaunchView(this,true);
+
+
         panel.addView(heroArt,lp(-1,154,1));
         heroStatus=text("",13,0xFFFFF2FF,true);
         heroStatus.setGravity(Gravity.CENTER);
@@ -861,16 +856,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         final String key=theme+":"+pct+":"+charging;
         if(!key.equals(requestedPreview)){
             requestedPreview=key;
-            final int generation=++previewGeneration;
             previewWorker.getQueue().clear();
-            android.graphics.Bitmap cached=previews.get(key);
-            if(cached!=null)heroArt.setImageBitmap(cached);
-            else previewWorker.execute(()->{
-                if(Thread.currentThread().isInterrupted()||generation!=previewGeneration)return;
-                android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,pct,charging);
-                previews.put(key,bmp);
-                uiHandler.post(()->{if(!isFinishing()&&!isDestroyed()&&generation==previewGeneration&&heroArt!=null)heroArt.setImageBitmap(bmp);});
-            });
+            heroArt.display(previewWorker,theme,pct,charging);
         }
         String label=previewValue==-1?getString(R.string.battery_real_label)
              :previewValue==-2?getString(R.string.charging_label)
