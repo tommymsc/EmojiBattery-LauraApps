@@ -6,12 +6,14 @@ import android.graphics.Path;
 
 /** Coordinates are in the renderer's 1000-unit scene. Reuse geometry and deterministic seeds. */
 final class Atmosphere {
+    private final Weather weather=new Weather();
     private Path wing,heart,petal;
     private android.graphics.RadialGradient fog;
     private static float sin(float t){return (float)Math.sin(t);}
     private static float wrap(float v,float span){return (v%span+span)%span;}
     void paint(Canvas c,Paint p,float h,int season,float t){
-        if(season==1){
+        if(season>SeasonArt.PHOTO){weather.draw(c,p,h,season,t);}
+        else if(season==1){
             float wind=52*sin(.43f*t)+23*sin(.79f*t);
             for(int i=0;i<152;i++){
                 float z=.18f+.82f*((i*53)%151)/151f;

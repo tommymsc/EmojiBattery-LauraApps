@@ -84,6 +84,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        if(BuildConfig.DEBUG && new java.io.File(getFilesDir(),"landscape.flag").delete()){
+            new Thread(()->LandscapeReview.render(getApplicationContext()),"landscape-review").start();
+        }
         if(BuildConfig.DEBUG && new java.io.File(getFilesDir(),"render.flag").delete()){
             new Thread(()->MotionReview.render(getApplicationContext()),"review").start();
         }
@@ -944,21 +947,18 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 int before=scroll.getScrollY();build();scroll.post(()->scroll.scrollTo(0,before));
             }
         });
-    private String sceneName(int id){
-        if(id==SeasonArt.PHOTO)return getString(R.string.studio_photo);
-        return getString(id==0?R.string.scene_original:id==4?R.string.scene_reef:id==5?R.string.scene_sakura:packTitles[id-1]);
-    }
+    private String sceneName(int id){return getString(SeasonArt.label(id));}
     private void chooseSeason(){
         LinearLayout body=col();
         body.addView(text(getString(R.string.scene_open),21,WHITE,true));
         body.addView(text(getString(R.string.scene_tip),14,MUTED,false),lp(-1,-2,6));
         AlertDialog dialog=displayPanel(body);
         int current=SeasonArt.selected(this);
-        for(int rowIndex=0;rowIndex<3;rowIndex++){
+        for(int rowIndex=0;rowIndex<SeasonArt.LAST/2;rowIndex++){
             LinearLayout strip=row();
             body.addView(strip,lp(-1,-2,12));
             for(int column=0;column<2;column++){
-                int id=rowIndex*2+column;
+                int id=SeasonArt.option(rowIndex*2+column);
                 LinearLayout tile=col();
                 LinearLayout.LayoutParams part=new LinearLayout.LayoutParams(0,-2,1);
                 if(column==1)part.leftMargin=dp(8);

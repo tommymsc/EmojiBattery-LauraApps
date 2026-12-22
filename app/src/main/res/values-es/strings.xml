@@ -308,4 +308,12 @@
 <string name="fx_motion">Activa las animaciones y desactiva el ahorro de batería para ver los efectos.</string>
     <string name="studio_title">Editor avanzado</string>
     <string name="studio_photo">Mi foto</string>
+    <string name="scene_galaxy">Galaxia</string>
+    <string name="scene_rain">Lluvia</string>
+    <string name="scene_aurora">Aurora boreal</string>
+    <string name="scene_beach">Playa</string>
+    <string name="scene_forest">Bosque encantado</string>
+    <string name="scene_neon">Ciudad neón</string>
+    <string name="scene_clouds">Nubes pastel</string>
+    <string name="scene_volcano">Volcán</string>
 </resources>

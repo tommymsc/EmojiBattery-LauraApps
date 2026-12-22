@@ -15,8 +15,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private final ArrayList<StudioDesign> history=new ArrayList<>();
     private final ArrayList<String> imports=new ArrayList<>();
-    private final int[] scenes={R.string.scene_original,R.string.pack_snow,R.string.pack_haunt,
-            R.string.pack_hearts,R.string.scene_reef,R.string.scene_sakura,R.string.studio_photo};
+
     private StudioDesign d,original;
     private LaunchView preview;
     private LinearLayout controls,tabs;
@@ -140,7 +139,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
     }
     private void show(){
         preview.draft(d,art,bg,theme,battery);
-        summary.setText(getString(scenes[d.v[SCENE]])+"  ·  "+d.v[SIZE]+"%");
+        summary.setText(getString(SeasonArt.label(d.v[SCENE]))+"  ·  "+d.v[SIZE]+"%");
         undo.setEnabled(!history.isEmpty());undo.setAlpha(history.isEmpty()?.45f:1f);
     }
     private void remember(){
@@ -229,9 +228,9 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
                     remember();d.photo="";if(d.v[SCENE]==SeasonArt.PHOTO)d.v[SCENE]=0;load();
                 });
             }
-            for(int i=0;i<6;i+=2){
+            for(int i=0;i<SeasonArt.LAST;i+=2){
                 LinearLayout line=box(true);controls.addView(line,-1,-2);
-                for(int k=i;k<i+2;k++){int id=k;button(line,getString(scenes[k]),d.v[SCENE]==k,()->choose(SCENE,id));}
+                for(int k=i;k<i+2;k++){int id=SeasonArt.option(k);button(line,getString(SeasonArt.label(id)),d.v[SCENE]==id,()->choose(SCENE,id));}
             }
         }else if(d.solo()){
             note(tr("Turn off Pet only to show the frame and percentage.","Desactiva Solo mascota para mostrar el marco y el porcentaje."));

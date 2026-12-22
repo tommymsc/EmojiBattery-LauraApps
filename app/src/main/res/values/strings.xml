@@ -309,4 +309,12 @@
 <string name="fx_motion">Enable animations and turn off battery saver to see effects.</string>
     <string name="studio_title">Advanced editor</string>
     <string name="studio_photo">My photo</string>
+    <string name="scene_galaxy">Galaxy</string>
+    <string name="scene_rain">Rain</string>
+    <string name="scene_aurora">Northern lights</string>
+    <string name="scene_beach">Beach</string>
+    <string name="scene_forest">Enchanted forest</string>
+    <string name="scene_neon">Neon city</string>
+    <string name="scene_clouds">Pastel clouds</string>
+    <string name="scene_volcano">Volcano</string>
 </resources>
