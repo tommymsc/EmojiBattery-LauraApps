@@ -88,3 +88,9 @@ for _ in range(260):
 else:raise AssertionError("render incomplete")
 with open("poses.tar","wb") as output:
     subprocess.run(["adb","exec-out","run-as",pkg,"tar","cf","-","files/review"],stdout=output,check=True,timeout=220)
+
+import tarfile,hashlib
+with tarfile.open("poses.tar") as frames:
+    grids=[hashlib.sha256(frames.extractfile(n).read()).digest() for n in frames if "/grid" in n.name and n.name.endswith(".jpg")]
+    assert len(set(grids))==8,"missing or duplicate mood sheets"
+print("PASS 8 distinct sheets and 106 designs per sheet")

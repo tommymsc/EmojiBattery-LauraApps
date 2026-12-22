@@ -108,7 +108,7 @@ final class FaceArt {
     static int[] marks(int id){return MARKS[id];}
     private static final LruCache<Integer,Bitmap> faces=new LruCache<>(8);
     static Bitmap express(Bitmap source,int id,Mood mood){
-        if(mood!=Mood.ASLEEP && mood!=Mood.SAD && mood!=Mood.YAWN && mood!=Mood.REST)return source;
+        if(mood==Mood.PLAY)return source;
         int key=id*16+mood.ordinal();
         Bitmap result=faces.get(key);
         if(result!=null)return result;
@@ -120,6 +120,10 @@ final class FaceArt {
         p.setStrokeCap(Paint.Cap.ROUND);
         float angle=(float)Math.toDegrees(Math.atan2(a[3]-a[1],a[2]-a[0]));
         float span=(float)Math.hypot(a[2]-a[0],a[3]-a[1]);
+        if(mood==Mood.CHARGE||mood==Mood.BRIGHT||mood==Mood.FULL){
+            glow(c,p,a,span,angle,mood);
+            faces.put(key,result);return result;
+        }
         if(mood!=Mood.REST && a[6]>0){
             float r=a[6];
             c.save();c.translate(a[4],a[5]);c.rotate(angle);
@@ -179,6 +183,50 @@ final class FaceArt {
             p.setColor(Color.WHITE);c.drawCircle(22,7,1,p);
         }
         c.restore();faces.put(key,result);return result;
+    }
+    private static void glow(Canvas c,Paint p,int[] a,float span,float angle,Mood mood){
+        int light=mood==Mood.CHARGE?0xff69fcff:mood==Mood.BRIGHT?0xffffafed:0xffffde57;
+        for(int eye=0;eye<4;eye+=2){
+            c.save();
+            c.translate(a[eye],a[eye+1]);c.rotate(angle);
+            float zoom=Math.min(1.2f,span/34);
+            c.scale(eye==0?-zoom:zoom,zoom);
+            p.setShader(new RadialGradient(4,9,9,0xacff67a3,0x00ff67a3,Shader.TileMode.CLAMP));
+            c.drawOval(-6,3,14,14,p);p.setShader(null);
+            if(mood==Mood.CHARGE){
+                c.translate(5,9);
+                Path bolt=new Path();bolt.moveTo(2,-5);bolt.lineTo(-3,1);bolt.lineTo(0,1);
+                bolt.lineTo(-1,5);bolt.lineTo(4,-1);bolt.lineTo(1,-1);bolt.close();
+                p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.9f);p.setColor(0xff27528b);
+                c.drawPath(bolt,p);p.setColor(light);p.setStyle(Paint.Style.FILL);c.drawPath(bolt,p);
+            }else{
+                c.translate(8,-6);
+                Path twinkle=new Path();twinkle.moveTo(0,-6);twinkle.quadTo(1,-1,5,0);
+                twinkle.quadTo(1,1,0,6);twinkle.quadTo(-1,1,-5,0);twinkle.quadTo(-1,-1,0,-6);
+                p.setColor(mood==Mood.FULL?0xffef9123:0xffed49aa);p.setStrokeWidth(1.5f);p.setStyle(Paint.Style.STROKE);
+                c.drawPath(twinkle,p);p.setStyle(Paint.Style.FILL);p.setColor(light);c.drawPath(twinkle,p);
+                p.setColor(Color.WHITE);c.drawCircle(0,0,1.8f,p);c.drawCircle(4,-4,1.25f,p);
+            }
+            c.restore();
+        }
+        if(mood!=Mood.FULL)return;
+        // A golden crown is retained after the one-shot confetti, including on static lock images.
+        c.save();c.translate(Math.max(20,a[0]-9),Math.max(17,a[1]-27));c.rotate(-17);
+        Path crown=new Path();crown.moveTo(-11,8);crown.lineTo(-14,-7);crown.lineTo(-6,0);
+        crown.lineTo(0,-11);crown.lineTo(6,0);crown.lineTo(14,-7);crown.lineTo(11,8);crown.close();
+        p.setStrokeJoin(Paint.Join.ROUND);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);p.setColor(0xff792757);
+        c.drawPath(crown,p);p.setStyle(Paint.Style.FILL);
+        p.setShader(new LinearGradient(0,-10,0,8,new int[]{0xffffff96,0xffffbf23,0xffff8817,0xffffec5b},null,Shader.TileMode.CLAMP));
+        c.drawPath(crown,p);p.setShader(null);
+        p.setColor(0xffffed89);c.drawRoundRect(-11,4,11,7,1.5f,1.5f,p);
+        for(int i=-1;i<=1;i++){
+            float y=i==0?-11:-7;
+            p.setColor(0xff85214b);c.drawCircle(14*i,y,2.8f,p);
+            p.setColor(0xffffe046);c.drawCircle(14*i,y,1.95f,p);
+            p.setColor(Color.WHITE);c.drawCircle(14*i-.5f,y-.6f,.72f,p);
+        }
+        p.setColor(0xffc32465);c.drawCircle(0,2,3.9f,p);p.setColor(0xffff649b);c.drawCircle(0,2,3,p);
+        p.setColor(Color.WHITE);c.drawCircle(-.8f,.8f,1,p);c.restore();
     }
     private static int skin(Bitmap b,int[] a){
         int red=0,green=0,blue=0,n=0;

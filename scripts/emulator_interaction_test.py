@@ -216,6 +216,14 @@ tap("edit_selected_mascot","up")
 assert locate("back_to_gallery"), "Editor did not open"
 check_tools()
 snap("editor")
+slider=next(n for n in hierarchy().iter("node") if n.get("class")=="android.widget.SeekBar")
+left,top,right,bottom=map(int,re.findall(r"-?\d+",slider.get("bounds")))
+for end,expected in [(left+2,"Sweet dreams"),(right-2,"Fully charged!")]:
+    adb("shell","input","swipe",str((left+right)//2),str((top+bottom)//2),str(end),str((top+bottom)//2),"480")
+    time.sleep(1)
+    assert visible(expected),expected
+    snap("sleep" if end==left+2 else "full")
+print("PASS mood slider endpoints",flush=True)
 tap("automatic_battery_mode")
 assert "✓" in seek("automatic_battery_mode")[0], "Automatic mode did not activate"
 tap("fixed_battery_mode","up")
