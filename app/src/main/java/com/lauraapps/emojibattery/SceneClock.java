@@ -12,6 +12,7 @@ final class SceneClock {
     private MascotMotion pose;
     private long start,flash=-1;
     private boolean charging;
+    private final Mood.Timeline timeline=new Mood.Timeline();
     float progress=-1;
     SceneClock(Context context){power=context.getSystemService(PowerManager.class);}
     void update(int next,boolean active){
@@ -22,13 +23,14 @@ final class SceneClock {
         charging=active;
     }
     void restart(){start=SystemClock.uptimeMillis();}
-    MascotMotion frame(){
+    MascotMotion frame(int level){
         progress=-1;
         if(pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return null;
         long now=SystemClock.uptimeMillis();
         long elapsed=now-start;
         if(flash>=0 && now-flash<1500)progress=(now-flash)/1500f;
-        pose.sample(elapsed);
+        pose.perform(timeline,now,level,charging);
+        pose.seconds=elapsed*.001f;
         return pose;
     }
     long delay(int interval){return interval;}

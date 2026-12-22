@@ -82,9 +82,9 @@ finally:
 adb("shell","am","force-stop",pkg)
 adb("shell","run-as",pkg,"touch","files/render.flag")
 start()
-for _ in range(100):
+for _ in range(260):
     if "ready" in adb("logcat","-d","-s","MotionReview:I"):break
     time.sleep(1)
 else:raise AssertionError("render incomplete")
 with open("poses.tar","wb") as output:
-    subprocess.run(["adb","exec-out","run-as",pkg,"tar","cf","-","files/review"],stdout=output,check=True,timeout=100)
+    subprocess.run(["adb","exec-out","run-as",pkg,"tar","cf","-","files/review"],stdout=output,check=True,timeout=220)

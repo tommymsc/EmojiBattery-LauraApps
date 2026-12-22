@@ -112,7 +112,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                 try{canvas=holder.lockHardwareCanvas();}
                 catch(IllegalStateException unavailable){canvas=holder.lockCanvas();}
                 if(canvas==null)return;
-                MascotMotion pose=clock.frame();
+                MascotMotion pose=clock.frame(lastPercent);
                 try{
                     BatteryLockWallpaper.animate(canvas,portrait,lastTheme,lastPercent,lastCharging,lastLock,
                             pose,clock.progress,canvas.getWidth(),canvas.getHeight(),season);

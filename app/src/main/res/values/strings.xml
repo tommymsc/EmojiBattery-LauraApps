@@ -267,4 +267,13 @@
 <string name="classic_edit">Switch to Classic to edit colors</string>
 <string name="scene_reef">Coral reef</string>
 <string name="scene_sakura">Cherry blossoms</string>
+<string name="m_sleep">Sweet dreams</string>
+<string name="m_sad">I need energy</string>
+<string name="m_yawn">So sleepy!</string>
+<string name="m_rest">Taking a break</string>
+<string name="m_play">Playtime!</string>
+<string name="m_bright">Full of energy!</string>
+<string name="m_full">Fully charged!</string>
+<string name="m_charge">Recharging</string>
+<string name="m_drag">Slide to preview moods. Tap REAL to go back.</string>
 </resources>

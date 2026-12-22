@@ -12,21 +12,42 @@ final class MotionReview {
             if(i>0)list[i]=ThemeCatalog.defaultNewTheme(list[i]);
             art[i]=BatteryArt.portrait(context,list[i]);poses[i]=new MascotMotion(list[i]);
         }
+        Mood.Timeline[] clocks=new Mood.Timeline[list.length];
+        for(int i=0;i<list.length;i++)clocks[i]=new Mood.Timeline();
+        int[] levels={3,10,22,40,65,88,94,100,100};
         Bitmap sheet=Bitmap.createBitmap(720,1080,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(sheet);
         File dest=new File(context.getFilesDir(),"review");
         if(!dest.isDirectory()&&!dest.mkdirs())return;
         try{
-            for(int n=0;n<144;n++){
+            for(int n=0;n<270;n++){
                 for(int i=0;i<list.length;i++){
                     canvas.save();canvas.translate((i%2)*360,(i/2)*360);canvas.clipRect(0,0,360,360);
                     canvas.translate(180,180);canvas.scale(1.17f,1.17f);canvas.translate(-180,-388.8f);
-                    poses[i].sample(n*1000L/24);
-                    BatteryLockWallpaper.animate(canvas,art[i],list[i],64,true,false,poses[i],-1,360,720,null);
+                    int step=n/30;
+                    poses[i].perform(clocks[i],n*1000L/20,levels[step],step>=6);
+                    BatteryLockWallpaper.animate(canvas,art[i],list[i],levels[step],step>=6,false,poses[i],-1,360,720,null);
                     canvas.restore();
                 }
                 try(FileOutputStream file=new FileOutputStream(new File(dest,"frame"+n+".jpg"))){
                     sheet.compress(Bitmap.CompressFormat.JPEG,94,file);
+                }
+            }
+            Bitmap grid=Bitmap.createBitmap(1200,1320,Bitmap.Config.ARGB_8888);
+            Canvas tiles=new Canvas(grid);
+            int[] check={3,10,22,40,65,88,94,100};
+            for(int level:check){
+                tiles.drawColor(0xff101020);
+                for(int k=0;k<ThemeCatalog.COUNT+ThemeCatalog.NEW_COUNT;k++){
+                    int theme=k<24?k:ThemeCatalog.defaultNewTheme(k-24);
+                    Bitmap original=BatteryArt.portrait(context,theme);
+                    if(original==null)throw new IllegalStateException("Missing pet "+k);
+                    tiles.save();tiles.translate(k%10*120,k/10*120);tiles.clipRect(0,0,120,120);
+                    tiles.drawBitmap(FaceArt.express(original,FaceArt.index(theme),Mood.of(level,level==94)),null,new RectF(0,0,120,120),new Paint(Paint.FILTER_BITMAP_FLAG));
+                    tiles.restore();
+                }
+                try(FileOutputStream out=new FileOutputStream(new File(dest,"grid"+level+".jpg"))){
+                    grid.compress(Bitmap.CompressFormat.JPEG,95,out);
                 }
             }
             android.util.Log.i("MotionReview","ready");

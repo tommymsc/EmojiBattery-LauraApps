@@ -91,7 +91,7 @@ final class LaunchView extends View {
         if(compact && visible && !getLocalVisibleRect(clip)){
             postDelayed(checkViewport,350);return;
         }
-        MascotMotion pose=clock.frame();
+        MascotMotion pose=clock.frame(meter==null?level:0);
         float width=getWidth(),height=getHeight();
         canvas.save();
         if(compact){

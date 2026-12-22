@@ -266,4 +266,13 @@
 <string name="classic_edit">Usar Clásico para editar colores</string>
 <string name="scene_reef">Arrecife de coral</string>
 <string name="scene_sakura">Cerezos en flor</string>
+<string name="m_sleep">Dulces sueños</string>
+<string name="m_sad">Necesito energía</string>
+<string name="m_yawn">¡Qué sueño!</string>
+<string name="m_rest">Tomando un descanso</string>
+<string name="m_play">¡A jugar!</string>
+<string name="m_bright">¡Con toda la energía!</string>
+<string name="m_full">¡Carga completa!</string>
+<string name="m_charge">Recuperando energía</string>
+<string name="m_drag">Desliza para probar emociones. Pulsa REAL para volver.</string>
 </resources>

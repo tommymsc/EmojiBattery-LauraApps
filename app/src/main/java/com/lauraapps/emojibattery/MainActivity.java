@@ -56,6 +56,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private LinearLayout root;
     private LinearLayout gallery,filters;
     private LaunchView heroArt;
+    private android.widget.SeekBar moodSeek;
+    private TextView moodCaption;
+    private static final int[] MOOD_NAMES={R.string.m_sleep,R.string.m_sad,R.string.m_yawn,R.string.m_rest,R.string.m_play,R.string.m_bright,R.string.m_full,R.string.m_charge};
     private TextView heroStatus,selectionLabel;
 
     private boolean listening=false;
@@ -468,6 +471,31 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         heroStatus.setGravity(Gravity.CENTER);
         heroStatus.setContentDescription("battery_status");
         panel.addView(heroStatus,lp(-1,-2,0));
+        moodCaption=text("",16,0xffffe995,true);
+        moodCaption.setGravity(Gravity.CENTER);
+        panel.addView(moodCaption,lp(-1,-2,3));
+        LinearLayout controls=row();
+        panel.addView(controls,lp(-1,48,0));
+        moodSeek=new android.widget.SeekBar(this);
+        moodSeek.setMax(100);
+        moodSeek.setContentDescription(getString(R.string.m_drag));
+        moodSeek.setThumbTintList(android.content.res.ColorStateList.valueOf(0xffffdf83));
+        moodSeek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xff91faff));
+        controls.addView(moodSeek,new LinearLayout.LayoutParams(0,-1,1));
+        moodSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(android.widget.SeekBar bar,int value,boolean user){
+                if(user){previewValue=value;refreshLevels();updatePreview();}
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar bar){}
+            public void onStopTrackingTouch(android.widget.SeekBar bar){}
+        });
+        TextView real=text(getString(R.string.preview_real),12,WHITE,true);
+        real.setGravity(Gravity.CENTER);
+        real.setBackground(solid(0xff362477,14));
+        real.setOnClickListener(v->{previewValue=-1;refreshLevels();updatePreview();});
+        controls.addView(real,lp(62,48,0));
+        TextView hint=text(getString(R.string.m_drag),12,WHITE,false);
+        hint.setGravity(Gravity.CENTER);panel.addView(hint);
     }
     private void drawModeSelector(){
         LinearLayout panel=col();
@@ -1038,6 +1066,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         String label=previewValue==-1?getString(R.string.battery_real_label)
              :previewValue==-2?getString(R.string.charging_label)
              :getString(R.string.preview_level);
+        moodSeek.setProgress(Math.max(0,pct));
+        moodCaption.setText(pct<0?"":getString(MOOD_NAMES[Mood.of(pct,charging).ordinal()]));
         heroStatus.setText(label+"   •   "+(pct<0?"--%":pct+"%")+(previewValue==-1&&charging?" · "+getString(R.string.charging):""));
     }
     private int widgetCount(){

@@ -171,6 +171,7 @@ public final class BatteryLockWallpaper {
         c.scale(1,.17f);
         halo(c,p,0,1450,pose==null?260:260+pose.y*1.8f,0x90070b23);
         c.restore();
+        art=FaceArt.express(art,FaceArt.index(theme),Mood.of(snapshot,charging));
         float size=pose==null?(snapshot<0?590:520):(snapshot<0?524:474);
         float center=snapshot<0?-8:-65;
         float ratio=size/Math.max(art.getWidth(),art.getHeight());

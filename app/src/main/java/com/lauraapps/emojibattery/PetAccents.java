@@ -6,7 +6,8 @@ import static com.lauraapps.emojibattery.MascotMotion.*;
 /** Short gestures follow the pet, in the clear space beside its face. */
 final class PetAccents {
     private static final int STAR=0,BUBBLE=1,LOVE=2,NOTE=3,SLEEP=4,SPARK=5,LEAF=6;
-    private final int shape,side;
+    private final int base,side;
+    private int shape;
     private final float speed;
     private Path path;
     private Paint ink;
@@ -20,7 +21,9 @@ final class PetAccents {
         else if(style==FLY||style==DIVE||name.contains("cool"))shape=SPARK;
         else if(style==DANCE||style==HELLO||name.contains("dog")||style==BOUNCE)shape=NOTE;
         else shape=STAR;
+        base=shape;
     }
+    private static float sinPi(float v){return (float)Math.sin(v*Math.PI);}
     private void setup(){
         ink=new Paint(Paint.ANTI_ALIAS_FLAG);
         ink.setStrokeJoin(Paint.Join.ROUND);ink.setStrokeCap(Paint.Cap.ROUND);
@@ -40,7 +43,23 @@ final class PetAccents {
         }
     }
     void draw(Canvas c,Paint unused,MascotMotion m,float center){
-        if(ink==null)setup();
+        if(m.mood==Mood.SAD||m.mood==Mood.REST)return;
+        int style=m.mood==Mood.ASLEEP||m.mood==Mood.YAWN?SLEEP:m.mood==Mood.CHARGE?SPARK:
+            m.mood==Mood.FULL||m.mood==Mood.BRIGHT?STAR:base;
+        if(ink==null||style!=shape){shape=style;setup();}
+        if(m.burst>=0){
+            ink.setStyle(Paint.Style.FILL);
+            for(int i=0;i<36;i++){
+                float t=(m.burst-.16f*(i%6)/5f)*1.2f;
+                if(t<0||t>=1)continue;
+                float x=(i%2==0?1:-1)*(220+(i%7)*13)*sinPi(t*.71f);
+                float y=center+90-(1000+42*(i%8))*t+1370*t*t;
+                if(y>310)continue;
+                ink.setColor(i%3==0?0xffffdb4c:i%3==1?0xffff80bd:0xff87fcff);
+                ink.setAlpha((int)(255*(1-t*t)));
+                c.save();c.translate(x,y);c.rotate(i*53+540*t);c.drawRoundRect(-5,-10,5,10,3,3,ink);c.restore();
+            }
+        }
         for(int i=0;i<3;i++){
             float u=(m.seconds*speed/(shape==SLEEP?2.8f:2.05f)+i*.28f)%1;
             float fade=(float)Math.sin(Math.PI*u);

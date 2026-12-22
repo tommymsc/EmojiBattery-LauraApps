@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [main, emoji-phase-a]
+    branches: [main, emoji-phase-b]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -53,7 +53,7 @@ jobs:
           "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "package: name='com.lauraapps.EmojiBatteryDIYWidgets' versionCode='${{ steps.version.outputs.code }}'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Phase-A-internal-APK
+          name: Phase-B-internal-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -102,7 +102,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Phase-A-internal-UNSIGNED-AAB-NOT-FOR-PLAY
+          name: Phase-B-internal-UNSIGNED-AAB-NOT-FOR-PLAY
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
   screens:
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Phase-A-internal-APK
+          name: Phase-B-internal-APK
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -150,7 +150,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Phase-A-internal-APK
+          name: Phase-B-internal-APK
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -185,7 +185,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Phase-A-internal-APK
+          name: Phase-B-internal-APK
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |

@@ -44,6 +44,41 @@ final class MascotMotion {
         direction=(id%2==0?1:-1);
         accents=new PetAccents(name,kind,id);
     }
+    Mood mood=Mood.PLAY;
+    float burst=-1,energy=1;
+    void perform(Mood.Timeline timer,long ms,int level,boolean charging){
+        mood=Mood.of(level,charging);
+        sample(timer.tick(ms,mood));
+        seconds=ms*.001f;
+        burst=timer.celebration;
+        energy=mood==Mood.ASLEEP?.06f:mood==Mood.SAD?.25f:mood==Mood.YAWN?.35f:mood==Mood.REST?.58f:1;
+        float breath=sin(seconds*1.95f+id*.24f);
+        x*=energy;y*=energy;angle*=energy;
+        wide=1+(wide-1)*energy;tall=1+(tall-1)*energy;
+        switch(mood){
+            case ASLEEP:
+                y+=10+6*breath;angle+=direction*(7+2*breath);
+                tall-=.039f*breath;wide+=.024f*breath;break;
+            case SAD:
+                angle+=direction*(6+1.9f*sin(seconds*5));y+=7+4*breath;
+                x+=2.8f*sin(seconds*14)*Math.max(0,breath);break;
+            case YAWN:
+                float stretch=Math.max(0,sin(seconds*1.48f));
+                y-=23*stretch;tall+=.064f*stretch;wide-=.034f*stretch;
+                angle-=direction*5*stretch;break;
+            case REST:angle+=direction*4*breath;break;
+            case BRIGHT:y-=7*breath;break;
+            case FULL:
+                if(burst>=0){
+                    float leap=jump(burst,0,.32f)+.58f*jump(burst,.34f,.23f);
+                    y=.42f*y-48*leap;angle=.48f*angle+direction*11*leap;
+                    tall=1+.042f*leap;wide=1-.042f*leap;
+                }
+                break;
+            case CHARGE:y-=6*breath;break;
+            default:break;
+        }
+    }
     private static float jump(float f,float start,float duration){
         float u=Math.max(0,Math.min(1,(f-start)/duration));
         return 4*u*(1-u);
@@ -130,6 +165,8 @@ final class MascotMotion {
                 }else if(!legacy&&!rest){
                     Y+=edge*.023f*sin(2*phase+u*4);
                 }
+                X=u+(X-u)*energy;
+                Y=v+(Y-v)*energy;
                 vertices[k++]=X*2*dx;
                 vertices[k++]=center+(Y*2-1)*dy;
             }
@@ -139,5 +176,31 @@ final class MascotMotion {
         pose(dx,dy,center);
         canvas.translate(0,center);canvas.scale(wide,tall);canvas.translate(0,-center);
         canvas.drawBitmapMesh(art,N,N,vertices,0,null,0,paint);
+        if(mood==Mood.SAD||mood==Mood.YAWN||mood==Mood.BRIGHT||mood==Mood.FULL||mood==Mood.CHARGE){
+            int[] a=FaceArt.marks(id);
+            canvas.save();canvas.translate(-dx,center-dy);canvas.scale(dx/64,dy/64);
+            if(mood==Mood.SAD){
+                for(int eye=0;eye<4;eye+=2){
+                    float f=(seconds*.69f+eye*.24f)%1;
+                    canvas.save();canvas.translate(a[eye]+(eye==0?-2:2),a[eye+1]+6+16*f*f);
+                    FaceArt.drop(canvas,paint,.88f*sin(3.14159f*f));canvas.restore();
+                }
+            }else if(mood==Mood.YAWN){
+                float puff=.55f+.45f*sin(seconds*1.48f);
+                paint.setColor(0xff621e40);
+                if(a[6]>0)canvas.drawOval(a[4]-a[6]*.52f,a[5]-puff*a[6]*.85f,a[4]+a[6]*.52f,a[5]+puff*a[6]*.42f,paint);
+            }else{
+                for(int eye=0;eye<4;eye+=2){
+                    float flash=Math.max(0,sin(seconds*3.3f+eye*.6f));
+                    float r=flash*(mood==Mood.FULL?5:3.4f);
+                    canvas.save();canvas.translate(a[eye]+(eye==0?-5:5),a[eye+1]-4);
+                    canvas.rotate(24*flash);
+                    paint.setColor(0xfffff4a9);canvas.drawCircle(0,0,r*.43f,paint);
+                    paint.setColor(0xffffffff);canvas.drawOval(-r,-r*.19f,r,r*.19f,paint);
+                    canvas.drawOval(-r*.19f,-r,r*.19f,r,paint);canvas.restore();
+                }
+            }
+            canvas.restore();paint.setColor(0xffffffff);
+        }
     }
 }
