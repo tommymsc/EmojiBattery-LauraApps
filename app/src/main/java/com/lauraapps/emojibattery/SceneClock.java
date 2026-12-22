@@ -19,7 +19,12 @@ final class SceneClock {
     void real(){cue=ChargeCue.LIVE;}
     private boolean charging;
     private final Mood.Timeline timeline=new Mood.Timeline();
-    void speed(int pct){timeline.speed=pct*.01f;}
+    private boolean quiet;
+    void configure(StudioDesign design){
+        timeline.slot=design.slot;
+        timeline.speed=design.v[StudioDesign.SPEED]*.01f;
+        quiet=design.eco;
+    }
     float progress=-1;
     SceneClock(Context context){power=context.getSystemService(PowerManager.class);}
     void update(int next,boolean active){
@@ -30,13 +35,13 @@ final class SceneClock {
     }
     void restart(){start=SystemClock.uptimeMillis();if(pose!=null)pose.action=null;}
     boolean react(PetGesture action,int side){
-        if(pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return false;
+        if(quiet||pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return false;
         pose.trigger(action,side,SystemClock.uptimeMillis());
         return true;
     }
     MascotMotion frame(int level){
         progress=-1;
-        if(pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return null;
+        if(quiet||pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return null;
         long now=SystemClock.uptimeMillis();
         long elapsed=now-start;
         progress=cue.at(now);

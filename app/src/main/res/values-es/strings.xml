@@ -316,4 +316,12 @@
     <string name="scene_neon">Ciudad neón</string>
     <string name="scene_clouds">Nubes pastel</string>
     <string name="scene_volcano">Volcán</string>
+    <string name="day_title">Horario de la mascota</string>
+    <string name="day_manual">Manual</string>
+    <string name="day_morning">Mañana</string>
+    <string name="day_afternoon">Tarde</string>
+    <string name="day_evening">Noche</string>
+    <string name="day_late">Madrugada</string>
+    <string name="day_switch">Elegir otro fondo aquí vuelve al modo manual.</string>
+    <string name="day_note">Esta vista muestra el diseño manual. Al cambiar el fondo se desactiva el horario.</string>
 </resources>

@@ -20,11 +20,12 @@ public class BatteryWidgetProvider extends AppWidgetProvider {
   private static final ExecutorService worker=Executors.newSingleThreadExecutor();
   private static boolean monitoring=false;
   private static final java.util.concurrent.atomic.AtomicBoolean pending=new java.util.concurrent.atomic.AtomicBoolean(false);
+  private static int period=-1;
   private static int lastPercent=-2;private static boolean lastCharging;
-  private static final android.content.BroadcastReceiver batteryMonitor=new android.content.BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){BatteryState state=BatteryState.read(c);if(state.percent!=lastPercent||state.charging!=lastCharging){lastPercent=state.percent;lastCharging=state.charging;refreshAsync(c);}}};
+  private static final android.content.BroadcastReceiver batteryMonitor=new android.content.BroadcastReceiver(){@Override public void onReceive(Context c,Intent i){if(DayPlan.time(i)){int next=DayPlan.read(c).current();if(next!=period){period=next;refreshAsync(c);}return;}BatteryState state=BatteryState.read(c);if(state.percent!=lastPercent||state.charging!=lastCharging){lastPercent=state.percent;lastCharging=state.charging;refreshAsync(c);}}};
   private static synchronized void syncMonitor(Context app){
     boolean hasWidgets=AppWidgetManager.getInstance(app).getAppWidgetIds(new ComponentName(app,BatteryWidgetProvider.class)).length>0;
-    if(hasWidgets&&!monitoring){monitoring=true;app.registerReceiver(batteryMonitor,new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));}
+    if(hasWidgets&&!monitoring){monitoring=true;app.registerReceiver(batteryMonitor,DayPlan.events());}
     else if(!hasWidgets&&monitoring){monitoring=false;app.unregisterReceiver(batteryMonitor);}
   }
   public static void refreshAsync(Context c){Context app=c.getApplicationContext();syncMonitor(app);if(pending.compareAndSet(false,true))worker.execute(()->{pending.set(false);refresh(app);});}

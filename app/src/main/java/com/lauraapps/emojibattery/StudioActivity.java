@@ -207,6 +207,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
             TextView b=button(tabs,sections[i],page==i,()->{page=index;panel();scroll.scrollTo(0,0);});
             b.setTextSize(12);b.setAutoSizeTextTypeUniformWithConfiguration(10,13,1,android.util.TypedValue.COMPLEX_UNIT_SP);b.setMaxLines(1);
         }
+        if(DayPlan.read(this).enabled)note(getString(R.string.day_note));
         if(page==0){
             toggle(tr("Pet only","Solo mascota"),SOLO);
             slider(SIZE,tr("Size","Tamaño"),55,125,"%");

@@ -127,6 +127,7 @@ public final class BatteryLockWallpaper {
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
         StudioDesign design=position.design;
         int[] look=design.v;
+        boolean warning=design.slot>=0&&DayPlan.low(snapshot);
         boolean solo=design.solo();
         if(season!=null && look[StudioDesign.SCENE]==SeasonArt.PHOTO && SeasonArt.identify(season)==0){
             float k=design.cropScale(1000,height,season.getWidth(),season.getHeight());
@@ -187,7 +188,7 @@ public final class BatteryLockWallpaper {
         halo(c,p,0,1450,pose==null?260:260+pose.y*1.8f,0x90070b23);
         c.restore();
         }
-        art=FaceArt.express(art,FaceArt.index(theme),Mood.of(snapshot,charging));
+        art=FaceArt.express(art,FaceArt.index(theme),DayPlan.mood(design.slot,snapshot,charging,progress>=0));
         if(!solo&&pose!=null)pose.chargeArt.draw(c,pose.effect,progress,false);
         float size=pose==null?(snapshot<0?590:520):(snapshot<0?524:474);
         size*=look[StudioDesign.SIZE]/100f;
@@ -204,16 +205,18 @@ public final class BatteryLockWallpaper {
         if(pose!=null)pose.draw(c,p,art,dx,dy,center);
         else c.drawBitmap(art,null,new RectF(-dx,center-dy,dx,center+dy),p);
         c.restore();
-        if(solo){c.restore();return;}
+        if(solo&&!warning){c.restore();return;}
+        if(!solo){
         if(pose!=null)pose.accents.draw(c,p,pose,center);
         if(pose!=null)pose.chargeArt.draw(c,pose.effect,progress,true);
         float twinkle=pose==null?0:(float)Math.sin(pose.seconds*3);
         glint(c,p,-281,-246,33+8*twinkle);glint(c,p,-248,-282,12);
         glint(c,p,281,210,25-7*twinkle);glint(c,p,304,165,11);
         glint(c,p,382,-393,26);glint(c,p,-393,375,19);
-        int badge=look[StudioDesign.BADGE];
+        }
+        int badge=warning?0:look[StudioDesign.BADGE];
         if(snapshot>=0&&badge!=3){
-            p.setColor(badge==1?Color.WHITE:0xff101533);
+            p.setColor(warning?0xffab1039:badge==1?Color.WHITE:0xff101533);
             if(badge!=2)c.drawRoundRect(new RectF(-151,216,151,328),50,50,p);
             else p.setShadowLayer(9,0,3,0xff080f36);
             p.setColor(badge==1?0xff101533:Color.WHITE);

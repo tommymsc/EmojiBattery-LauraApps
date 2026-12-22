@@ -94,7 +94,7 @@ final class MascotMotion {
     }
     void perform(Mood.Timeline timer,long ms,int level,boolean charging,int fx,float progress){
         effect=progress<0?ChargeCue.OFF:fx;
-        mood=Mood.of(level,charging);
+        mood=DayPlan.mood(timer.slot,level,charging,effect!=ChargeCue.OFF);
         sample(timer.tick(ms,mood));
         seconds=ms*.001f;
         burst=effect==ChargeCue.FULL&&progress<.8f?progress/.8f:-1;
@@ -124,6 +124,14 @@ final class MascotMotion {
                 break;
             case CHARGE:y-=6*breath;break;
             default:break;
+        }
+        if(timer.slot==0&&mood==Mood.BRIGHT&&action==null){
+            float hello=seconds%9f;
+            if(hello<1.65f){
+                float lift=sin(hello*1.904f);
+                angle+=direction*lift*12*sin(hello*11.42f);
+                y-=18*lift;wide+=.035f*lift;
+            }
         }
         if(effect!=ChargeCue.OFF&&effect!=ChargeCue.FULL){
             float t=sin(progress*3.141593f);

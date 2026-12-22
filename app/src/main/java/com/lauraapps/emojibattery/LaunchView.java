@@ -65,7 +65,7 @@ final class LaunchView extends View implements PetTouch.Host {
     void draft(StudioDesign d,Bitmap art,Bitmap bg,int id,BatteryState battery){
         position=d.position();portrait=art;season=bg;theme=id;
         level=battery.percent;charging=battery.charging;
-        clock.speed(d.v[StudioDesign.SPEED]);clock.update(theme,charging);invalidate();
+        clock.configure(d);clock.update(theme,charging);invalidate();
     }
     LaunchView(Context context){
         this(context,false);
@@ -75,7 +75,7 @@ final class LaunchView extends View implements PetTouch.Host {
         this.compact=compact;
         position=PetPosition.read(context);
         clock=new SceneClock(context);
-        clock.speed(position.design.v[StudioDesign.SPEED]);
+        clock.configure(position.design);
         if(!compact)setBackgroundColor(0xff101437);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
@@ -114,7 +114,8 @@ final class LaunchView extends View implements PetTouch.Host {
         if(portrait!=null&&theme==target)clock.update(theme,charging);
         setContentDescription("Emoji Battery • "+(level<0?getContext().getString(R.string.unknown):level+"%"));
         invalidate();
-        int nextScene=SeasonArt.selected(app);
+        position=PetPosition.read(app);clock.configure(position.design);
+        int nextScene=position.design.v[StudioDesign.SCENE];
         if(requested==target&&nextScene==sceneId)return;
         sceneId=nextScene;
         requested=target;

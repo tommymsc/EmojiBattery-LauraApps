@@ -68,8 +68,32 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final Handler uiHandler=new Handler(Looper.getMainLooper());
     private volatile int galleryGeneration=0;
     private BatteryState liveBattery;
+    private int lastPeriod=-2;
+    private TextView scheduleButton,sceneButton;
+    private void refreshPeriod(){
+        int next=DayPlan.read(this).current();
+        if(lastPeriod==next)return;
+        lastPeriod=next;
+        if(scheduleButton!=null)scheduleButton.setText(getString(R.string.day_title)+" · "+getString(DayPlan.title(next)));
+        if(sceneButton!=null)sceneButton.setText(getString(R.string.scene_open)+" · "+sceneName(SeasonArt.selected(this)));
+        requestedPreview="";
+        if(cover==null){
+            updatePreview();
+            if(!editing&&gallery!=null)renderGallery();
+            if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
+            if(refreshDream!=null)refreshDream.run();
+            if(wallpaperDialog==null&&!applyingWallpaper)LockRefreshJob.refreshAsync(this);
+        }
+    }
     private final BroadcastReceiver live=new BroadcastReceiver(){
-        @Override public void onReceive(Context context,Intent intent){BatteryState before=liveBattery;
+        @Override public void onReceive(Context context,Intent intent){
+            if(DayPlan.time(intent)){refreshPeriod();return;}
+            if(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())){
+                requestedPreview="";updatePreview();if(refreshDream!=null)refreshDream.run();
+                if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
+                return;
+            }
+            BatteryState before=liveBattery;
             liveBattery=BatteryState.fromIntent(intent);
             ChargeCue.observe(context,liveBattery);
             if(before==null || liveBattery.plugged!=before.plugged || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
@@ -194,10 +218,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         resumed=true;
         if(ads!=null)ads.resume();
         if(!listening){
-            registerReceiver(live,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            androidx.core.content.ContextCompat.registerReceiver(this,live,DayPlan.events(),androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
             listening=true;
         }
         checkLaunch();
+        refreshPeriod();
         if(cover==null){updatePreview();BatteryWidgetProvider.refreshAsync(this);}
 
     }
@@ -924,6 +949,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private void seasonButton(){
         int id=SeasonArt.selected(this);
         TextView season=action(getString(R.string.scene_open)+" · "+sceneName(id),false,0);
+        sceneButton=season;
         season.setTextSize(15);season.setMinHeight(dp(48));
         season.setOnClickListener(v->transition(this::chooseSeason));
         root.addView(season,lp(-1,-2,8));
@@ -931,18 +957,26 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(id!=0){
             hint.setMinHeight(dp(48));hint.setFocusable(true);
             hint.setOnClickListener(v->transition(()->{
-                getSharedPreferences("style",0).edit().putInt("season",0).apply();
+                getSharedPreferences("style",0).edit().putBoolean("useSchedule",false).putInt("season",0).apply();
                 thumbnails.evictAll();BatteryWidgetProvider.applyToAll(this);
                 if(editing)build();else enterEditor();
                 scroll.post(()->scroll.smoothScrollTo(0,selectionLabel.getTop()+((View)selectionLabel.getParent()).getTop()-dp(180)));
             }));
         }
         root.addView(hint,lp(-1,-2,6));
+        lastPeriod=DayPlan.read(this).current();
+        scheduleButton=action(getString(R.string.day_title)+" · "+getString(DayPlan.title(lastPeriod)),false,0);
+        scheduleButton.setMinHeight(dp(48));scheduleButton.setTextSize(15);
+        root.addView(scheduleButton,lp(-1,-2,8));
+        scheduleButton.setOnClickListener(v->{
+            externalScreen=true;
+            studio.launch(new Intent(this,DayActivity.class).putExtra("theme",selection));
+        });
     }
     private final androidx.activity.result.ActivityResultLauncher<Intent> studio=registerForActivityResult(
         new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),r->{
             if(r.getResultCode()==RESULT_OK){
-                thumbnails.evictAll();requestedPreview="";
+                thumbnails.evictAll();requestedPreview="";LockRefreshJob.refreshAsync(this);
                 BatteryWidgetProvider.applyToAll(this);
                 int before=scroll.getScrollY();build();scroll.post(()->scroll.scrollTo(0,before));
             }
@@ -951,6 +985,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private void chooseSeason(){
         LinearLayout body=col();
         body.addView(text(getString(R.string.scene_open),21,WHITE,true));
+        if(DayPlan.read(this).enabled)body.addView(text(getString(R.string.day_switch),14,WHITE,true));
         body.addView(text(getString(R.string.scene_tip),14,MUTED,false),lp(-1,-2,6));
         AlertDialog dialog=displayPanel(body);
         int current=SeasonArt.selected(this);
@@ -973,7 +1008,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 tile.setFocusable(true);tile.setContentDescription(label);tile.setSelected(id==current);
                 tile.setOnClickListener(v->{
                     dialog.dismiss();
-                    getSharedPreferences("style",0).edit().putInt("season",id).apply();
+                    getSharedPreferences("style",0).edit().putBoolean("useSchedule",false).putInt("season",id).apply();
                     BatteryWidgetProvider.applyToAll(this);
                     thumbnails.evictAll();
                     requestedPreview="";
@@ -1201,7 +1236,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
              :previewValue==-2?getString(R.string.charging_label)
              :getString(R.string.preview_level);
         moodSeek.setProgress(Math.max(0,pct));
-        moodCaption.setText(pct<0?"":getString(MOOD_NAMES[Mood.of(pct,charging).ordinal()]));
+        moodCaption.setText(pct<0?"":getString(MOOD_NAMES[DayPlan.mood(lastPeriod,pct,charging,previewValue==-2).ordinal()]));
         heroStatus.setText(label+"   •   "+(pct<0?"--%":pct+"%")+(previewValue==-1&&charging?" · "+getString(R.string.charging):""));
     }
     private int widgetCount(){

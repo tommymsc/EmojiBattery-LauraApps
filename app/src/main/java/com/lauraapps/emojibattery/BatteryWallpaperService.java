@@ -36,6 +36,7 @@ public final class BatteryWallpaperService extends WallpaperService {
         };
         private final BroadcastReceiver receiver=new BroadcastReceiver(){
             @Override public void onReceive(Context context,Intent intent){
+                if(DayPlan.time(intent)&&position.design.slot==DayPlan.read(context).current())return;
                 boolean battery=Intent.ACTION_BATTERY_CHANGED.equals(intent.getAction());
                 render(battery?BatteryState.fromIntent(intent):BatteryState.read(context),!battery);
             }
@@ -44,10 +45,10 @@ public final class BatteryWallpaperService extends WallpaperService {
         private void sync(){
             if(visible && ready){
                 if(!listening){
-                    IntentFilter events=new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+                    IntentFilter events=DayPlan.events();
                     events.addAction(Intent.ACTION_USER_PRESENT);
                     events.addAction(Intent.ACTION_SCREEN_ON);
-                    events.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
+
                     androidx.core.content.ContextCompat.registerReceiver(BatteryWallpaperService.this,
                         receiver,events,
                         androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
@@ -110,8 +111,8 @@ public final class BatteryWallpaperService extends WallpaperService {
             if(portrait==null||lastTheme!=theme)portrait=BatteryArt.portrait(ctx,theme);
             if(portrait==null)return;
             position=PetPosition.read(ctx);
-            clock.speed(position.design.v[StudioDesign.SPEED]);
-            season=SeasonArt.current(ctx);
+            clock.configure(position.design);
+            season=SeasonArt.load(ctx,position.design.v[StudioDesign.SCENE]);
             lastPercent=state.percent;
             lastCharging=state.charging;
             lastTheme=theme;

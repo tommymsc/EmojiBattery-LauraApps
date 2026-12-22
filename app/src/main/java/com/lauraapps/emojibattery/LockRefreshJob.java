@@ -14,7 +14,7 @@ public final class LockRefreshJob extends JobService {
     private static SharedPreferences prefs(Context c){return c.getSharedPreferences("lock_refresh",0);}
     private static JobScheduler scheduler(Context c){return c.getSystemService(JobScheduler.class);}
     private static void remember(Context c,int id,int theme,BatteryState state){
-        prefs(c).edit().putInt("id",id).putInt("theme",theme).putInt("percent",state.percent)
+        prefs(c).edit().putInt("period",DayPlan.read(c).current()).putInt("scene",SeasonArt.selected(c)).putInt("id",id).putInt("theme",theme).putInt("percent",state.percent)
                 .putBoolean("charging",state.charging).apply();
     }
     static synchronized boolean install(Context c,int theme) throws IOException {
@@ -43,7 +43,9 @@ public final class LockRefreshJob extends JobService {
             }
             BatteryState state=BatteryState.read(c);
             if(state.percent<0 || (state.percent==saved.getInt("percent",-1)
-                    && state.charging==saved.getBoolean("charging",false)))return;
+                    && state.charging==saved.getBoolean("charging",false)
+                    && saved.getInt("period",-1)==DayPlan.read(c).current()
+                    && saved.getInt("scene",SeasonArt.selected(c))==SeasonArt.selected(c)))return;
             int theme=saved.getInt("theme",0);
             int next=BatteryLockWallpaper.apply(c,theme,state.percent,id);
             if(next>0)remember(c,next,theme,state);

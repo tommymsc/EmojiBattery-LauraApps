@@ -10,11 +10,12 @@ public final class BatteryDreamService extends DreamService {
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private LaunchView scene;
     private boolean listening;
+    private int slot=-1;
     private final BroadcastReceiver battery=new BroadcastReceiver(){
-        @Override public void onReceive(Context c, Intent intent){refresh();}
+        @Override public void onReceive(Context c, Intent intent){if(!DayPlan.time(intent)||slot!=DayPlan.read(c).current())refresh();}
     };
     private final SharedPreferences.OnSharedPreferenceChangeListener style=(prefs,key)->refresh();
-    private void refresh(){if(scene!=null)scene.refresh(worker);}
+    private void refresh(){slot=DayPlan.read(this).current();if(scene!=null)scene.refresh(worker);}
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     @Override public void onAttachedToWindow(){
         super.onAttachedToWindow();
@@ -28,7 +29,7 @@ public final class BatteryDreamService extends DreamService {
     @Override public void onDreamingStarted(){
         super.onDreamingStarted();
         if(!listening){
-            androidx.core.content.ContextCompat.registerReceiver(this,battery,new IntentFilter(Intent.ACTION_BATTERY_CHANGED),
+            androidx.core.content.ContextCompat.registerReceiver(this,battery,DayPlan.events(),
                     androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
             getSharedPreferences("style",0).registerOnSharedPreferenceChangeListener(style);
             listening=true;

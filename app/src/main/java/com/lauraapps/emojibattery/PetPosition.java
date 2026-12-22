@@ -13,7 +13,7 @@ final class PetPosition {
         this.x=Math.max(-62,Math.min(62,x));this.y=Math.max(-48,Math.min(35,y));
     }
     static PetPosition read(Context context){
-        return StudioDesign.read(context).position();
+        return StudioDesign.live(context).position();
     }
     void save(Context context){
         context.getSharedPreferences("style",0).edit().putInt("petPosition",(Math.round(x)<<16)|(Math.round(y)&65535)).apply();

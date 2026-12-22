@@ -17,6 +17,7 @@ enum Mood {
     static final class Timeline {
         private long previous=-1,burst=-1;
         private boolean wasFull;
+        int slot=-1;
         float speed=1f;
         private double elapsed;
         float celebration=-1;

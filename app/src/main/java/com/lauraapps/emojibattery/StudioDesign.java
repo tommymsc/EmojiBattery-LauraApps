@@ -8,6 +8,18 @@ final class StudioDesign {
         BADGE=8,ZOOM=9,CROP_X=10,CROP_Y=11,SCENE=12;
     final int[] v={100,0,0,100,100,100,1,0,0,100,50,50,0};
     String photo="";
+    int slot=-1;
+    boolean eco;
+    static StudioDesign live(Context c){
+        StudioDesign d=read(c);
+        DayPlan plan=DayPlan.read(c);
+        d.slot=plan.current();
+        if(d.slot>=0){
+            d.eco=plan.eco;
+            d.v[SCENE]=SeasonArt.available(c,plan.backgrounds[d.slot]);
+        }
+        return d;
+    }
     StudioDesign(){}
     StudioDesign(StudioDesign other){
         System.arraycopy(other.v,0,v,0,v.length);photo=other.photo;
@@ -18,13 +30,15 @@ final class StudioDesign {
         for(int i=0;i<SCENE;i++)d.v[i]=p.getInt("studio"+i,d.v[i]);
         int pair=p.getInt("petPosition",0);
         d.v[X]=pair>>16; d.v[Y]=(short)pair;
-        d.v[SCENE]=SeasonArt.selected(c);
+        d.v[SCENE]=SeasonArt.manual(c);
         d.photo=p.getString("portraitFile","");
         return d;
     }
     void apply(Context c){
         SharedPreferences.Editor edit=c.getSharedPreferences("style",0).edit();
         for(int i=0;i<SCENE;i++)edit.putInt("studio"+i,v[i]);
+        if(v[SCENE]!=SeasonArt.manual(c)||!photo.equals(c.getSharedPreferences("style",0).getString("portraitFile","")))
+            edit.putBoolean("useSchedule",false);
         edit.putInt("petPosition",(v[X]<<16)|(v[Y]&65535)).putInt("season",v[SCENE])
             .putString("portraitFile",photo).apply();
     }

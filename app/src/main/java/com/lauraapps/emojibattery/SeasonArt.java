@@ -18,7 +18,14 @@ final class SeasonArt {
     // Active wallpapers may outlive cache eviction as users browse the gallery.
     private static final java.util.Map<Bitmap,Integer> ids=java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
     static int selected(Context context){
-        int id=context.getSharedPreferences("style",0).getInt("season",0);
+        DayPlan plan=DayPlan.read(context);
+        int slot=plan.current();
+        return slot<0?manual(context):available(context,plan.backgrounds[slot]);
+    }
+    static int manual(Context context){
+        return available(context,context.getSharedPreferences("style",0).getInt("season",0));
+    }
+    static int available(Context context,int id){
         if(id==PHOTO){
             java.io.File file=StudioPhoto.file(context,context.getSharedPreferences("style",0).getString("portraitFile",""));
             return file!=null&&file.isFile()?PHOTO:0;

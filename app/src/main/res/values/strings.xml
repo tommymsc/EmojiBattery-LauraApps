@@ -317,4 +317,12 @@
     <string name="scene_neon">Neon city</string>
     <string name="scene_clouds">Pastel clouds</string>
     <string name="scene_volcano">Volcano</string>
+    <string name="day_title">Pet schedule</string>
+    <string name="day_manual">Manual</string>
+    <string name="day_morning">Morning</string>
+    <string name="day_afternoon">Afternoon</string>
+    <string name="day_evening">Evening</string>
+    <string name="day_late">Late night</string>
+    <string name="day_switch">Picking another background here returns to manual mode.</string>
+    <string name="day_note">This preview shows your manual design. Changing the background turns off the schedule.</string>
 </resources>
