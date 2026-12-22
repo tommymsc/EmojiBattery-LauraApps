@@ -25,6 +25,11 @@ final class StudioPhoto {
         if(f!=null&&f.exists()&&!f.delete())android.util.Log.w("Studio","Background cleanup deferred");
         if(last.equals(name)){last="";cached=null;}
     }
+    static void clean(Context c,String keep){
+        File[] saved=directory(c).listFiles();
+        if(saved==null)return;
+        for(File f:saved)if(!f.getName().equals(keep))forget(c,f.getName());
+    }
     static String from(Context c,Uri uri) throws IOException {
         if(!"content".equals(uri.getScheme()))throw new IOException("Invalid source");
         File input=File.createTempFile("source",".tmp",c.getCacheDir());

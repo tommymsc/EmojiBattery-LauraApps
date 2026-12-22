@@ -93,6 +93,10 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
             android.graphics.Insets i=in.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             v.setPadding(i.left+dp(10),i.top+dp(6),i.right+dp(10),i.bottom+dp(8));return in;
         });
+        if(android.os.Build.VERSION.SDK_INT<35){
+            getWindow().setStatusBarColor(0xff111737);
+            getWindow().setNavigationBarColor(0xff271b56);
+        }
         LinearLayout bar=box(true);root.addView(bar,-1,-2);
         button(bar,tr("Cancel","Cancelar"),false,this::finish);
         TextView title=label(getString(R.string.studio_title),16,true);title.setGravity(Gravity.CENTER);
@@ -117,6 +121,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
         tabs=box(true);root.addView(tabs,-1,-2);
         scroll=new ScrollView(this);controls=box(false);
         scroll.addView(controls,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        if(state==null)worker.execute(()->StudioPhoto.clean(getApplicationContext(),original.photo));
         setContentView(root);load();
     }
     private void locked(boolean b){busy=b;save.setEnabled(!b);save.setAlpha(b?.5f:1f);}
@@ -145,8 +150,13 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
     private void undo(){if(!history.isEmpty()){d=history.remove(history.size()-1);load();}}
     private void commit(){
         d.apply(this);
-        if(!original.photo.equals(d.photo))imports.add(original.photo);
-        setResult(RESULT_OK);finish();
+        locked(true);
+        String keep=d.photo;
+        setResult(RESULT_OK);
+        worker.execute(()->{
+            StudioPhoto.clean(getApplicationContext(),keep);
+            runOnUiThread(this::finish);
+        });
     }
     @Override protected void onSaveInstanceState(Bundle out){
         super.onSaveInstanceState(out);out.putInt("page",page);out.putStringArrayList("imports",new ArrayList<>(imports));
@@ -209,7 +219,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
                     "Elige Clásico para cambiar el color alrededor de tu mascota desde la paleta del menú."));
             button(controls,tr("Choose a photo","Elegir una foto"),false,()->picker.launch(new String[]{"image/*"}));
             if(!d.photo.isEmpty()){
-                button(controls,getString(R.string.studio_photo),d.v[SCENE]==6,()->choose(SCENE,SeasonArt.PHOTO));
+                button(controls,getString(R.string.studio_photo),d.v[SCENE]==SeasonArt.PHOTO,()->choose(SCENE,SeasonArt.PHOTO));
                 if(d.v[SCENE]==SeasonArt.PHOTO){
                     slider(ZOOM,tr("Zoom","Ampliación"),100,300,"%");
                     slider(CROP_X,tr("Crop horizontally","Recorte horizontal"),0,100,"%");

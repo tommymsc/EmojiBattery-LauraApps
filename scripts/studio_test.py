@@ -57,6 +57,14 @@ def tap(key,tries=4):
 def check(label):
     tree=hierarchy()
     assert any(label in n.get('text','') for n in tree.iter('node')),str([n.get('text') for n in tree.iter('node')])
+def slide(name):
+    for n in hierarchy().iter('node'):
+        if n.get('content-desc')==name:
+            a,b,c,d=map(int,re.findall(r'-?\d+',n.get('bounds')))
+            adb("shell","input","swipe",str((a+c)//2),str((b+d)//2),str((a+3*c)//4),str((b+d)//2),"550")
+            time.sleep(1)
+            return
+    raise AssertionError(name)
 def prefs():
     return adb('shell','run-as',pkg,'cat','shared_prefs/style.xml')
 try:
@@ -65,6 +73,7 @@ try:
     start()
     tap("edit_selected_mascot")
     tap("Advanced editor")
+    check("Size")
     snap("01-pet")
     tap("Pet only")
     snap("02-solo")
@@ -85,6 +94,7 @@ try:
     tap("Coral reef")
     snap("05-reef")
     tap("Save")
+    time.sleep(1)
     assert 'name="studio8" value="2"' in prefs() and 'name="season" value="4"' in prefs(),prefs()
     tap("Advanced editor")
     tap("Reset")
@@ -100,8 +110,12 @@ try:
         tap("Downloads")
     tap("StudioReef")
     check("Zoom")
+    slide("Zoom")
+    slide("Crop horizontally")
     snap("07-photo")
     tap("Save")
+    time.sleep(1)
+    assert 'name="studio9" value="100"' not in prefs(),prefs()
     assert 'name="season" value="6"' in prefs() and '.jpg' in prefs(),prefs()
     start()
     tap("edit_selected_mascot")
@@ -110,8 +124,29 @@ try:
     snap("08-restored")
     tap("Reset")
     tap("Save")
+    time.sleep(1)
     assert '.jpg' not in prefs() and 'name="season" value="0"' in prefs(),prefs()
-    assert '.jpg' not in adb('shell','run-as',pkg,'ls','no_backup/backgrounds')
+    remaining=adb('shell','run-as',pkg,'ls','no_backup/backgrounds')
+    assert '.jpg' not in remaining,remaining
+    adb("shell","am","force-stop",pkg)
+    xml='<map><string name="tag">es</string></map>'
+    subprocess.run(['adb','shell','run-as',pkg,'sh','-c',"'cat > shared_prefs/language.xml'"],input=xml.encode(),check=True)
+    start()
+    tap("edit_selected_mascot")
+    tap("Editor avanzado")
+    check("Tamaño")
+    slide("Tamaño")
+    snap("09-mascota")
+    tap("Fondo")
+    tap("Halloween")
+    snap("10-fondo")
+    tap("Marco")
+    slide("Opacidad")
+    snap("11-marco")
+    tap("Porcentaje")
+    tap("Fondo claro")
+    snap("12-porcentaje")
+    tap("Cancelar")
 finally:
     snap("last")
     print(adb("logcat","-d","-s","AndroidRuntime:E")[-1800:])

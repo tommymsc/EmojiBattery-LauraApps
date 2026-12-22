@@ -298,6 +298,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->transition(this::showGallery));
             drawHero();
             TextView studioButton=action(getString(R.string.studio_title),true,0);
+            studioButton.setMinHeight(dp(48));
             root.addView(studioButton,lp(-1,-2,8));
             studioButton.setOnClickListener(v->{
                 externalScreen=true;
