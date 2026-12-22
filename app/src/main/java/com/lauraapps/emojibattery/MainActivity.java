@@ -1163,7 +1163,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);
         p.rightMargin=dp(3);
         items.addView(chip,p);
-        chip.setSelected(previewValue==percent);chip.setFocusable(true);chip.setContentDescription("battery_preview_"+percent);chip.setTag(percent);chip.setOnClickListener(v->{previewValue=percent;refreshLevels();updatePreview();});
+        chip.setSelected(previewValue==percent);chip.setFocusable(true);chip.setContentDescription("battery_preview_"+percent);chip.setTag(percent);chip.setOnClickListener(v->{if(percent==-2||percent==100)requestedPreview="";previewValue=percent;refreshLevels();updatePreview();});
     }
     private void refreshLevels(){if(levelControls==null)return;for(int i=0;i<levelControls.getChildCount();i++){TextView chip=(TextView)levelControls.getChildAt(i);boolean active=((Integer)chip.getTag())==previewValue;chip.setSelected(active);chip.setTextColor(active?WHITE:0xFFE1D8FF);chip.setBackground(active?gradient(new int[]{0xFF06B6EF,0xFF9165EF},13,0xFFA2E6FF):solid(0xFF352A73,13));}}
     private void updatePreview(){
@@ -1172,7 +1172,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         int pct=previewValue==-1?actual.percent:previewValue==-2?85:previewValue;
         boolean charging=previewValue==-2||(previewValue==-1&&actual.charging);
         final int theme=ThemeCatalog.resolve(this,selection,pct,charging);
-        final String key=theme+":"+pct+":"+charging;
+        final String key=theme+":"+pct+":"+charging+":"+previewValue;
         if(!key.equals(requestedPreview)){
             requestedPreview=key;
             if(previewValue==-1)heroArt.followPower();

@@ -24,7 +24,7 @@ final class ChargeCue {
         boolean reached=known&&!full&&level>=100&&plugged;
         known=true;connected=plugged;full=level>=100;
         if(!plugged){stop();return false;}
-        if(reached){play(now,celebrate?FULL:OFF);return type!=OFF;}
+        if(reached&&celebrate){play(now,FULL);return true;}
         if(attached){play(now,valid(effect));return type!=OFF;}
         if((type==FULL&&!celebrate)||(type!=FULL&&type!=effect))stop();
         return false;

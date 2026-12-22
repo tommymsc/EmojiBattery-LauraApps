@@ -35,7 +35,7 @@ public class ChargeCueTest {
             assertEquals(chosen!=0,s.update(20,true,99,chosen,enabled));
             assertEquals(chosen,s.type);
             assertEquals(enabled,s.update(40,true,100,chosen,enabled));
-            assertEquals(enabled?6:0,s.type);
+            assertEquals(enabled?6:chosen,s.type);
             assertFalse(s.update(41,true,100,chosen,enabled));
         }
     }
