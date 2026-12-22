@@ -496,6 +496,33 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         controls.addView(real,lp(62,48,0));
         TextView hint=text(getString(R.string.m_drag),12,WHITE,false);
         hint.setGravity(Gravity.CENTER);panel.addView(hint);
+        TextView response=text(getString(R.string.pet_help),14,0xffacf6ff,true);
+        response.setGravity(Gravity.CENTER);response.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        panel.addView(response,lp(-1,-2,7));
+        heroArt.enablePlay(response,()->{
+            thumbnails.evictAll();BatteryWidgetProvider.applyToAll(this);
+        });
+        LinearLayout controls2=row();panel.addView(controls2,lp(-1,-2,7));
+        TextView play=action(getString(R.string.pet_play),true,0);
+        TextView move=action(getString(R.string.pet_move),false,0);
+        play.setMinHeight(dp(48));move.setMinHeight(dp(48));
+        play.setTextSize(14);move.setTextSize(14);
+        play.setGravity(Gravity.CENTER);move.setGravity(Gravity.CENTER);
+        controls2.addView(play,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(0,-2,1);space.leftMargin=dp(6);
+        controls2.addView(move,space);
+        play.setOnClickListener(v->{
+            if(move.isSelected()){heroArt.move(PetPosition.CENTER,true);return;}
+            new AlertDialog.Builder(this).setTitle(R.string.pet_play)
+                .setItems(new String[]{getString(R.string.pet_g1),getString(R.string.pet_g2),getString(R.string.pet_g3),getString(R.string.pet_g4),getString(R.string.pet_g5)},
+                    (d,i)->heroArt.react(PetGesture.values()[i],1)).show();
+        });
+        move.setOnClickListener(v->{
+            boolean editingPosition=!move.isSelected();move.setSelected(editingPosition);
+            heroArt.setMoveMode(editingPosition);
+            play.setText(editingPosition?R.string.pet_center:R.string.pet_play);
+            move.setText(editingPosition?R.string.pet_done:R.string.pet_move);
+        });
     }
     private void drawModeSelector(){
         LinearLayout panel=col();
@@ -565,8 +592,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private void previewDream(){
         android.app.Dialog dialog=new android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);
         LaunchView scene=new LaunchView(this);
-        scene.setOnClickListener(v->dialog.dismiss());
-        dialog.setContentView(scene);
+        FrameLayout stage=new FrameLayout(this);
+        stage.setOnClickListener(v->dialog.dismiss());
+        scene.enablePlay(null,null);
+        stage.addView(scene,new FrameLayout.LayoutParams(-1,-1));
+        Button close=guideAction(android.R.string.cancel,v->dialog.dismiss());
+        close.setText(R.string.pet_close);
+        FrameLayout.LayoutParams corner=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.END);
+        corner.setMargins(dp(12),dp(32),dp(12),dp(8));
+        stage.addView(close,corner);
+        dialog.setContentView(stage);
         dialog.setOnDismissListener(d->refreshDream=null);
         refreshDream=()->scene.refresh(wallpaperWorker);
         dialog.show();
@@ -600,6 +635,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         FrameLayout frame=new FrameLayout(this);
         frame.addView(image,new FrameLayout.LayoutParams(-1,-1));
         LaunchView liveScene=new LaunchView(this);
+        liveScene.enablePlay(null,null);
         int width=Math.round(height*getResources().getDisplayMetrics().widthPixels/(float)getResources().getDisplayMetrics().heightPixels);
         frame.addView(liveScene,new FrameLayout.LayoutParams(width,height,Gravity.CENTER));
         content.addView(frame,new LinearLayout.LayoutParams(-1,height));
@@ -854,7 +890,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     android.graphics.Bitmap art=BatteryArt.portrait(getApplicationContext(),theme);
                     if(art==null)return;
                     android.graphics.Bitmap sample=android.graphics.Bitmap.createBitmap(320,640,android.graphics.Bitmap.Config.ARGB_8888);
-                    BatteryLockWallpaper.animate(new android.graphics.Canvas(sample),art,theme,state.percent,state.charging,false,null,-1,320,640,SeasonArt.load(getApplicationContext(),id));
+                    BatteryLockWallpaper.animate(new android.graphics.Canvas(sample),art,theme,state.percent,state.charging,false,null,-1,320,640,SeasonArt.load(getApplicationContext(),id),PetPosition.read(getApplicationContext()));
                     uiHandler.post(()->{if(dialog.isShowing())icon.setImageBitmap(sample);});
                 });
             }

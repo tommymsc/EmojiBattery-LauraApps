@@ -9,6 +9,21 @@ public final class BatteryWallpaperService extends WallpaperService {
     @Override public Engine onCreateEngine(){return new BatteryEngine();}
 
     private final class BatteryEngine extends Engine {
+        private PetPosition position=PetPosition.CENTER;
+        private final PetTouch touch=new PetTouch(BatteryWallpaperService.this,new PetTouch.Host(){
+            @Override public void move(PetPosition p,boolean save){}
+            @Override public void react(PetGesture action,int side){
+                if(visible&&ready&&!lastLock&&clock.react(action,side))paint();
+            }
+        });
+        @Override public void onCreate(SurfaceHolder holder){
+            super.onCreate(holder);setTouchEventsEnabled(true);
+        }
+        @Override public void onTouchEvent(android.view.MotionEvent event){
+            if(!visible||!ready||portrait==null||lastLock){touch.cancel();return;}
+            android.graphics.Rect bounds=getSurfaceHolder().getSurfaceFrame();
+            touch.event(event,bounds.width(),bounds.height(),false,position,false);
+        }
         private boolean visible,ready,listening;
         private int lastPercent=-2,lastTheme=-1;
         private boolean lastCharging,lastLock;
@@ -43,7 +58,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                 render(BatteryState.read(BatteryWallpaperService.this),true);
             }else if(listening){
                 handler.removeCallbacks(frame);
-                portrait=null;
+                touch.cancel();portrait=null;
                 clock.restart();
                 getSharedPreferences("style",0).unregisterOnSharedPreferenceChangeListener(changed);
                 unregisterReceiver(receiver);
@@ -93,6 +108,7 @@ public final class BatteryWallpaperService extends WallpaperService {
             if(!force && lock==lastLock && state.percent==lastPercent && state.charging==lastCharging && theme==lastTheme)return;
             if(portrait==null||lastTheme!=theme)portrait=BatteryArt.portrait(ctx,theme);
             if(portrait==null)return;
+            position=PetPosition.read(ctx);
             season=SeasonArt.current(ctx);
             lastPercent=state.percent;
             lastCharging=state.charging;
@@ -115,7 +131,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                 MascotMotion pose=clock.frame(lastPercent);
                 try{
                     BatteryLockWallpaper.animate(canvas,portrait,lastTheme,lastPercent,lastCharging,lastLock,
-                            pose,clock.progress,canvas.getWidth(),canvas.getHeight(),season);
+                            pose,clock.progress,canvas.getWidth(),canvas.getHeight(),season,position);
                 }finally{holder.unlockCanvasAndPost(canvas);}
                 if(pose!=null)handler.postDelayed(frame,clock.delay(lastCharging?31:41));
             }catch(IllegalArgumentException|IllegalStateException unavailable){

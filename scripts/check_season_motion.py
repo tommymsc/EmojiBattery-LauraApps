@@ -61,6 +61,23 @@ try:
     adb("shell","settings","put","global","animator_duration_scale","1")
     start()
     assert 'startup charge 100' in log(),log()
+    tap("Preview screensaver")
+    time.sleep(2)
+    x,y=width//2,int(height*.51)
+    adb("shell",f"input tap {x} {y}; input tap {x} {y}; input tap {x} {y}")
+    time.sleep(.35)
+    snap("tickle")
+    adb("shell","input","swipe",str(x),str(y),str(x),str(y),"850")
+    snap("hearts")
+    adb("shell","input","swipe",str(x),str(y),str(x+width//6),str(y),"300")
+    time.sleep(.2)
+    snap("stroke")
+    plays=adb("logcat","-d","-s","EmojiPlay:D")
+    print(plays,flush=True)
+    for gesture in ["HELLO","JUMP","TICKLE","LOVE","STROKE"]:
+        assert "reaction "+gesture+" animated=true" in plays,gesture
+    adb("shell","input","tap",str(x),str(height//5))
+    time.sleep(1)
     for i,key in enumerate(["Christmas","Halloween","Valentine","Coral reef","Cherry blossoms"]):
         tap("Change background")
         tap(key)

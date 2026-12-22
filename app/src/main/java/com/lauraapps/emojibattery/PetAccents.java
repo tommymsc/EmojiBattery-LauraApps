@@ -43,9 +43,15 @@ final class PetAccents {
         }
     }
     void draw(Canvas c,Paint unused,MascotMotion m,float center){
-        if(m.mood==Mood.SAD||m.mood==Mood.REST)return;
+        if(m.action==null&&(m.mood==Mood.SAD||m.mood==Mood.REST))return;
         int style=m.mood==Mood.ASLEEP||m.mood==Mood.YAWN?SLEEP:m.mood==Mood.CHARGE?SPARK:
             m.mood==Mood.FULL||m.mood==Mood.BRIGHT?STAR:base;
+        if(m.action!=null)switch(m.action){
+            case LOVE:case STROKE:style=LOVE;break;
+            case JUMP:style=STAR;break;
+            case TICKLE:style=NOTE;break;
+            default:style=base==SLEEP?STAR:base;
+        }
         if(ink==null||style!=shape){shape=style;setup();}
         if(m.burst>=0){
             ink.setStyle(Paint.Style.FILL);
@@ -60,13 +66,13 @@ final class PetAccents {
                 c.save();c.translate(x,y);c.rotate(i*53+540*t);c.drawRoundRect(-5,-10,5,10,3,3,ink);c.restore();
             }
         }
-        for(int i=0;i<3;i++){
+        for(int i=0;i<(m.action==null?3:5);i++){
             float u=(m.seconds*speed/(shape==SLEEP?2.8f:2.05f)+i*.28f)%1;
             float fade=(float)Math.sin(Math.PI*u);
             int dir=i==1&&shape!=SLEEP?-side:side;
             float x=dir*(239+53*u+15*(float)Math.sin(6*u+i))+m.x*.39f;
             float y=center-17-206*u+m.y*.44f+22*i;
-            float size=(.78f+.41f*fade)*(i==1?.77f:1);
+            float size=(1+.36f*m.response)*(.78f+.41f*fade)*(i==1?.77f:1);
             c.save();c.translate(x,y);c.scale(size,size);c.rotate(18*(float)Math.sin(6*u+i));
             int alpha=(int)(254*Math.min(1,fade*2));
             ink.setStyle(Paint.Style.FILL);

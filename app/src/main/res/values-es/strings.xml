@@ -275,4 +275,21 @@
 <string name="m_full">¡Carga completa!</string>
 <string name="m_charge">Recuperando energía</string>
 <string name="m_drag">Desliza para probar emociones. Pulsa REAL para volver.</string>
+<string name="pet_drag">Arrastra la mascota dentro del marco. Se guarda al soltar.</string>
+<string name="pet_help">Toca o acaricia a tu mascota</string>
+<string name="pet_hi">¡Hola!</string>
+<string name="pet_jump">¡Qué salto!</string>
+<string name="pet_laugh">¡Me haces cosquillas!</string>
+<string name="pet_love">¡Un abrazo para ti!</string>
+<string name="pet_stroke">¡Qué caricia tan bonita!</string>
+<string name="pet_close">Cerrar</string>
+<string name="pet_play">Jugar</string>
+<string name="pet_move">Mover</string>
+<string name="pet_center">Centrar</string>
+<string name="pet_done">Listo</string>
+<string name="pet_g1">Saludar · un toque</string>
+<string name="pet_g2">Saltar · dos toques</string>
+<string name="pet_g3">Cosquillas · tres toques rápidos</string>
+<string name="pet_g4">Corazones · mantén pulsado</string>
+<string name="pet_g5">Acariciar · desliza de lado</string>
 </resources>

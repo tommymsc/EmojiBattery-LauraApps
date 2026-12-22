@@ -276,4 +276,21 @@
 <string name="m_full">Fully charged!</string>
 <string name="m_charge">Recharging</string>
 <string name="m_drag">Slide to preview moods. Tap REAL to go back.</string>
+<string name="pet_drag">Drag within the frame. Release to save.</string>
+<string name="pet_help">Tap or pet your buddy</string>
+<string name="pet_hi">Hello!</string>
+<string name="pet_jump">What a jump!</string>
+<string name="pet_laugh">That tickles!</string>
+<string name="pet_love">A hug for you!</string>
+<string name="pet_stroke">That feels lovely!</string>
+<string name="pet_close">Close</string>
+<string name="pet_play">Play</string>
+<string name="pet_move">Move</string>
+<string name="pet_center">Center</string>
+<string name="pet_done">Done</string>
+<string name="pet_g1">Say hello · tap once</string>
+<string name="pet_g2">Jump · tap twice</string>
+<string name="pet_g3">Tickle · tap three times quickly</string>
+<string name="pet_g4">Hearts · press and hold</string>
+<string name="pet_g5">Pet · swipe sideways</string>
 </resources>

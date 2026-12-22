@@ -22,7 +22,12 @@ final class SceneClock {
         if(!active)flash=-1;
         charging=active;
     }
-    void restart(){start=SystemClock.uptimeMillis();}
+    void restart(){start=SystemClock.uptimeMillis();if(pose!=null)pose.action=null;}
+    boolean react(PetGesture action,int side){
+        if(pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return false;
+        pose.trigger(action,side,SystemClock.uptimeMillis());
+        return true;
+    }
     MascotMotion frame(int level){
         progress=-1;
         if(pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return null;

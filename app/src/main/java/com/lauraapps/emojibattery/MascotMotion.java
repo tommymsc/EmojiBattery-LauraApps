@@ -44,6 +44,47 @@ final class MascotMotion {
         direction=(id%2==0?1:-1);
         accents=new PetAccents(name,kind,id);
     }
+    PetGesture action;
+    private long triggered;
+    private float waveHand,lean;
+    float response;
+    void trigger(PetGesture gesture,int side,long now){
+        action=gesture;triggered=now;lean=side<0?-1:1;
+    }
+    private void respond(long now){
+        waveHand=response=0;
+        if(action==null)return;
+        float t=(now-triggered)/(float)action.duration;
+        if(t<0||t>=1){action=null;return;}
+        float weight=response=ramp(Math.min(1,Math.min(t*9,(1-t)*5)));
+        float arc=sin(3.141593f*t),wobble=sin(18.84956f*t);
+        x*=1-.8f*weight;y*=1-.9f*weight;angle*=1-.8f*weight;
+        tall+=(1-tall)*weight;wide+=(1-wide)*weight;
+        switch(action){
+            case HELLO:
+                angle+=lean*weight*(10+5*wobble);
+                x+=lean*27*arc;y-=18*arc;
+                waveHand=weight*(.52f+.48f*wobble);
+                break;
+            case JUMP:
+                float lift=jump(t,.12f,.5f)+.35f*jump(t,.69f,.21f);
+                float squat=jump(t,0,.12f)+jump(t,.62f,.07f)+.45f*jump(t,.90f,.10f);
+                tall+=.055f*lift-.127f*squat;wide+=.105f*squat-.052f*lift;
+                y+=8*squat-87*lift;angle+=lean*12*lift*sin(t*9);
+                break;
+            case TICKLE:
+                float shake=sin(t*35);
+                x+=20*weight*shake;y-=35*weight*Math.abs(wobble);
+                angle+=weight*10*shake;wide+=.053f*wobble*weight;tall-=.044f*wobble*weight;
+                waveHand=weight*(.5f+.5f*shake);break;
+            case STROKE:
+                angle+=lean*14*arc;x+=lean*33*arc;y-=14*arc;
+                tall-=.067f*arc;wide+=.055f*arc;waveHand=arc*.46f;break;
+            case LOVE:
+                float pulse=arc*(.042f+.052f*Math.max(0,sin(t*16)));
+                tall+=pulse;wide+=pulse;angle+=lean*7*arc*wobble;y-=28*arc;break;
+        }
+    }
     Mood mood=Mood.PLAY;
     float burst=-1,energy=1;
     void perform(Mood.Timeline timer,long ms,int level,boolean charging){
@@ -78,6 +119,7 @@ final class MascotMotion {
             case CHARGE:y-=6*breath;break;
             default:break;
         }
+        respond(ms);
     }
     private static float jump(float f,float start,float duration){
         float u=Math.max(0,Math.min(1,(f-start)/duration));
@@ -167,6 +209,12 @@ final class MascotMotion {
                 }
                 X=u+(X-u)*energy;
                 Y=v+(Y-v)*energy;
+                if(waveHand>0){
+                    float activeSide=action==PetGesture.TICKLE?side:u*lean;
+                    float hand=ramp((activeSide-.16f)*3.4f)*ramp(1-Math.abs(v-(wings?.48f:.56f))*2.65f);
+                    Y-=waveHand*hand*(wings?.132f:.087f);
+                    X+=waveHand*hand*u*.069f;
+                }
                 vertices[k++]=X*2*dx;
                 vertices[k++]=center+(Y*2-1)*dy;
             }

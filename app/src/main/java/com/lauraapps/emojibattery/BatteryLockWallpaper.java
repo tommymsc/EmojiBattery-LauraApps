@@ -79,7 +79,7 @@ public final class BatteryLockWallpaper {
         canvas.translate(size*.5f,size*.5f);
         canvas.scale(zoom,zoom);
         canvas.translate(-size*.5f,-size*aspect*.54f);
-        paintScene(canvas,art,theme,level,charging,0f,size,size*aspect,false,null,-1,SeasonArt.current(context));
+        paintScene(canvas,art,theme,level,charging,0f,size,size*aspect,false,null,-1,SeasonArt.current(context),PetPosition.read(context));
         return bitmap;
     }
 
@@ -93,7 +93,7 @@ public final class BatteryLockWallpaper {
         if(art==null)throw new IOException("Missing mascot");
         Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(result);
-        paintScene(c,art,theme,snapshot,snapshot>=0 && BatteryState.read(context).charging,0f,w,h,lock,null,-1,SeasonArt.current(context));
+        paintScene(c,art,theme,snapshot,snapshot>=0 && BatteryState.read(context).charging,0f,w,h,lock,null,-1,SeasonArt.current(context),PetPosition.read(context));
         return result;
     }
 
@@ -107,14 +107,18 @@ public final class BatteryLockWallpaper {
         paintScene(c,art,theme,snapshot,charging,pulse,c.getWidth(),c.getHeight(),lock);
     }
     private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock){
-        paintScene(c,art,theme,snapshot,charging,pulse,w,h,lock,null,-1,null);
+        paintScene(c,art,theme,snapshot,charging,pulse,w,h,lock,null,-1,null,PetPosition.CENTER);
     }
     static void animate(Canvas c, Bitmap art,int theme,int level,boolean charging,boolean lock,
                         MascotMotion pose,float progress,float width,float height,Bitmap season){
-        float pulse=progress<0?0:(float)Math.sin(Math.PI*progress);
-        paintScene(c,art,theme,level,charging,pulse,width,height,lock,pose,progress,season);
+        animate(c,art,theme,level,charging,lock,pose,progress,width,height,season,PetPosition.CENTER);
     }
-    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock,MascotMotion pose,float progress,Bitmap season){
+    static void animate(Canvas c,Bitmap art,int theme,int level,boolean charging,boolean lock,
+                        MascotMotion pose,float progress,float width,float height,Bitmap season,PetPosition position){
+        float pulse=progress<0?0:(float)Math.sin(Math.PI*progress);
+        paintScene(c,art,theme,level,charging,pulse,width,height,lock,pose,progress,season,position);
+    }
+    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock,MascotMotion pose,float progress,Bitmap season,PetPosition position){
         c.save();
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w;
@@ -178,8 +182,9 @@ public final class BatteryLockWallpaper {
         float dx=art.getWidth()*ratio/2,dy=art.getHeight()*ratio/2;
         p.setColor(Color.WHITE);
         c.save();
+        float px=position.x+(pose==null?0:pose.x),py=position.y+(pose==null?0:pose.y);
+        c.translate(Math.max(-79,Math.min(79,px)),Math.max(-87,Math.min(35,py)));
         if(pose!=null){
-            c.translate(pose.x,pose.y);
             c.rotate(pose.angle,0,center);
         }
         if(pose!=null)pose.draw(c,p,art,dx,dy,center);

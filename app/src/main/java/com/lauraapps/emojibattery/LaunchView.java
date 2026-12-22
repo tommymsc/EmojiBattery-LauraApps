@@ -7,7 +7,53 @@ import android.view.View;
 import java.util.concurrent.Executor;
 
 /** Shared full-screen battery scene. The wallpaper and this view use the same canvas renderer. */
-final class LaunchView extends View {
+final class LaunchView extends View implements PetTouch.Host {
+    private PetTouch touch;
+    private PetPosition position;
+    private boolean moving;
+    private Runnable committed;
+    private android.widget.TextView feedback;
+    private final Runnable clearFeedback=()->{if(feedback!=null)feedback.setText(moving?R.string.pet_drag:R.string.pet_help);};
+    private static final int[] LABELS={R.string.pet_hi,R.string.pet_jump,R.string.pet_laugh,R.string.pet_love,R.string.pet_stroke};
+    void enablePlay(android.widget.TextView label,Runnable onCommit){
+        touch=new PetTouch(getContext(),this);
+        feedback=label;committed=onCommit;
+        setClickable(true);
+    }
+    void setMoveMode(boolean value){
+        touch.cancel();moving=value;
+        removeCallbacks(clearFeedback);clearFeedback.run();
+    }
+    @Override public void move(PetPosition p,boolean save){
+        position=p;invalidate();
+        if(save){
+            p.save(getContext());
+            if(BuildConfig.DEBUG)android.util.Log.d("EmojiPlay","saved "+p.x+" "+p.y);
+            if(committed!=null)committed.run();
+        }
+    }
+    @Override public void react(PetGesture action,int side){
+        boolean animated=clock.react(action,side);
+        if(BuildConfig.DEBUG)android.util.Log.d("EmojiPlay","reaction "+action+" animated="+animated);
+        if(feedback!=null){
+            feedback.setText(LABELS[action.ordinal()]);removeCallbacks(clearFeedback);
+            postDelayed(clearFeedback,action.duration);
+        }else if(!animated){
+            android.widget.Toast.makeText(getContext(),LABELS[action.ordinal()],android.widget.Toast.LENGTH_SHORT).show();
+        }
+        invalidate();
+    }
+    @Override public boolean performClick(){
+        if(touch==null)return super.performClick();
+        super.performClick();react(PetGesture.HELLO,1);return true;
+    }
+    @Override public boolean onTouchEvent(android.view.MotionEvent e){
+        if(touch==null||portrait==null)return super.onTouchEvent(e);
+        boolean accepted=touch.event(e,getWidth(),getHeight(),compact,position,moving);
+        if(accepted&&moving&&getParent()!=null)getParent().requestDisallowInterceptTouchEvent(
+                e.getActionMasked()!=android.view.MotionEvent.ACTION_UP&&e.getActionMasked()!=android.view.MotionEvent.ACTION_CANCEL);
+        return accepted;
+    }
     private final SceneClock clock;
     private final boolean compact;
     private final Runnable frame=this::invalidate;
@@ -22,6 +68,7 @@ final class LaunchView extends View {
     LaunchView(Context context,boolean compact){
         super(context);
         this.compact=compact;
+        position=PetPosition.read(context);
         clock=new SceneClock(context);
         if(!compact)setBackgroundColor(0xff101437);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
@@ -75,11 +122,13 @@ final class LaunchView extends View {
     }
     @Override public void onVisibilityAggregated(boolean visible){
         super.onVisibilityAggregated(visible);
+        if(!visible&&touch!=null)touch.cancel();
         this.visible=visible;removeCallbacks(checkViewport);
         removeCallbacks(frame);
         if(visible){clock.restart();invalidate();}
     }
     @Override protected void onDetachedFromWindow(){
+        if(touch!=null)touch.cancel();removeCallbacks(clearFeedback);
         visible=false;removeCallbacks(checkViewport);removeCallbacks(frame);
         requested=-1;
         super.onDetachedFromWindow();
@@ -107,7 +156,7 @@ final class LaunchView extends View {
         }
         int shown=level;
         if(meter!=null)shown=meter.tick(android.os.SystemClock.uptimeMillis(),android.animation.ValueAnimator.areAnimatorsEnabled());
-        if(portrait!=null)BatteryLockWallpaper.animate(canvas,portrait,theme,shown,charging,false,pose,clock.progress,width,height,season);
+        if(portrait!=null)BatteryLockWallpaper.animate(canvas,portrait,theme,shown,charging,false,pose,clock.progress,width,height,season,position);
         if(meter!=null){
             android.graphics.Paint label=captionPaint;
             label.setColor(0xfff4f6ff);

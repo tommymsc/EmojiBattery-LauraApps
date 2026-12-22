@@ -216,6 +216,23 @@ tap("edit_selected_mascot","up")
 assert locate("back_to_gallery"), "Editor did not open"
 check_tools()
 snap("editor")
+def action_text(prefix):
+    return next(n.get("text") for n in hierarchy().iter("node") if n.get("text","").startswith(prefix))
+tap_label(action_text("Move"))
+hero=next(n for n in hierarchy().iter("node") if n.get("content-desc","").startswith("Emoji Battery • "))
+a,b,c,d=map(int,re.findall(r"-?\d+",hero.get("bounds")))
+cx,cy=(a+c)//2,(b+d)//2
+adb("shell","input","swipe",str(cx),str(cy),str(cx+int((d-b)*.12)),str(cy-15),"340")
+time.sleep(.5)
+assert "saved 62.0" in adb("logcat","-d","-s","EmojiPlay:D")
+snap("moved")
+tap_label("Center")
+assert "saved 0.0 0.0" in adb("logcat","-d","-s","EmojiPlay:D")
+tap_label("Done")
+tap_label("Play")
+tap_label(action_text("Jump ·"))
+assert "reaction JUMP" in adb("logcat","-d","-s","EmojiPlay:D")
+print("PASS editor drag, center and menu gesture",flush=True)
 slider=next(n for n in hierarchy().iter("node") if n.get("class")=="android.widget.SeekBar")
 left,top,right,bottom=map(int,re.findall(r"-?\d+",slider.get("bounds")))
 for end,expected in [(left+2,"Sweet dreams"),(right-2,"Fully charged!")]:
