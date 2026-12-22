@@ -96,10 +96,18 @@ final class AdsController {
         cachedOpening=null;
     }
     private boolean consentForm;
+    Runnable finishCharge;
+    private boolean full;
+    void chargeComplete(){
+        full=true;finishCharge=null;
+        log("startup charge 100");
+        tryShowOpening();
+    }
     void windowReady(){tryShowOpening();}
     private void tryShowOpening(){
         if(opening==null || !opening.waiting() || !attempted || cachedOpening==null
                 || consentPending || consentForm || !foreground || showing || !allowed() || !activity.hasWindowFocus())return;
+        if(cold&&!full&&finishCharge!=null){finishCharge.run();return;}
         if(now()-requestedAt>=MAX_AGE){cachedOpening=null;skipOpening();return;}
         if(!opening.show(now(),true)){skipOpening();return;}
         AppOpenAd ad=cachedOpening;
@@ -108,7 +116,7 @@ final class AdsController {
         showing=true;
         ad.setFullScreenContentCallback(new FullScreenContentCallback(){
             @Override public void onAdShowedFullScreenContent(){
-                gate.shown(now());
+                gate.fullscreen(now());
                 if(alive())saveGate();
                 log("app open shown");
             }
@@ -146,7 +154,9 @@ final class AdsController {
             scheduleTimeout();
             log("opening window started");
         }
-        if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false))return;
+        if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false)){
+            handler.postDelayed(this::skipOpening,3100);return;
+        }
         // Resolve the local WebView provider while UMP checks consent. No ad or URL is loaded.
         if(launch && !webStarted && !sdkReady){
             webStarted=true;
@@ -246,7 +256,7 @@ final class AdsController {
         }catch(RuntimeException ex){loadingOpening=false;log("app open load exception");skipOpening();}
     }
     private void saveGate(){
-        activity.getSharedPreferences("ads",0).edit().putLong("lastFullscreen",gate.last()).apply();
+        activity.getSharedPreferences("ads",0).edit().putInt("visits",gate.count()).putLong("lastFullscreen",gate.last()).apply();
     }
     private void consentComplete(){
         if(!alive())return;
@@ -281,7 +291,7 @@ final class AdsController {
     }
     void resume(){foreground=true;if(banner!=null)banner.resume();loadVisible();}
     void pause(){foreground=false;if(banner!=null)banner.pause();}
-    void destroy(){destroyed=true;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
+    void destroy(){destroyed=true;finishCharge=null;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
     private void detach(View v){if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);}
     private void clearAds(){
         if(banner!=null){detach(banner);banner.destroy();banner=null;}
@@ -375,7 +385,7 @@ final class AdsController {
                     rewardLoading=false;handler.removeCallbacks(fail);
                     showing=true;canReturn=false;
                     ad.setFullScreenContentCallback(new FullScreenContentCallback(){
-                        @Override public void onAdShowedFullScreenContent(){gate.shown(now());saveGate();log("pack ad shown");}
+                        @Override public void onAdShowedFullScreenContent(){gate.fullscreen(now());saveGate();log("pack ad shown");}
                         @Override public void onAdFailedToShowFullScreenContent(AdError error){
                             showing=false;
                             if(alive()){Toast.makeText(activity,R.string.premium_retry,Toast.LENGTH_SHORT).show();refresh.run();}
@@ -416,9 +426,9 @@ final class AdsController {
     void category(Runnable navigate){
         if(showing)return;
         engaged();
-        gate.visit();
+        gate.visit();saveGate();log("transition count="+gate.count());
         if(interstitial!=null&&now()-interstitialAt>=3600000)interstitial=null;
-        if(usable()&&gate.eligible(now())&&interstitial!=null){
+        if(usable()&&!consentForm&&!consentPending&&!rewardLoading&&gate.eligible(now())&&interstitial!=null){
             InterstitialAd ad=interstitial;interstitial=null;showing=true;pendingNavigation=navigate;
             ad.setFullScreenContentCallback(new FullScreenContentCallback(){
                 @Override public void onAdShowedFullScreenContent(){gate.shown(now());saveGate();log("interstitial shown");}

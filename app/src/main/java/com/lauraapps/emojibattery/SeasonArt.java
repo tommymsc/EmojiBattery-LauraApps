@@ -10,6 +10,11 @@ final class SeasonArt {
         int id=context.getSharedPreferences("style",0).getInt("season",0);
         return id<0||id>=FILES.length?0:id;
     }
+    static int identify(Bitmap image){
+        if(image==null)return 0;
+        for(int i=1;i<FILES.length;i++)if(cache.get(i)==image)return i;
+        return 0;
+    }
     static Bitmap current(Context context){return load(context,selected(context));}
     static synchronized Bitmap load(Context context,int id){
         if(id<=0||id>=FILES.length)return null;

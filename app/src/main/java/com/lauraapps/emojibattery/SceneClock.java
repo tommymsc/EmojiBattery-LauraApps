@@ -5,7 +5,7 @@ import android.content.Context;
 import android.os.PowerManager;
 import android.os.SystemClock;
 
-/** One brief motion cycle, then a quiet interval with no redraws. */
+/** Continuous movement while visible. The host stops scheduling when hidden. */
 final class SceneClock {
     private final PowerManager power;
     private int theme=-1;
@@ -26,13 +26,10 @@ final class SceneClock {
         progress=-1;
         if(pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return null;
         long now=SystemClock.uptimeMillis();
-        long elapsed=(now-start)%(pose.period+6000);
+        long elapsed=now-start;
         if(flash>=0 && now-flash<1500)progress=(now-flash)/1500f;
-        pose.sample(Math.min(elapsed,pose.period));
+        pose.sample(elapsed);
         return pose;
     }
-    long delay(int interval){
-        long phase=(SystemClock.uptimeMillis()-start)%(pose.period+6000);
-        return phase<pose.period||progress>=0?interval:pose.period+6000-phase;
-    }
+    long delay(int interval){return interval;}
 }

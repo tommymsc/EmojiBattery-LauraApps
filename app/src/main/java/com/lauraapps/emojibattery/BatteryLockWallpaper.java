@@ -91,6 +91,7 @@ public final class BatteryLockWallpaper {
         if(season!=null){
             c.drawBitmap(season,null,new RectF(0,0,1000,height),p);
             halo(c,p,490,cy,410,(accent&0xffffff)|0x43000000);
+            if(pose!=null)pose.fx.paint(c,p,height,SeasonArt.identify(season),pose.seconds);
         }else{
         p.setShader(new LinearGradient(0,0,780,height,new int[]{0xff090e27,base,0xff0b1029},
                 new float[]{0,.54f,1},CLAMP));
@@ -124,6 +125,7 @@ public final class BatteryLockWallpaper {
             c.clipPath(mask);
             float wave=Math.min(10f, Math.min(top-frame.top,frame.bottom-top)*.5f);
             Path liquid=new Path();
+            if(pose!=null)wave*=(float)Math.cos(pose.seconds*2.4);
             liquid.moveTo(-365,top);
             liquid.cubicTo(-145,top-wave*3,145,top+wave*3,365,top);
             liquid.lineTo(365,367);
@@ -144,7 +146,7 @@ public final class BatteryLockWallpaper {
         halo(c,p,0,-38,340,0x59fff4ef);
         c.save();
         c.scale(1,.17f);
-        halo(c,p,0,1450,260,0x90070b23);
+        halo(c,p,0,1450,pose==null?260:260+pose.y*1.8f,0x90070b23);
         c.restore();
         float size=snapshot<0?590:520;
         float center=snapshot<0?-8:-65;
@@ -171,8 +173,9 @@ public final class BatteryLockWallpaper {
                 }
             }
         }
-        glint(c,p,-281,-246,33);glint(c,p,-248,-282,12);
-        glint(c,p,281,210,25);glint(c,p,304,165,11);
+        float twinkle=pose==null?0:(float)Math.sin(pose.seconds*3);
+        glint(c,p,-281,-246,33+8*twinkle);glint(c,p,-248,-282,12);
+        glint(c,p,281,210,25-7*twinkle);glint(c,p,304,165,11);
         glint(c,p,382,-393,26);glint(c,p,-393,375,19);
         if(snapshot>=0){
             p.setColor(0xff101533);

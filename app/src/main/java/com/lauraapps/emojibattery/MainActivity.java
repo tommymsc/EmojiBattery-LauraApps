@@ -84,7 +84,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
                 :state.getInt("guideStep",-1);
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
-        ads=new AdsController(this,this::revealGallery,state==null?0:state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
+        ads=new AdsController(this,this::revealGallery,state==null?getSharedPreferences("ads",0).getInt("visits",0):state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
         boolean launch=state==null && isTaskRoot() && (getIntent().getAction()==null || Intent.ACTION_MAIN.equals(getIntent().getAction()));
         if(BuildConfig.DEBUG && state==null && getIntent().getBooleanExtra("qa_skip_ads",false))launch=true;
         if(launch){
@@ -105,16 +105,22 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){handleBack();}
         });
+        if(cover!=null)ads.finishCharge=cover::finishSimulation;
         ads.begin(launch || resumeOpening,state);
         if(state!=null && scroll!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
     }
     private LaunchView cover;
     private void showOpening(){
         cover=new LaunchView(this);
+        cover.simulate(()->{
+            chargeFinished=true;
+            if(ads!=null)ads.chargeComplete();
+            checkLaunch();
+        });
         setContentView(cover);
         cover.refresh(wallpaperWorker);
     }
-    private boolean openingFinished,resumed,ratingDue;
+    private boolean chargeFinished,openingFinished,resumed,ratingDue;
     private AlertDialog ratingDialog;
     private void revealGallery(){
         openingFinished=true;
@@ -124,6 +130,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(!resumed || !hasWindowFocus() || isFinishing() || isDestroyed())return;
         if(cover!=null){
             if(!openingFinished)return;
+            if(!chargeFinished){cover.finishSimulation();return;}
             cover=null;
             build();
             LockRefreshJob.refreshAsync(this);
@@ -281,14 +288,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         heroArt=null;requestedPreview="";previewWorker.getQueue().clear();
         drawHeader();
         if(editing){
-            TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->showGallery());
+            TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->transition(this::showGallery));
             drawHero();seasonButton();drawCustomize();drawModeSelector();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);root.addView(edit,lp(-1,48,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
             TextView premium=action(getString(R.string.premium_open),true,0);
             premium.setBackground(gradient(new int[]{0xff482278,0xff7630a9,0xff3d247c},18,0xffffd57a));
             premium.setTextColor(0xffffe89b);
-            premium.setOnClickListener(v->collections());
+            premium.setOnClickListener(v->transition(this::collections));
             root.addView(premium,lp(-1,50,9));
             seasonButton();
             drawGallery();
@@ -298,12 +305,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         updatePreview();
 
     }
-    private void showEditor(){if(ads!=null)ads.engaged();if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();}
+    private void transition(Runnable change){if(ads!=null)ads.category(change);else change.run();}
+    private void showEditor(){transition(this::enterEditor);}
+    private void enterEditor(){if(ads!=null)ads.engaged();if(guideStep>=0)finishGuide();galleryScrollY=scroll.getScrollY();searchHandler.removeCallbacks(searchRefresh);editing=true;previewValue=-1;build();}
     private void showGallery(){editing=false;build();scroll.post(()->scroll.scrollTo(0,galleryScrollY));}
     private AlertDialog exitDialog;
     private void handleBack(){
         if(cover!=null){finish();return;}
-        if(editing){showGallery();return;}
+        if(editing){transition(this::showGallery);return;}
         if(guideStep>=0){finishGuide();return;}
         if(isFinishing() || (exitDialog!=null && exitDialog.isShowing()))return;
         exitDialog=new AlertDialog.Builder(this)
@@ -388,7 +397,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             return true;
         });
         top.addView(brand,new LinearLayout.LayoutParams(0,-1,1));
-        Button settings=guideAction(R.string.settings_menu,v->settingsMenu());
+        Button settings=guideAction(R.string.settings_menu,v->transition(this::settingsMenu));
         settings.setContentDescription("settings_menu");
         top.addView(settings);
         drawScreenTools();
@@ -511,7 +520,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         b.setCompoundDrawablePadding(dp(10));
         b.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x44ffffff),solid(label==R.string.set_lock_wallpaper?0xff6546be:0x10ffffff,16),null));
-        b.setOnClickListener(listener);
+        b.setOnClickListener(v->transition(()->listener.onClick(v)));
         panel.addView(b,lp(-1,-2,panel.getChildCount()==0?0:3));
     }
     private Runnable refreshDream;
@@ -550,7 +559,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         image.setContentDescription(getString(R.string.set_lock_wallpaper));
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         int height=Math.round(getResources().getDisplayMetrics().heightPixels*.45f);
-        content.addView(image,new LinearLayout.LayoutParams(-1,height));
+        FrameLayout frame=new FrameLayout(this);
+        frame.addView(image,new FrameLayout.LayoutParams(-1,-1));
+        LaunchView liveScene=new LaunchView(this);
+        int width=Math.round(height*getResources().getDisplayMetrics().widthPixels/(float)getResources().getDisplayMetrics().heightPixels);
+        frame.addView(liveScene,new FrameLayout.LayoutParams(width,height,Gravity.CENTER));
+        content.addView(frame,new LinearLayout.LayoutParams(-1,height));
         if(widgetCount()>0)content.addView(text(getString(R.string.widget_hidden_help),13,0xff433d5b,false),lp(-1,-2,4));
         android.widget.CheckBox level=new android.widget.CheckBox(this);
         level.setText(R.string.snapshot_level);
@@ -573,11 +587,19 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             if(!dialog.isShowing() || !level.isChecked())return;
             BatteryState actual=BatteryState.read(this);
             int current=ThemeCatalog.resolve(this,selection,actual.percent,actual.charging);
-            loadLockPreview(dialog,image,current,actual.percent,!liveDefault);
+            wallpaperTicket++;
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+            liveScene.setVisibility(View.VISIBLE);
+            image.setVisibility(View.GONE);
+            liveScene.display(wallpaperWorker,current,actual.percent,actual.charging);
         };
         level.setOnCheckedChangeListener((v,checked)->{
             if(checked)refreshWallpaperPreview.run();
-            else loadLockPreview(dialog,image,theme,BatteryState.read(this).percent,true);
+            else{
+                liveScene.setVisibility(View.GONE);
+                image.setVisibility(View.VISIBLE);
+                loadLockPreview(dialog,image,theme,BatteryState.read(this).percent,true);
+            }
         });
         refreshWallpaperPreview.run();
     }
@@ -738,7 +760,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void seasonButton(){
         TextView season=action(getString(R.string.scene_open),false,0);
-        season.setOnClickListener(v->chooseSeason());
+        season.setOnClickListener(v->transition(this::chooseSeason));
         root.addView(season,lp(-1,48,8));
     }
     private void chooseSeason(){

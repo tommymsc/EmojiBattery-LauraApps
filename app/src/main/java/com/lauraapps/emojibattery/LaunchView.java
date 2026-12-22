@@ -27,11 +27,22 @@ final class LaunchView extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
+    private final android.graphics.Paint captionPaint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private StartupCharge meter;
+    private Runnable afterFull;
+    private boolean painted;
+    void simulate(Runnable callback){
+        meter=new StartupCharge();
+        afterFull=callback;
+    }
+    void finishSimulation(){
+        if(meter!=null&&!painted){meter.complete();invalidate();}
+    }
     void refresh(Executor worker){
         Context app=getContext().getApplicationContext();
         BatteryState state=BatteryState.read(app);
         int target=ThemeCatalog.resolve(app,ThemeCatalog.load(app),state.percent,state.charging);
-        display(worker,target,state.percent,state.charging);
+        display(worker,target,meter==null?state.percent:0,meter!=null||state.charging);
     }
     void display(Executor worker,int target,int pct,boolean active){
         Context app=getContext().getApplicationContext();
@@ -70,7 +81,7 @@ final class LaunchView extends View {
     }
     @Override protected void onDraw(Canvas canvas){
         removeCallbacks(frame);
-        if(portrait==null||getWidth()==0||getHeight()==0)return;
+        if((portrait==null&&meter==null)||getWidth()==0||getHeight()==0)return;
         MascotMotion pose=clock.frame();
         float width=getWidth(),height=getHeight();
         canvas.save();
@@ -85,8 +96,24 @@ final class LaunchView extends View {
             canvas.scale(1.16f,1.16f);
             canvas.translate(-side*.5f,-height*.54f);
         }
-        BatteryLockWallpaper.animate(canvas,portrait,theme,level,charging,false,pose,clock.progress,width,height,season);
+        int shown=level;
+        if(meter!=null)shown=meter.tick(android.os.SystemClock.uptimeMillis(),android.animation.ValueAnimator.areAnimatorsEnabled());
+        if(portrait!=null)BatteryLockWallpaper.animate(canvas,portrait,theme,shown,charging,false,pose,clock.progress,width,height,season);
+        if(meter!=null){
+            android.graphics.Paint label=captionPaint;
+            label.setColor(0xfff4f6ff);
+            label.setTextAlign(android.graphics.Paint.Align.CENTER);
+            label.setTextSize(Math.min(width*.048f,height*.042f));
+            String caption=getContext().getString(R.string.startup_charge);
+            canvas.drawText(caption,width*.5f,height*.225f,label);
+            if(portrait==null)canvas.drawText(shown+"%",width*.5f,height*.55f,label);
+            if(shown==100&&!painted){
+                painted=true;
+                setContentDescription(caption+" 100%");
+                postDelayed(()->{if(isAttachedToWindow())afterFull.run();},180);
+            }
+        }
         canvas.restore();
-        if(pose!=null&&isShown()&&getWindowVisibility()==VISIBLE)postDelayed(frame,clock.delay(42));
+        if((meter==null?pose!=null:!painted)&&isShown()&&getWindowVisibility()==VISIBLE)postDelayed(frame,33);
     }
 }

@@ -54,6 +54,7 @@ for attempt in range(2):
         wait_for(['app open cached','app open unavailable'],20)
         print(report(),flush=True)
         print(adb("logcat","-d","-s","Ads:I"),flush=True)
+    assert logs.index('startup charge 100') < logs.index('app open presenting'), logs
     assert logs.count('app open impression')==1, "Missing first-launch impression"
     assert logs.count('app open presenting')==1
     assert logs.index('SDK ready')<logs.index('app open request')

@@ -259,4 +259,5 @@
     <string name="royal_dragon">Dragón Zafiro</string>
     <string name="royal_unicorn">Unicornio de Cristal</string>
     <string name="royal_phoenix">Fénix Dorado</string>
+    <string name="startup_charge">Simulación de carga</string>
 </resources>

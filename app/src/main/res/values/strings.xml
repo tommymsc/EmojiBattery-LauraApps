@@ -260,4 +260,5 @@
     <string name="royal_dragon">Sapphire Dragon</string>
     <string name="royal_unicorn">Crystal Unicorn</string>
     <string name="royal_phoenix">Golden Phoenix</string>
+    <string name="startup_charge">Charging preview</string>
 </resources>

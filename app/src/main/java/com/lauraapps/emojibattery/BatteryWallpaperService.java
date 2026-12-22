@@ -116,7 +116,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                     BatteryLockWallpaper.animate(canvas,portrait,lastTheme,lastPercent,lastCharging,lastLock,
                             pose,clock.progress,canvas.getWidth(),canvas.getHeight(),season);
                 }finally{holder.unlockCanvasAndPost(canvas);}
-                if(pose!=null)handler.postDelayed(frame,clock.delay(67));
+                if(pose!=null)handler.postDelayed(frame,clock.delay(42));
             }catch(IllegalArgumentException|IllegalStateException unavailable){
                 // A replacement surface will request a complete repaint.
                 lastPercent=-2;
