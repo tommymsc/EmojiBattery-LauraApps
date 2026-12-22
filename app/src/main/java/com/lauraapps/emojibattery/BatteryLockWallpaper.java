@@ -46,7 +46,7 @@ public final class BatteryLockWallpaper {
         canvas.translate(size*.5f,size*.5f);
         canvas.scale(zoom,zoom);
         canvas.translate(-size*.5f,-size*aspect*.54f);
-        paintScene(canvas,art,theme,level,charging,0f,size,size*aspect,false);
+        paintScene(canvas,art,theme,level,charging,0f,size,size*aspect,false,null,-1,SeasonArt.current(context));
         return bitmap;
     }
 
@@ -60,7 +60,7 @@ public final class BatteryLockWallpaper {
         if(art==null)throw new IOException("Missing mascot");
         Bitmap result=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(result);
-        paintScene(c,art,theme,snapshot,snapshot>=0 && BatteryState.read(context).charging,0f,w,h,lock);
+        paintScene(c,art,theme,snapshot,snapshot>=0 && BatteryState.read(context).charging,0f,w,h,lock,null,-1,SeasonArt.current(context));
         return result;
     }
 
@@ -74,20 +74,24 @@ public final class BatteryLockWallpaper {
         paintScene(c,art,theme,snapshot,charging,pulse,c.getWidth(),c.getHeight(),lock);
     }
     private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock){
-        paintScene(c,art,theme,snapshot,charging,pulse,w,h,lock,null,-1);
+        paintScene(c,art,theme,snapshot,charging,pulse,w,h,lock,null,-1,null);
     }
     static void animate(Canvas c, Bitmap art,int theme,int level,boolean charging,boolean lock,
-                        MascotMotion pose,float progress,float width,float height){
+                        MascotMotion pose,float progress,float width,float height,Bitmap season){
         float pulse=progress<0?0:(float)Math.sin(Math.PI*progress);
-        paintScene(c,art,theme,level,charging,pulse,width,height,lock,pose,progress);
+        paintScene(c,art,theme,level,charging,pulse,width,height,lock,pose,progress,season);
     }
-    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock,MascotMotion pose,float progress){
+    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock,MascotMotion pose,float progress,Bitmap season){
         c.save();
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w;
         float cy=height*.54f;
         int accent=ThemeCatalog.accent(theme),base=ThemeCatalog.background(theme);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
+        if(season!=null){
+            c.drawBitmap(season,null,new RectF(0,0,1000,height),p);
+            halo(c,p,490,cy,410,(accent&0xffffff)|0x43000000);
+        }else{
         p.setShader(new LinearGradient(0,0,780,height,new int[]{0xff090e27,base,0xff0b1029},
                 new float[]{0,.54f,1},CLAMP));
         c.drawRect(0,0,1000,height,p);
@@ -99,6 +103,7 @@ public final class BatteryLockWallpaper {
             float x=stars.nextFloat()*1000,y=stars.nextFloat()*height;
             p.setColor(0x47ffffff);
             c.drawCircle(x,y,1+stars.nextFloat()*2.2f,p);
+        }
         }
         p.setAlpha(255); // Do not inherit the opacity of the background stars.
         c.translate(500,cy);

@@ -11,6 +11,7 @@ import com.google.android.gms.ads.*;
 import com.google.android.gms.ads.appopen.AppOpenAd;
 import com.google.android.gms.ads.interstitial.*;
 import com.google.android.ump.*;
+import com.google.android.gms.ads.rewarded.*;
 
 /** Ads are restricted to visible Activity content; never used by widgets or dreams. */
 final class AdsController {
@@ -346,6 +347,71 @@ final class AdsController {
         if(!usable()||bannerHost==null||banner==null||!bannerLoaded||(opening!=null&&opening.waiting()))return;
         if(banner.getParent()!=bannerHost){detach(banner);bannerHost.removeAllViews();FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER);bannerHost.addView(banner,p);}
         bannerHost.setVisibility(View.VISIBLE);
+    }
+    private int rewardRequest;
+    private boolean rewardLoading;
+    void cancelPack(){rewardRequest++;rewardLoading=false;}
+    void unlock(int pack,Runnable refresh){
+        if(!usable()||rewardLoading||consentForm||consentPending||!usableForReturn()){
+            Toast.makeText(activity,R.string.premium_retry,Toast.LENGTH_SHORT).show();return;
+        }
+        int ticket=++rewardRequest;
+        rewardLoading=true;
+        ContextHolder holder=new ContextHolder(activity.getApplicationContext(),pack);
+        Toast.makeText(activity,R.string.premium_loading,Toast.LENGTH_SHORT).show();
+        Runnable fail=()->{
+            if(ticket!=rewardRequest||!alive()||!rewardLoading)return;
+            cancelPack();
+            Toast.makeText(activity,R.string.premium_retry,Toast.LENGTH_SHORT).show();
+            refresh.run();
+        };
+        handler.postDelayed(fail,15000);
+        try{
+            RewardedAd.load(activity,BuildConfig.REWARD_ID,new AdRequest.Builder().build(),new RewardedAdLoadCallback(){
+                @Override public void onAdFailedToLoad(LoadAdError error){fail.run();}
+                @Override public void onAdLoaded(RewardedAd ad){
+                    if(!alive()||ticket!=rewardRequest||!rewardLoading)return;
+                    if(!usable()||!usableForReturn()||consentForm||consentPending){fail.run();return;}
+                    rewardLoading=false;handler.removeCallbacks(fail);
+                    showing=true;canReturn=false;
+                    ad.setFullScreenContentCallback(new FullScreenContentCallback(){
+                        @Override public void onAdShowedFullScreenContent(){gate.shown(now());saveGate();log("pack ad shown");}
+                        @Override public void onAdFailedToShowFullScreenContent(AdError error){
+                            showing=false;
+                            if(alive()){Toast.makeText(activity,R.string.premium_retry,Toast.LENGTH_SHORT).show();refresh.run();}
+                        }
+                        @Override public void onAdDismissedFullScreenContent(){
+                            showing=false;
+                            if(!alive())return;
+                            refresh.run();
+                            handler.postDelayed(()->{
+                                if(alive()&&!holder.earned)Toast.makeText(activity,R.string.premium_cancel,Toast.LENGTH_SHORT).show();
+                            },1200);
+                            loadVisible();
+                        }
+                    });
+                    try{ad.show(activity,reward->{
+                        if(holder.earned)return;
+                        holder.earned=true;
+                        PremiumPacks.grant(holder.app,holder.pack);
+                        log("pack reward earned");
+                        if(alive()){
+                            refresh.run();
+                            Toast.makeText(activity,R.string.premium_yes,Toast.LENGTH_SHORT).show();
+                        }
+                    });}catch(RuntimeException error){
+                        showing=false;
+                        if(alive()){Toast.makeText(activity,R.string.premium_retry,Toast.LENGTH_SHORT).show();refresh.run();}
+                    }
+                }
+            });
+        }catch(RuntimeException ex){fail.run();}
+    }
+    private static final class ContextHolder {
+        final android.content.Context app;
+        final int pack;
+        boolean earned;
+        ContextHolder(android.content.Context app,int pack){this.app=app;this.pack=pack;}
     }
     void category(Runnable navigate){
         if(showing)return;

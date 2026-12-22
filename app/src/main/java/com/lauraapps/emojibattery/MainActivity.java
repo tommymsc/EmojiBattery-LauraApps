@@ -34,7 +34,7 @@ import android.widget.Toast;
 public final class MainActivity extends androidx.activity.ComponentActivity {
     private final int WHITE=0xFFFFFFFF, MUTED=0xFFC5C7EE, LILAC=0xFFBFA9FF;
     private final int[] names={R.string.mascot_0,R.string.mascot_1,R.string.mascot_2,R.string.mascot_3,R.string.mascot_4,R.string.mascot_5,R.string.mascot_6,R.string.mascot_7,R.string.mascot_8,R.string.mascot_9,R.string.mascot_10,R.string.mascot_11,R.string.mascot_12,R.string.mascot_13,R.string.mascot_14,R.string.mascot_15,R.string.mascot_16,R.string.mascot_17,R.string.mascot_18,R.string.mascot_19,R.string.mascot_20,R.string.mascot_21,R.string.mascot_22,R.string.mascot_23};
-    private final int[] newNames={R.string.cat_strawberry,R.string.cat_cotton_candy,R.string.cat_princess,R.string.cat_astronaut,R.string.cat_sleepy,R.string.cat_rainbow,R.string.cat_chocolate,R.string.cat_strawberry_original,R.string.cat_strawberry_wave,R.string.cat_cotton_wave,R.string.cat_sleepy_star,R.string.cat_astronaut_star,R.string.cat_rainbow_cloud,R.string.cat_princess_wave,R.string.dog_astronaut,R.string.dog_chocolate,R.string.dog_cotton_candy,R.string.dog_princess,R.string.dog_rainbow,R.string.dog_sleepy_moon,R.string.dog_strawberry,R.string.bear_polar,R.string.bear_teddy,R.string.panda_rainbow,R.string.koala_leaf,R.string.bear_honey,R.string.panda_red,R.string.fruit_avocado,R.string.fruit_grapes,R.string.fruit_orange,R.string.fruit_peach,R.string.fruit_pineapple,R.string.fruit_strawberry,R.string.fruit_watermelon,R.string.fantasy_ghost,R.string.fantasy_unicorn,R.string.fantasy_wizard,R.string.fantasy_dragon,R.string.fantasy_phoenix,R.string.fantasy_fairy,R.string.food_pizza,R.string.food_icecream,R.string.food_donut,R.string.food_boba,R.string.food_burger,R.string.food_cupcake,R.string.food_sushi,R.string.aquatic_dolphin,R.string.aquatic_jellyfish,R.string.aquatic_octopus,R.string.aquatic_shark,R.string.aquatic_tropical_fish,R.string.aquatic_turtle,R.string.space_alien,R.string.space_astronaut,R.string.space_comet,R.string.space_moon,R.string.space_planet,R.string.space_rocket,R.string.space_star,R.string.emotion_love,R.string.emotion_crystal,R.string.emotion_laugh,R.string.emotion_rainbow,R.string.emotion_sleepy,R.string.emotion_cool,R.string.emotion_hug,R.string.nature_sun,R.string.nature_blossom,R.string.nature_snow};
+    private final int[] newNames={R.string.cat_strawberry,R.string.cat_cotton_candy,R.string.cat_princess,R.string.cat_astronaut,R.string.cat_sleepy,R.string.cat_rainbow,R.string.cat_chocolate,R.string.cat_strawberry_original,R.string.cat_strawberry_wave,R.string.cat_cotton_wave,R.string.cat_sleepy_star,R.string.cat_astronaut_star,R.string.cat_rainbow_cloud,R.string.cat_princess_wave,R.string.dog_astronaut,R.string.dog_chocolate,R.string.dog_cotton_candy,R.string.dog_princess,R.string.dog_rainbow,R.string.dog_sleepy_moon,R.string.dog_strawberry,R.string.bear_polar,R.string.bear_teddy,R.string.panda_rainbow,R.string.koala_leaf,R.string.bear_honey,R.string.panda_red,R.string.fruit_avocado,R.string.fruit_grapes,R.string.fruit_orange,R.string.fruit_peach,R.string.fruit_pineapple,R.string.fruit_strawberry,R.string.fruit_watermelon,R.string.fantasy_ghost,R.string.fantasy_unicorn,R.string.fantasy_wizard,R.string.fantasy_dragon,R.string.fantasy_phoenix,R.string.fantasy_fairy,R.string.food_pizza,R.string.food_icecream,R.string.food_donut,R.string.food_boba,R.string.food_burger,R.string.food_cupcake,R.string.food_sushi,R.string.aquatic_dolphin,R.string.aquatic_jellyfish,R.string.aquatic_octopus,R.string.aquatic_shark,R.string.aquatic_tropical_fish,R.string.aquatic_turtle,R.string.space_alien,R.string.space_astronaut,R.string.space_comet,R.string.space_moon,R.string.space_planet,R.string.space_rocket,R.string.space_star,R.string.emotion_love,R.string.emotion_crystal,R.string.emotion_laugh,R.string.emotion_rainbow,R.string.emotion_sleepy,R.string.emotion_cool,R.string.emotion_hug,R.string.nature_sun,R.string.nature_blossom,R.string.nature_snow,R.string.winter_kitten,R.string.winter_reindeer,R.string.winter_penguin,R.string.spooky_bat,R.string.spooky_pumpkin,R.string.spooky_ghost,R.string.love_bunny,R.string.love_cupid,R.string.love_kitten,R.string.royal_dragon,R.string.royal_unicorn,R.string.royal_phoenix};
     private int selection=0,filter=0,previewValue=-1;
     private int galleryLimit=16;
     private boolean editing=false;
@@ -282,9 +282,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         drawHeader();
         if(editing){
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->showGallery());
-            drawHero();drawCustomize();drawModeSelector();
+            drawHero();seasonButton();drawCustomize();drawModeSelector();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);root.addView(edit,lp(-1,48,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
+            TextView premium=action(getString(R.string.premium_open),true,0);
+            premium.setBackground(gradient(new int[]{0xff482278,0xff7630a9,0xff3d247c},18,0xffffd57a));
+            premium.setTextColor(0xffffe89b);
+            premium.setOnClickListener(v->collections());
+            root.addView(premium,lp(-1,50,9));
+            seasonButton();
             drawGallery();
         }
         if(ads!=null)ads.hosts(bannerSlot);
@@ -656,6 +662,128 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             });
         });
     }
+    private final int[] packTitles={R.string.pack_snow,R.string.pack_haunt,R.string.pack_hearts,R.string.pack_royal};
+    private final int[] packColors={0xff68efd4,0xffffaf5f,0xffff99bf,0xffffdf7c};
+    private AlertDialog displayPanel(LinearLayout body){
+        ScrollView pane=new ScrollView(this);
+        pane.setBackground(gradient(new int[]{0xff11194a,0xff33216b,0xff111535},0,0));
+        body.setPadding(dp(14),dp(16),dp(14),dp(12));pane.addView(body);
+        AlertDialog d=new AlertDialog.Builder(this).setView(pane).setNegativeButton(android.R.string.cancel,null).create();
+        d.show();return d;
+    }
+    private void collections(){
+        LinearLayout body=col();
+        body.addView(text(getString(R.string.premium_title),21,WHITE,true));
+        body.addView(text(getString(R.string.premium_intro),14,MUTED,false),lp(-1,-2,5));
+        AlertDialog dialog=displayPanel(body);
+        dialog.setOnDismissListener(d->{if(ads!=null)ads.cancelPack();});
+        for(int k=0;k<PremiumPacks.COUNT;k++){
+            final int pack=k;
+            LinearLayout card=col();
+            card.setPadding(dp(9),dp(10),dp(9),dp(10));
+            card.setBackground(gradient(new int[]{0xff202660,0xff351f63},18,packColors[k]));
+            body.addView(card,lp(-1,-2,12));
+            card.addView(text(getString(packTitles[k]),18,packColors[k],true));
+            LinearLayout strip=row();
+            card.addView(strip,lp(-1,-2,5));
+            TextView button=action("",true,0);
+            button.setGravity(Gravity.CENTER);
+            button.setTextSize(14);
+            Runnable refresh=()->{
+                if(!dialog.isShowing())return;
+                boolean unlocked=PremiumPacks.owned(this,pack);
+                button.setText(unlocked?R.string.premium_done:R.string.premium_watch);
+                button.setEnabled(!unlocked);
+                if(unlocked)button.setBackground(solid(0xff176055,14));
+            };
+            Runnable ask=()->{
+                if(PremiumPacks.owned(this,pack)){refresh.run();return;}
+                new AlertDialog.Builder(this).setTitle(packTitles[pack]).setMessage(R.string.premium_sure)
+                    .setNegativeButton(android.R.string.cancel,null)
+                    .setPositiveButton(R.string.premium_watch,(d,w)->{
+                        if(ads!=null&&dialog.isShowing())ads.unlock(pack,refresh);
+                    }).show();
+            };
+            for(int i=0;i<3;i++){
+                int index=PremiumPacks.FIRST+3*k+i;
+                int theme=ThemeCatalog.defaultNewTheme(index);
+                LinearLayout tile=col();
+                strip.addView(tile,new LinearLayout.LayoutParams(0,-2,1));
+                ImageView icon=new ImageView(this);
+                icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                tile.addView(icon,lp(-1,82,0));
+                TextView name=text(getString(newNames[index]),12,WHITE,true);
+                name.setGravity(Gravity.CENTER);name.setMinLines(2);
+                tile.addView(name,lp(-1,-2,2));
+                tile.setContentDescription(getString(newNames[index]));
+                tile.setFocusable(true);
+                tile.setOnClickListener(v->{
+                    if(!PremiumPacks.owned(this,pack)){ask.run();return;}
+                    dialog.dismiss();
+                    selection=theme;
+                    ThemeCatalog.setAuto(this,false);
+                    ThemeCatalog.save(this,selection);
+                    BatteryWidgetProvider.applyToAll(this);
+                    showEditor();
+                });
+                previewWorker.execute(()->{
+                    android.graphics.Bitmap art=BatteryArt.portrait(getApplicationContext(),theme);
+                    uiHandler.post(()->{if(dialog.isShowing())icon.setImageBitmap(art);});
+                });
+            }
+            button.setOnClickListener(v->ask.run());
+            card.addView(button,lp(-1,48,5));
+            refresh.run();
+        }
+    }
+    private void seasonButton(){
+        TextView season=action(getString(R.string.scene_open),false,0);
+        season.setOnClickListener(v->chooseSeason());
+        root.addView(season,lp(-1,48,8));
+    }
+    private void chooseSeason(){
+        LinearLayout body=col();
+        body.addView(text(getString(R.string.scene_open),21,WHITE,true));
+        body.addView(text(getString(R.string.scene_tip),14,MUTED,false),lp(-1,-2,6));
+        AlertDialog dialog=displayPanel(body);
+        int current=SeasonArt.selected(this);
+        for(int rowIndex=0;rowIndex<2;rowIndex++){
+            LinearLayout strip=row();
+            body.addView(strip,lp(-1,-2,12));
+            for(int column=0;column<2;column++){
+                int id=rowIndex*2+column;
+                LinearLayout tile=col();
+                LinearLayout.LayoutParams part=new LinearLayout.LayoutParams(0,-2,1);
+                if(column==1)part.leftMargin=dp(8);
+                strip.addView(tile,part);
+                tile.setPadding(dp(6),dp(6),dp(6),dp(6));
+                tile.setBackground(gradient(new int[]{0xff202660,0xff351f63},15,current==id?0xffffdf7c:0xff6756ba));
+                ImageView icon=new ImageView(this);
+                tile.addView(icon,lp(-1,176,0));
+                String label=getString(id==0?R.string.scene_original:packTitles[id-1]);
+                TextView title=text((id==current?"✓  ":"")+label,14,WHITE,true);
+                title.setGravity(Gravity.CENTER);tile.addView(title,lp(-1,-2,5));
+                tile.setFocusable(true);tile.setContentDescription(label);tile.setSelected(id==current);
+                tile.setOnClickListener(v->{
+                    dialog.dismiss();
+                    getSharedPreferences("style",0).edit().putInt("season",id).apply();
+                    BatteryWidgetProvider.applyToAll(this);
+                    thumbnails.evictAll();
+                    requestedPreview="";
+                    if(editing)updatePreview();else renderGallery();
+                });
+                int theme=selection;
+                BatteryState state=liveBattery!=null?liveBattery:BatteryState.read(this);
+                previewWorker.execute(()->{
+                    android.graphics.Bitmap art=BatteryArt.portrait(getApplicationContext(),theme);
+                    if(art==null)return;
+                    android.graphics.Bitmap sample=android.graphics.Bitmap.createBitmap(320,640,android.graphics.Bitmap.Config.ARGB_8888);
+                    BatteryLockWallpaper.animate(new android.graphics.Canvas(sample),art,theme,state.percent,state.charging,false,null,-1,320,640,SeasonArt.load(getApplicationContext(),id));
+                    uiHandler.post(()->{if(dialog.isShowing())icon.setImageBitmap(sample);});
+                });
+            }
+        }
+    }
     private void drawGallery(){
         root.addView(text(getString(R.string.section_explore),21,WHITE,true),lp(-1,-2,15));
         filters=row();
@@ -710,7 +838,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private void renderGallery(){
         galleryGeneration++;renderWorker.getQueue().clear();gallery.removeAllViews();
         final int start=filter==12?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT+ThemeCatalog.AQUATIC_COUNT+ThemeCatalog.SPACE_COUNT+ThemeCatalog.EMOTION_COUNT:filter==11?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT+ThemeCatalog.AQUATIC_COUNT+ThemeCatalog.SPACE_COUNT:filter==10?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT+ThemeCatalog.AQUATIC_COUNT:filter==9?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT:filter==8?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT:filter==7?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT:filter==6?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT:filter==5?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT:filter==4?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT:filter==3?ThemeCatalog.COUNT:filter==2?12:0;
-        final int count=filter==0?ThemeCatalog.COUNT+ThemeCatalog.NEW_COUNT:filter==3?ThemeCatalog.KITTEN_COUNT:filter==4?ThemeCatalog.DOG_COUNT:filter==5?ThemeCatalog.BEAR_COUNT:filter==6?ThemeCatalog.FRUIT_COUNT:filter==7?ThemeCatalog.FANTASY_COUNT:filter==8?ThemeCatalog.FOOD_COUNT:filter==9?ThemeCatalog.AQUATIC_COUNT:filter==10?ThemeCatalog.SPACE_COUNT:filter==11?ThemeCatalog.EMOTION_COUNT:filter==12?ThemeCatalog.NATURE_COUNT:12;
+        final int count=filter==0?ThemeCatalog.COUNT+PremiumPacks.FIRST:filter==3?ThemeCatalog.KITTEN_COUNT:filter==4?ThemeCatalog.DOG_COUNT:filter==5?ThemeCatalog.BEAR_COUNT:filter==6?ThemeCatalog.FRUIT_COUNT:filter==7?ThemeCatalog.FANTASY_COUNT:filter==8?ThemeCatalog.FOOD_COUNT:filter==9?ThemeCatalog.AQUATIC_COUNT:filter==10?ThemeCatalog.SPACE_COUNT:filter==11?ThemeCatalog.EMOTION_COUNT:filter==12?ThemeCatalog.NATURE_COUNT:12;
         java.util.ArrayList<Integer> matches=new java.util.ArrayList<>();
         String query=normalizeSearch(searchText);
         for(int i=start;i<start+count;i++){
@@ -746,7 +874,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 final int level=battery.percent;
                 final boolean charging=battery.charging;
                 final int theme=chosen?ThemeCatalog.resolve(this,shownTheme,level,charging):shownTheme;
-                final String thumbKey=theme+":"+level+":"+charging;
+                final String thumbKey=SeasonArt.selected(this)+":"+theme+":"+level+":"+charging;
                 android.graphics.Bitmap hit=thumbnails.get(thumbKey);
                 if(hit!=null)image.setImageBitmap(hit);
                 else renderWorker.execute(()->{

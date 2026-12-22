@@ -14,7 +14,7 @@ public final class BatteryWallpaperService extends WallpaperService {
         private boolean lastCharging,lastLock;
         private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
         private final SceneClock clock=new SceneClock(BatteryWallpaperService.this);
-        private Bitmap portrait;
+        private Bitmap portrait,season;
         private final Runnable frame=this::paint;
         private final SharedPreferences.OnSharedPreferenceChangeListener changed=(prefs,key)->{
             if(visible && ready)render(BatteryState.read(BatteryWallpaperService.this),true);
@@ -92,6 +92,7 @@ public final class BatteryWallpaperService extends WallpaperService {
             if(!force && lock==lastLock && state.percent==lastPercent && state.charging==lastCharging && theme==lastTheme)return;
             if(portrait==null||lastTheme!=theme)portrait=BatteryArt.portrait(ctx,theme);
             if(portrait==null)return;
+            season=SeasonArt.current(ctx);
             lastPercent=state.percent;
             lastCharging=state.charging;
             lastTheme=theme;
@@ -113,7 +114,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                 MascotMotion pose=clock.frame();
                 try{
                     BatteryLockWallpaper.animate(canvas,portrait,lastTheme,lastPercent,lastCharging,lastLock,
-                            pose,clock.progress,canvas.getWidth(),canvas.getHeight());
+                            pose,clock.progress,canvas.getWidth(),canvas.getHeight(),season);
                 }finally{holder.unlockCanvasAndPost(canvas);}
                 if(pose!=null)handler.postDelayed(frame,clock.delay(67));
             }catch(IllegalArgumentException|IllegalStateException unavailable){

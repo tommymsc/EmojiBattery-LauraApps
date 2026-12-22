@@ -698,5 +698,125 @@
     "git_sha": "fd38093b40b63e68c7030bab07c8829e39139c37",
     "width": 512,
     "height": 512
+  },
+  {
+    "id": "winter_kitten",
+    "index": 70,
+    "theme_id": 1490,
+    "default_palette": 0,
+    "bytes": 55074,
+    "git_sha": "038f1e32b8e8011152402dbe5aa1fc5f031af709",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "winter_reindeer",
+    "index": 71,
+    "theme_id": 1497,
+    "default_palette": 3,
+    "bytes": 58600,
+    "git_sha": "d810c029b40044dc1ee1e6ea7c45ecad575efa1e",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "winter_penguin",
+    "index": 72,
+    "theme_id": 1504,
+    "default_palette": 2,
+    "bytes": 53434,
+    "git_sha": "a9cbdc5890cbd6d685b0d2cc1df0fb4928bcd04d",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "spooky_bat",
+    "index": 73,
+    "theme_id": 1511,
+    "default_palette": 1,
+    "bytes": 51014,
+    "git_sha": "c85a02323f841fd8728740da9184b3565d5ed866",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "spooky_pumpkin",
+    "index": 74,
+    "theme_id": 1518,
+    "default_palette": 3,
+    "bytes": 59576,
+    "git_sha": "42aa79267dad46dafeca9e0991fbfd54b88f7505",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "spooky_ghost",
+    "index": 75,
+    "theme_id": 1525,
+    "default_palette": 6,
+    "bytes": 39508,
+    "git_sha": "d87aeb73f366148ba658b0597ee7299137ef7568",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "love_bunny",
+    "index": 76,
+    "theme_id": 1532,
+    "default_palette": 5,
+    "bytes": 56884,
+    "git_sha": "a76a722f992f7067657c0c45e96dc904f787dc2d",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "love_cupid",
+    "index": 77,
+    "theme_id": 1539,
+    "default_palette": 0,
+    "bytes": 58418,
+    "git_sha": "d684bdb04340cec1855410e66e6eb9ff8599731b",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "love_kitten",
+    "index": 78,
+    "theme_id": 1546,
+    "default_palette": 5,
+    "bytes": 55124,
+    "git_sha": "bdac71461c05703bd7e2c366803d17fc50007923",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "royal_dragon",
+    "index": 79,
+    "theme_id": 1553,
+    "default_palette": 4,
+    "bytes": 80248,
+    "git_sha": "a75331fff588c5279a5c7fe423fa5e4e96cfff1f",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "royal_unicorn",
+    "index": 80,
+    "theme_id": 1560,
+    "default_palette": 1,
+    "bytes": 74684,
+    "git_sha": "190f21547efffd34071030fbe03c9e3ae5be7081",
+    "width": 512,
+    "height": 512
+  },
+  {
+    "id": "royal_phoenix",
+    "index": 81,
+    "theme_id": 1567,
+    "default_palette": 3,
+    "bytes": 90600,
+    "git_sha": "f2ac49cfcb19659d113c6a69d5897796a155a662",
+    "width": 512,
+    "height": 512
   }
 ]

@@ -11,7 +11,8 @@ final class LaunchView extends View {
     private final SceneClock clock;
     private final boolean compact;
     private final Runnable frame=this::invalidate;
-    private Bitmap portrait;
+    private Bitmap portrait,season;
+    private int sceneId=-1;
     private int theme=-1,requested=-1,level=-1;
     private boolean charging;
 
@@ -39,12 +40,16 @@ final class LaunchView extends View {
         if(portrait!=null&&theme==target)clock.update(theme,charging);
         setContentDescription("Emoji Battery • "+(level<0?getContext().getString(R.string.unknown):level+"%"));
         invalidate();
-        if(requested==target)return;
+        int nextScene=SeasonArt.selected(app);
+        if(requested==target&&nextScene==sceneId)return;
+        sceneId=nextScene;
         requested=target;
         worker.execute(()->{
             Bitmap art=BatteryArt.portrait(app,target);
+            Bitmap backdrop=SeasonArt.load(app,nextScene);
             post(()->{
-                if(requested!=target)return;
+                if(requested!=target||sceneId!=nextScene)return;
+                season=backdrop;
                 if(art==null){requested=-1;return;}
                 portrait=art;
                 theme=target;
@@ -80,7 +85,7 @@ final class LaunchView extends View {
             canvas.scale(1.16f,1.16f);
             canvas.translate(-side*.5f,-height*.54f);
         }
-        BatteryLockWallpaper.animate(canvas,portrait,theme,level,charging,false,pose,clock.progress,width,height);
+        BatteryLockWallpaper.animate(canvas,portrait,theme,level,charging,false,pose,clock.progress,width,height,season);
         canvas.restore();
         if(pose!=null&&isShown()&&getWindowVisibility()==VISIBLE)postDelayed(frame,clock.delay(42));
     }

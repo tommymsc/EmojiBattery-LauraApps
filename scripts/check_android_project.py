@@ -58,7 +58,7 @@ print('PASS: original glossy mascot atlas verified, 12 characters / 24 themes')
 # Verify all individually packaged mascots against their stable catalog.
 import json
 manifest=json.loads((root/'mascot-manifest.json').read_text())
-assert len(manifest)==70
+assert len(manifest)==82
 assert [m['index'] for m in manifest]==list(range(len(manifest)))
 assert len({m['id'] for m in manifest})==len(manifest)
 for m in manifest:
@@ -72,7 +72,7 @@ for m in manifest:
     assert int.from_bytes(raw[24:27],'little')+1==512
     assert int.from_bytes(raw[27:30],'little')+1==512
     assert '"'+m['id']+'"' in catalog
-print('PASS: all 70 individual transparent WebP mascots, stable IDs and bilingual names')
+print('PASS: all 82 individual transparent WebP mascots, stable IDs and bilingual names')
 
 assert 'KITTEN_COUNT=14' in catalog and 'DOG_COUNT=7' in catalog
 assert 'R.string.filter_dogs' in activity
@@ -95,8 +95,8 @@ assert 'EMOTION_COUNT=7' in catalog and 'NATURE_COUNT=3' in catalog
 assert 'R.string.filter_emotions' in activity and 'R.string.filter_nature' in activity
 
 assert 'galleryLimit=16' in activity and 'R.string.gallery_more' in activity
-assert len(re.findall(r'"[a-z_]+"', re.search(r'NEW_MASCOTS=\{([^}]+)\}',catalog).group(1)))==70
-assert len(re.search(r'NEW_DEFAULTS=\{([^}]+)\}',catalog).group(1).split(','))==70
+assert len(re.findall(r'"[a-z_]+"', re.search(r'NEW_MASCOTS=\{([^}]+)\}',catalog).group(1)))==82
+assert len(re.search(r'NEW_DEFAULTS=\{([^}]+)\}',catalog).group(1).split(','))==82
 
 assert 'if(widgetCount()>0)' in activity and 'PIN_COOLDOWN_MS' in activity
 assert 'widget_duplicate_notice' in sets[0] and 'widget_update_existing' in sets[0]
@@ -122,3 +122,7 @@ assert "com.lauraapps.EmojiBatteryDIYWidgets" in (root/'.github/workflows/androi
 
 assert "androidx.fragment:fragment:1.8.9" in gradle
 assert 'android.enableR8.fullMode=true' in (root/'gradle.properties').read_text()
+
+for name in ('snow','haunt','hearts'):
+    art=(app/'assets'/'scenes'/(name+'.webp')).read_bytes()
+    assert art[:4]==b'RIFF' and art[8:12]==b'WEBP'
