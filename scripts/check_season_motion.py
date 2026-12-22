@@ -61,8 +61,8 @@ try:
     adb("shell","settings","put","global","animator_duration_scale","1")
     start()
     assert 'startup charge 100' in log(),log()
-    for i,key in enumerate(["Christmas","Halloween","Valentine"]):
-        tap("Seasonal backgrounds")
+    for i,key in enumerate(["Christmas","Halloween","Valentine","Coral reef","Cherry blossoms"]):
+        tap("Change background")
         tap(key)
         adb("shell","input","swipe",str(width//2),str(int(.27*height)),str(width//2),str(int(.85*height)),"360")
         time.sleep(1)

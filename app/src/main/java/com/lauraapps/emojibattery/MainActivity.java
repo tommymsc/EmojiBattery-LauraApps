@@ -291,7 +291,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->transition(this::showGallery));
             drawHero();seasonButton();drawCustomize();drawModeSelector();
         }else{
-            TextView edit=action(getString(R.string.edit_selected),true,0);root.addView(edit,lp(-1,48,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
+            TextView edit=action(getString(R.string.edit_selected),true,0);edit.setMinHeight(dp(48));root.addView(edit,lp(-1,-2,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
             TextView premium=action(getString(R.string.premium_open),true,0);
             premium.setBackground(gradient(new int[]{0xff482278,0xff7630a9,0xff3d247c},18,0xffffd57a));
             premium.setTextColor(0xffffe89b);
@@ -400,7 +400,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         Button settings=guideAction(R.string.settings_menu,v->transition(this::settingsMenu));
         settings.setContentDescription("settings_menu");
         top.addView(settings);
+        root.addView(text(getString(R.string.apply_where),16,WHITE,true),lp(-1,-2,8));
         drawScreenTools();
+        root.addView(text(getString(R.string.design_heading),17,0xffffdc89,true),lp(-1,-2,14));
         if(!editing)guideControls();
     }
     private void settingsMenu(){
@@ -496,32 +498,37 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         panel.setPadding(dp(6),dp(4),dp(6),dp(4));
         panel.setBackground(gradient(new int[]{0xFF35367A,0xFF242356},22,0xFF786CD2));
         root.addView(panel,lp(-1,-2,4));
-        tool(panel,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper(true));
-        tool(panel,R.string.lock_only,R.drawable.ic_lock_art,0xFFA3EAFF,v->confirmLockWallpaper(false));
-        tool(panel,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
+        LinearLayout destinations=row(),savers=row();
+        panel.addView(destinations,lp(-1,-2,0));
+        panel.addView(savers,lp(-1,-2,5));
+        tool(destinations,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper(true));
+        tool(destinations,R.string.lock_only,R.drawable.ic_lock_art,0xFFA3EAFF,v->confirmLockWallpaper(false));
+        tool(savers,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
             new AlertDialog.Builder(this).setTitle(R.string.dream_name).setMessage(R.string.dream_guide)
                 .setPositiveButton(R.string.open_dream_settings,(dialog,which)->openDreamSettings())
                 .setNegativeButton(android.R.string.cancel,null).show());
-        tool(panel,R.string.dream_preview,R.drawable.ic_dream_play,0xFFE5C6FF,v->previewDream());
+        tool(savers,R.string.dream_preview,R.drawable.ic_dream_play,0xFFE5C6FF,v->previewDream());
     }
     private void tool(LinearLayout panel,int label,int icon,int tint,View.OnClickListener listener){
         Button b=new Button(this);
         b.setAllCaps(false);
         b.setText(label);
         b.setTextColor(WHITE);
-        b.setTextSize(15);
+        b.setTextSize(14);
         b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
         b.setMinHeight(dp(48));
-        b.setPaddingRelative(dp(12),dp(7),dp(12),dp(7));
+        b.setPaddingRelative(dp(8),dp(9),dp(5),dp(9));
         android.graphics.drawable.Drawable glyph=getDrawable(icon).mutate();
         glyph.setTint(tint);
-        b.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph,null,getDrawable(R.drawable.ic_tool_arrow),null);
-        b.setCompoundDrawablePadding(dp(10));
+        b.setCompoundDrawablesRelativeWithIntrinsicBounds(glyph,null,null,null);
+        b.setCompoundDrawablePadding(dp(6));
         b.setBackground(new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x44ffffff),solid(label==R.string.set_lock_wallpaper?0xff6546be:0x10ffffff,16),null));
         b.setOnClickListener(v->transition(()->listener.onClick(v)));
-        panel.addView(b,lp(-1,-2,panel.getChildCount()==0?0:3));
+        LinearLayout.LayoutParams item=new LinearLayout.LayoutParams(0,-1,1);
+        if(panel.getChildCount()>0)item.leftMargin=dp(5);
+        panel.addView(b,item);
     }
     private Runnable refreshDream;
     private void previewDream(){
@@ -759,9 +766,25 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
     }
     private void seasonButton(){
-        TextView season=action(getString(R.string.scene_open),false,0);
+        int id=SeasonArt.selected(this);
+        TextView season=action(getString(R.string.scene_open)+" · "+sceneName(id),false,0);
+        season.setTextSize(15);season.setMinHeight(dp(48));
         season.setOnClickListener(v->transition(this::chooseSeason));
-        root.addView(season,lp(-1,48,8));
+        root.addView(season,lp(-1,-2,8));
+        TextView hint=text(getString(id==0?R.string.classic_help:R.string.classic_edit),14,0xffbdf6ff,id!=0);
+        if(id!=0){
+            hint.setMinHeight(dp(48));hint.setFocusable(true);
+            hint.setOnClickListener(v->transition(()->{
+                getSharedPreferences("style",0).edit().putInt("season",0).apply();
+                thumbnails.evictAll();BatteryWidgetProvider.applyToAll(this);
+                if(editing)build();else enterEditor();
+                scroll.post(()->scroll.smoothScrollTo(0,selectionLabel.getTop()+((View)selectionLabel.getParent()).getTop()-dp(180)));
+            }));
+        }
+        root.addView(hint,lp(-1,-2,6));
+    }
+    private String sceneName(int id){
+        return getString(id==0?R.string.scene_original:id==4?R.string.scene_reef:id==5?R.string.scene_sakura:packTitles[id-1]);
     }
     private void chooseSeason(){
         LinearLayout body=col();
@@ -769,7 +792,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         body.addView(text(getString(R.string.scene_tip),14,MUTED,false),lp(-1,-2,6));
         AlertDialog dialog=displayPanel(body);
         int current=SeasonArt.selected(this);
-        for(int rowIndex=0;rowIndex<2;rowIndex++){
+        for(int rowIndex=0;rowIndex<3;rowIndex++){
             LinearLayout strip=row();
             body.addView(strip,lp(-1,-2,12));
             for(int column=0;column<2;column++){
@@ -781,8 +804,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 tile.setPadding(dp(6),dp(6),dp(6),dp(6));
                 tile.setBackground(gradient(new int[]{0xff202660,0xff351f63},15,current==id?0xffffdf7c:0xff6756ba));
                 ImageView icon=new ImageView(this);
-                tile.addView(icon,lp(-1,176,0));
-                String label=getString(id==0?R.string.scene_original:packTitles[id-1]);
+                tile.addView(icon,lp(-1,120,0));
+                String label=sceneName(id);
                 TextView title=text((id==current?"✓  ":"")+label,14,WHITE,true);
                 title.setGravity(Gravity.CENTER);tile.addView(title,lp(-1,-2,5));
                 tile.setFocusable(true);tile.setContentDescription(label);tile.setSelected(id==current);
@@ -792,7 +815,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     BatteryWidgetProvider.applyToAll(this);
                     thumbnails.evictAll();
                     requestedPreview="";
-                    if(editing)updatePreview();else renderGallery();
+                    int before=scroll.getScrollY();build();scroll.post(()->scroll.scrollTo(0,before));
                 });
                 int theme=selection;
                 BatteryState state=liveBattery!=null?liveBattery:BatteryState.read(this);
@@ -944,6 +967,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         selectionLabel=text(getString(ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]),19,WHITE,true);
         selectionLabel.setContentDescription("selected_mascot_"+selection);
         section.addView(selectionLabel);
+        if(SeasonArt.selected(this)==0){
         section.addView(text(getString(R.string.palette_title),16,WHITE,true),lp(-1,-2,12));
         LinearLayout colors=row();
         section.addView(colors,lp(-1,50,6));
@@ -966,6 +990,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             });
         }
         colorSelection(colors);
+        }
         TextView instruction=text(getString(R.string.preview_levels),13,MUTED,false);
         section.addView(instruction,lp(-1,-2,6));
         LinearLayout switches=row();levelControls=switches;

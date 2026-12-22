@@ -4,8 +4,8 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
 final class SeasonArt {
-    private static final String[] FILES={"","snow","haunt","hearts"};
-    private static final android.util.LruCache<Integer,Bitmap> cache=new android.util.LruCache<>(3);
+    private static final String[] FILES={"","snow","haunt","hearts","reef","sakura"};
+    private static final android.util.LruCache<Integer,Bitmap> cache=new android.util.LruCache<>(FILES.length-1);
     static int selected(Context context){
         int id=context.getSharedPreferences("style",0).getInt("season",0);
         return id<0||id>=FILES.length?0:id;

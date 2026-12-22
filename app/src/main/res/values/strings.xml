@@ -71,7 +71,7 @@
 <string name="dream_unavailable">Screensaver settings are unavailable on this device. You can still use the home-screen widgets.</string>
 <string name="wallpaper_confirm_title">Wallpaper preview</string>
 <string name="snapshot_level">Live fill and percentage</string>
-<string name="wallpaper_confirm_message">With live mode on, choose screens in Android. With it off, only the lock screen refreshes periodically.</string>
+<string name="wallpaper_confirm_message">For live motion, tap Apply and choose your screens in Android. Turn live mode off for a still lock screen with periodic battery updates.</string>
 <string name="apply_wallpaper">Apply wallpaper</string>
 <string name="wallpaper_applied">Lock screen updated. The percentage refreshes periodically.</string>
 <string name="wallpaper_failed">Could not set this wallpaper on your device. Your existing background was not intentionally changed.</string>
@@ -85,7 +85,7 @@
 <string name="mode_fixed_desc">Keep your chosen mascot; the battery colors and level react in real time while the app is open.</string>
 <string name="mode_auto_desc">Changes mascots when battery levels shift. Widgets refresh on the schedule controlled by Android and on power events.</string>
 <string name="mode_now_active">Active mode</string>
-<string name="palette_title">Color palette</string>
+<string name="palette_title">Classic background color</string>
 <string name="palette_0">Berry</string>
 <string name="palette_1">Lavender</string>
 <string name="palette_2">Mint</string>
@@ -188,7 +188,7 @@
 <string name="dream_preview">Preview screensaver</string>
 <string name="dream_preview_notice">This preview does not activate the Android system screensaver.</string>
 <string name="back_gallery">Back to gallery</string>
-<string name="edit_selected">Customize colors</string>
+<string name="edit_selected">Edit mascot and colors</string>
 <string name="battery_guide_short">Widget setup: tap here for help.</string>
 <string name="widget_update_existing">Update existing widget</string>
 <string name="widget_duplicate_notice">More than one widget is installed. To keep only one, long-press the extra widget on your home screen and select Remove. Android controls removal.</string>
@@ -207,7 +207,7 @@
     <string name="guide_choose">1/3 · Choose a mascot</string>
     <string name="guide_choose_tip">Tap a character below or use search to find your favorite.</string>
     <string name="guide_preview">2/3 · Try different battery levels</string>
-    <string name="guide_preview_tip">Pick a color and preview how the frame fills as your battery charges.</string>
+    <string name="guide_preview_tip">Use Classic to edit colors. Try different charge levels below.</string>
     <string name="guide_pin">3/3 · Set your wallpaper</string>
     <string name="guide_pin_tip">Choose Set battery wallpaper and confirm in Android. The widget in Settings is optional.</string>
     <string name="guide_skip">Close guide</string>
@@ -224,7 +224,7 @@
     <string name="lock_only">Lock screen</string>
     <string name="review_message">Would you like to share your experience with Emoji Battery? Your feedback helps us improve the app.</string>
     <string name="review_skip">Not now</string>
-<string name="lock_instructions">Live updates the fill and percentage instantly. Select Lock screen or Home and lock screens in Android. Lock only keeps your home screen and refreshes periodically. Updates may be delayed.</string>
+<string name="lock_instructions">Choose Live for animation and select the lock screen if Android offers it. Lock only sets a still image with periodic battery updates.</string>
 <string name="system_picker">Use system</string>
 <string name="lock_destination">Choose Lock screen. This image is static.</string>
 <string name="lock_retry">Android did not confirm the change. Try the system picker and select Lock screen.</string>
@@ -245,9 +245,9 @@
     <string name="pack_haunt">Halloween</string>
     <string name="pack_hearts">Valentine’s Day</string>
     <string name="pack_royal">Super Premium</string>
-    <string name="scene_open">Seasonal backgrounds</string>
+    <string name="scene_open">Change background</string>
     <string name="scene_original">Classic</string>
-    <string name="scene_tip">Choose a background for any character. Reapply static wallpapers to update them.</string>
+    <string name="scene_tip">Classic lets you choose the glow around your mascot. Animated scenes have their own colors. Reapply a static wallpaper after editing.</string>
     <string name="winter_kitten">Santa Kitty</string>
     <string name="winter_reindeer">Jingle</string>
     <string name="winter_penguin">Snowy</string>
@@ -261,4 +261,10 @@
     <string name="royal_unicorn">Crystal Unicorn</string>
     <string name="royal_phoenix">Golden Phoenix</string>
     <string name="startup_charge">Charging preview</string>
+<string name="apply_where">Where to use your design</string>
+<string name="design_heading">Customize your battery</string>
+<string name="classic_help">Classic is on. Edit the color around your mascot.</string>
+<string name="classic_edit">Switch to Classic to edit colors</string>
+<string name="scene_reef">Coral reef</string>
+<string name="scene_sakura">Cherry blossoms</string>
 </resources>

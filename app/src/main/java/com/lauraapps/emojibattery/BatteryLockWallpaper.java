@@ -158,7 +158,8 @@ public final class BatteryLockWallpaper {
             c.translate(pose.x,pose.y);
             c.rotate(pose.angle,0,center);
         }
-        c.drawBitmap(art,null,new RectF(-dx,center-dy,dx,center+dy),p);
+        if(pose!=null)pose.draw(c,p,art,dx,dy,center);
+        else c.drawBitmap(art,null,new RectF(-dx,center-dy,dx,center+dy),p);
         c.restore();
         if(charging && progress>=0){
             for(int side=-1;side<=1;side+=2){
