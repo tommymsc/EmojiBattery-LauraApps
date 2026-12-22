@@ -11,7 +11,8 @@ def report():
 def wait_for(terms,seconds):
     until=time.monotonic()+seconds
     while time.monotonic()<until:
-        if any(s in report() for s in terms):break
+        snapshot=report()
+        if any(s in snapshot for s in terms):break
         time.sleep(1)
 def shot(name):
     with Path('qa-demo-'+name+'.png').open('wb') as f:
@@ -87,3 +88,19 @@ for attempt in range(2):
         assert 'app open dismissed' in logs.split('gallery visible')[0]
         assert 'app open presenting' not in logs.split('gallery visible')[1]
     assert 'FATAL EXCEPTION' not in adb('logcat','-d','-b','crash','-s','AndroidRuntime:E')
+
+# Isolated emulator, restore connectivity regardless of outcome.
+adb('shell','am','force-stop',pkg)
+adb('shell','cmd','connectivity','airplane-mode','enable')
+try:
+    adb('shell','svc','wifi','disable')
+    time.sleep(4)
+    adb('logcat','-c')
+    adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
+    wait_for(['gallery visible'],12)
+    result=report()
+    print(result,flush=True)
+    assert 'offline startup' in result and 'gallery visible' in result and 'app open presenting' not in result,result
+finally:
+    adb('shell','cmd','connectivity','airplane-mode','disable')
+    adb('shell','svc','wifi','enable')

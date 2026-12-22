@@ -10,6 +10,7 @@ final class MascotMotion {
     final int kind,period;
     final float direction;
     float x,y,angle,seconds;
+    final BatteryLockWallpaper.Sky sky=new BatteryLockWallpaper.Sky();
     final Atmosphere fx=new Atmosphere();
     private static final int N=16;
     private final float[] vertices=new float[2*(N+1)*(N+1)];

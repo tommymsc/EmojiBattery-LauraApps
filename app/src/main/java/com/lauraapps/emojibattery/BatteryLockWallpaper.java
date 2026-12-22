@@ -17,6 +17,39 @@ public final class BatteryLockWallpaper {
         p.setShader(null);
     }
 
+    private static void classic(Canvas c,Paint p,int base,int accent,float cy,float height){
+        p.setShader(new LinearGradient(0,0,780,height,new int[]{0xff090e27,base,0xff0b1029},
+                new float[]{0,.54f,1},CLAMP));
+        c.drawRect(0,0,1000,height,p);
+        halo(c,p,90,cy-260,740,(accent&0xffffff)|0x99000000);
+        halo(c,p,900,cy+360,810,0x883794fc);
+        halo(c,p,430,cy+310,510,0xa4050626);
+        java.util.Random stars=new java.util.Random(37);
+        for(int i=0;i<95;i++){
+            float x=stars.nextFloat()*1000,y=stars.nextFloat()*height;
+            p.setColor(0x47ffffff);
+            c.drawCircle(x,y,1+stars.nextFloat()*2.2f,p);
+        }
+    }
+    // A single low-resolution layer per active scene. Text, level and pet stay at native resolution.
+    static final class Sky {
+        private Bitmap layer;
+        private int tint,background;
+        private float previous;
+        private RectF bounds;
+        void draw(Canvas c,Paint p,int base,int accent,float height){
+            if(layer==null||previous!=height||tint!=accent||background!=base){
+                int rows=Math.max(1,Math.min(960,Math.round(360*height/1000)));
+                layer=Bitmap.createBitmap(360,rows,Bitmap.Config.ARGB_8888);
+                Canvas backing=new Canvas(layer);
+                backing.scale(.36f,rows/height);
+                classic(backing,new Paint(Paint.ANTI_ALIAS_FLAG),base,accent,height*.54f,height);
+                previous=height;tint=accent;background=base;
+                bounds=new RectF(0,0,1000,height);
+            }
+            c.drawBitmap(layer,null,bounds,p);
+        }
+    }
     private static void glint(Canvas c,Paint p,float x,float y,float r){
         Path s=new Path();
         s.moveTo(x,y-r);
@@ -93,18 +126,8 @@ public final class BatteryLockWallpaper {
             halo(c,p,490,cy,410,(accent&0xffffff)|0x43000000);
             if(pose!=null)pose.fx.paint(c,p,height,SeasonArt.identify(season),pose.seconds);
         }else{
-        p.setShader(new LinearGradient(0,0,780,height,new int[]{0xff090e27,base,0xff0b1029},
-                new float[]{0,.54f,1},CLAMP));
-        c.drawRect(0,0,1000,height,p);
-        halo(c,p,90,cy-260,740,(accent&0xffffff)|0x99000000);
-        halo(c,p,900,cy+360,810,0x883794fc);
-        halo(c,p,430,cy+310,510,0xa4050626);
-        java.util.Random stars=new java.util.Random(37);
-        for(int i=0;i<95;i++){
-            float x=stars.nextFloat()*1000,y=stars.nextFloat()*height;
-            p.setColor(0x47ffffff);
-            c.drawCircle(x,y,1+stars.nextFloat()*2.2f,p);
-        }
+            if(pose==null)classic(c,p,base,accent,cy,height);
+            else pose.sky.draw(c,p,base,accent,height);
         }
         p.setAlpha(255); // Do not inherit the opacity of the background stars.
         c.translate(500,cy);

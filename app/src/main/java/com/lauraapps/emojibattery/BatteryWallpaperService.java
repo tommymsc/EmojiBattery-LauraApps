@@ -32,6 +32,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                     IntentFilter events=new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
                     events.addAction(Intent.ACTION_USER_PRESENT);
                     events.addAction(Intent.ACTION_SCREEN_ON);
+                    events.addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
                     androidx.core.content.ContextCompat.registerReceiver(BatteryWallpaperService.this,
                         receiver,events,
                         androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
@@ -116,7 +117,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                     BatteryLockWallpaper.animate(canvas,portrait,lastTheme,lastPercent,lastCharging,lastLock,
                             pose,clock.progress,canvas.getWidth(),canvas.getHeight(),season);
                 }finally{holder.unlockCanvasAndPost(canvas);}
-                if(pose!=null)handler.postDelayed(frame,clock.delay(31));
+                if(pose!=null)handler.postDelayed(frame,clock.delay(lastCharging?31:41));
             }catch(IllegalArgumentException|IllegalStateException unavailable){
                 // A replacement surface will request a complete repaint.
                 lastPercent=-2;

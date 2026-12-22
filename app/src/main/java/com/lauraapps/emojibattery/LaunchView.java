@@ -30,13 +30,17 @@ final class LaunchView extends View {
     private final android.graphics.Paint captionPaint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private StartupCharge meter;
     private Runnable afterFull;
-    private boolean painted;
+    private boolean painted,finishing,visible;
+    private final android.graphics.Rect clip=new android.graphics.Rect();
+    private final Runnable checkViewport=()->{
+        if(visible)invalidate();
+    };
     void simulate(Runnable callback){
         meter=new StartupCharge();
         afterFull=callback;
     }
     void finishSimulation(){
-        if(meter!=null&&!painted){meter.complete();invalidate();}
+        if(meter!=null&&!painted){finishing=true;meter.complete();invalidate();}
     }
     void refresh(Executor worker){
         Context app=getContext().getApplicationContext();
@@ -71,17 +75,22 @@ final class LaunchView extends View {
     }
     @Override public void onVisibilityAggregated(boolean visible){
         super.onVisibilityAggregated(visible);
+        this.visible=visible;removeCallbacks(checkViewport);
         removeCallbacks(frame);
         if(visible){clock.restart();invalidate();}
     }
     @Override protected void onDetachedFromWindow(){
-        removeCallbacks(frame);
+        visible=false;removeCallbacks(checkViewport);removeCallbacks(frame);
         requested=-1;
         super.onDetachedFromWindow();
     }
     @Override protected void onDraw(Canvas canvas){
         removeCallbacks(frame);
         if((portrait==null&&meter==null)||getWidth()==0||getHeight()==0)return;
+        removeCallbacks(checkViewport);
+        if(compact && visible && !getLocalVisibleRect(clip)){
+            postDelayed(checkViewport,350);return;
+        }
         MascotMotion pose=clock.frame();
         float width=getWidth(),height=getHeight();
         canvas.save();
@@ -114,6 +123,11 @@ final class LaunchView extends View {
             }
         }
         canvas.restore();
-        if((meter==null?pose!=null:!painted)&&isShown()&&getWindowVisibility()==VISIBLE)postOnAnimationDelayed(frame,16);
+        if((meter==null?pose!=null:!painted)&&isShown()&&getWindowVisibility()==VISIBLE){
+            // Avoid competing with consent and WebView startup. Accelerate the final charge.
+            int delay=meter==null||finishing?16:shown>=85?90:45;
+            if(meter!=null&&!finishing&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
+            if(visible)postOnAnimationDelayed(frame,delay);
+        }
     }
 }

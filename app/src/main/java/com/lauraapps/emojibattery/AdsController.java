@@ -19,7 +19,7 @@ final class AdsController {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final CategoryAdGate gate;
     private final Runnable refreshUi;
-    private boolean foreground, destroyed, initialized, initializing, consentReady, showing;
+    private boolean foreground, destroyed, initialized, consentReady, showing;
     private boolean bannerLoading,bannerLoaded,interstitialLoading;
     private long bannerRetry,interstitialRetry,interstitialAt;
     private int bannerWidth;
@@ -55,7 +55,24 @@ final class AdsController {
     private static boolean webStarted;
     private static boolean loadingOpening;
     private static java.lang.ref.WeakReference<AdsController> current=new java.lang.ref.WeakReference<>(null);
-    private static boolean sdkReady;
+    private static boolean sdkReady, initializing;
+    private static long sdkStart;
+    private boolean offline(){
+        try{
+            android.net.ConnectivityManager cm=activity.getSystemService(android.net.ConnectivityManager.class);
+            return cm!=null && cm.getActiveNetwork()==null;
+        }catch(SecurityException unavailable){return false;}
+    }
+    private static void sdkFinished(boolean success){
+        initializing=false;
+        sdkReady=success;
+        AdsController owner=current.get();
+        if(owner==null||!owner.alive())return;
+        if(!success){owner.log("SDK initialization failed");owner.skipOpening();return;}
+        owner.initialized=true;
+        owner.log("SDK ready latencyMs="+(owner.now()-sdkStart));
+        owner.loadVisible();
+    }
     private long leftAt;
     private boolean canReturn,consentPending,engagement;
     private static final long RETURN_MIN=5000L, RETURN_GAP=120000L;
@@ -131,7 +148,7 @@ final class AdsController {
                 finishOpening();
             }
         });
-        try{log("app open presenting");ad.show(activity);}catch(RuntimeException ex){log("app open show exception");finishOpening();}
+        try{log("app open presenting elapsedMs="+(now()-opening.start()));ad.show(activity);}catch(RuntimeException ex){log("app open show exception");finishOpening();}
     }
     private OpeningWindow opening;
     private final Runnable timeout=()->{log("app open timeout");skipOpening();};
@@ -157,8 +174,12 @@ final class AdsController {
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false)){
             handler.postDelayed(this::skipOpening,3100);return;
         }
+        if(launch && cachedOpening==null && offline()){
+            log("offline startup");
+            skipOpening();
+        }
         // Resolve the local WebView provider while UMP checks consent. No ad or URL is loaded.
-        if(launch && !webStarted && !sdkReady){
+        if(launch && opening.waiting() && !webStarted && !sdkReady){
             webStarted=true;
             android.content.Context app=activity.getApplicationContext();
             new Thread(()->{
@@ -167,10 +188,13 @@ final class AdsController {
             },"EmojiWebInit").start();
         }
         consentPending=true;
+        final long consentStart=now();
         ConsentInformation info=UserMessagingPlatform.getConsentInformation(activity);
         info.requestConsentInfoUpdate(activity,new ConsentRequestParameters.Builder().build(),
           ()->{
               if(!alive())return;
+              log("consent updated latencyMs="+(now()-consentStart));
+              if(info.canRequestAds())consentComplete();
               consentForm=true;
               UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity,e->{
                   consentPending=false;
@@ -211,10 +235,11 @@ final class AdsController {
     private void loadOpening(){
         if(loadingOpening){log("app open request already in flight");return;}
         if(!allowed())return;
+        if(offline()){skipOpening();return;}
         loadingOpening=true;
         final int generation=consentGeneration;
         final long sent=now();
-        if(opening!=null && opening.waiting())log("app open request");
+        if(opening!=null && opening.waiting())log("app open request elapsedMs="+(sent-opening.start()));
         else log("app open preload");
         try{
             AppOpenAd.load(activity,BuildConfig.OPEN_ID,new AdRequest.Builder().build(),
@@ -264,20 +289,15 @@ final class AdsController {
         if(!allowed()){invalidateOpening();log("ads unavailable: consent cannot request ads");clearAds();skipOpening();return;}
         if(sdkReady)initialized=true;
         if(cachedOpening!=null && !consentForm && foreground)loadVisible();
+        if(!initialized && cold && opening!=null && opening.preparing(now()))scheduleTimeout();
         if(!initialized&&!initializing){
             log("consent ok, SDK starting");
             initializing=true;
-            if(cold && opening!=null && opening.preparing(now()))scheduleTimeout();
+            sdkStart=now();
             android.content.Context app=activity.getApplicationContext();
             new Thread(()->{
-                try{MobileAds.initialize(app,status->handler.post(()->{
-                    sdkReady=true;
-                    if(!alive())return;
-                    initializing=false;initialized=true;log("SDK ready");loadVisible();
-                }));}catch(RuntimeException failure){
-                    handler.post(()->{initializing=false;log("SDK initialization failed");skipOpening();});
-                    return;
-                }
+                try{MobileAds.initialize(app,status->handler.post(()->sdkFinished(true)));}
+                catch(RuntimeException failure){handler.post(()->sdkFinished(false));}
             },"EmojiAdsInit").start();
         }else loadVisible();
     }
@@ -312,7 +332,7 @@ final class AdsController {
         if(!foreground || showing || consentForm || !allowed())return;
         if(!initialized && cachedOpening==null)return;
         if(opening!=null && opening.waiting()){requestOpening();tryShowOpening();return;}
-        if(!initialized || consentPending)return;
+        if(!initialized || consentPending || offline())return;
         if(bannerHost!=null)loadBanner();
         // A slow first consent/SDK startup should still warm the next launch.
         if(opening!=null && !attempted)requestOpening();
