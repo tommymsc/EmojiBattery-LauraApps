@@ -13,16 +13,9 @@ public final class BatteryWallpaperService extends WallpaperService {
         private int lastPercent=-2,lastTheme=-1;
         private boolean lastCharging,lastLock;
         private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
-        private float pulse;
-        private int phase;
-        private final Runnable shimmer=new Runnable(){
-            @Override public void run(){
-                if(!visible || !ready || !lastCharging)return;
-                pulse=(float)Math.sin(Math.PI*(++phase)/12);
-                render(BatteryState.read(BatteryWallpaperService.this),true);
-                if(phase<12)handler.postDelayed(this,100);
-            }
-        };
+        private final SceneClock clock=new SceneClock(BatteryWallpaperService.this);
+        private Bitmap portrait;
+        private final Runnable frame=this::paint;
         private final SharedPreferences.OnSharedPreferenceChangeListener changed=(prefs,key)->{
             if(visible && ready)render(BatteryState.read(BatteryWallpaperService.this),true);
         };
@@ -48,8 +41,9 @@ public final class BatteryWallpaperService extends WallpaperService {
                 }
                 render(BatteryState.read(BatteryWallpaperService.this),true);
             }else if(listening){
-                handler.removeCallbacks(shimmer);
-                pulse=0;
+                handler.removeCallbacks(frame);
+                portrait=null;
+                clock.restart();
                 getSharedPreferences("style",0).unregisterOnSharedPreferenceChangeListener(changed);
                 unregisterReceiver(receiver);
                 listening=false;
@@ -93,30 +87,35 @@ public final class BatteryWallpaperService extends WallpaperService {
         private void render(BatteryState state,boolean force){
             if(!visible || !ready)return;
             Context ctx=BatteryWallpaperService.this;
-            if(!state.charging){handler.removeCallbacks(shimmer);pulse=0;}
-            else if((!lastCharging||lastPercent!=state.percent) && android.animation.ValueAnimator.areAnimatorsEnabled()){
-                handler.removeCallbacks(shimmer);
-                phase=0;
-                handler.postDelayed(shimmer,100);
-            }
             int theme=ThemeCatalog.resolve(ctx,ThemeCatalog.load(ctx),state.percent,state.charging);
             boolean lock=onLockScreen();
             if(!force && lock==lastLock && state.percent==lastPercent && state.charging==lastCharging && theme==lastTheme)return;
+            if(portrait==null||lastTheme!=theme)portrait=BatteryArt.portrait(ctx,theme);
+            if(portrait==null)return;
+            lastPercent=state.percent;
+            lastCharging=state.charging;
+            lastTheme=theme;
+            lastLock=lock;
+            clock.update(theme,lastCharging);
+            paint();
+            if(BuildConfig.DEBUG && force)android.util.Log.d("EmojiLive","lock="+lock+" level="+state.percent);
+        }
+        private void paint(){
+            handler.removeCallbacks(frame);
+            if(!visible||!ready||portrait==null)return;
             SurfaceHolder holder=getSurfaceHolder();
             if(!holder.getSurface().isValid())return;
-            Bitmap art=BatteryArt.portrait(ctx,theme);
-            if(art==null)return;
             try{
-                Canvas canvas=holder.lockCanvas();
+                Canvas canvas;
+                try{canvas=holder.lockHardwareCanvas();}
+                catch(IllegalStateException unavailable){canvas=holder.lockCanvas();}
                 if(canvas==null)return;
+                MascotMotion pose=clock.frame();
                 try{
-                    BatteryLockWallpaper.draw(canvas,art,theme,state.percent,state.charging,pulse,lock);
+                    BatteryLockWallpaper.animate(canvas,portrait,lastTheme,lastPercent,lastCharging,lastLock,
+                            pose,clock.progress,canvas.getWidth(),canvas.getHeight());
                 }finally{holder.unlockCanvasAndPost(canvas);}
-                lastPercent=state.percent;
-                lastCharging=state.charging;
-                lastTheme=theme;
-                lastLock=lock;
-                if(BuildConfig.DEBUG && force && pulse==0)android.util.Log.d("EmojiLive","lock="+lock+" level="+state.percent);
+                if(pose!=null)handler.postDelayed(frame,clock.delay(67));
             }catch(IllegalArgumentException|IllegalStateException unavailable){
                 // A replacement surface will request a complete repaint.
                 lastPercent=-2;
