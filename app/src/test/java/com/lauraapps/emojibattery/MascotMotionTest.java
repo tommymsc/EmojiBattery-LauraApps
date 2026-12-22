@@ -13,16 +13,18 @@ public class MascotMotionTest {
             float max=0;
             for(int t=0;t<m.period;t+=13){
                 m.sample(t);
-                assertTrue(Math.abs(m.x)<=25 && m.y>=-27 && m.y<=10 && Math.abs(m.angle)<=5);
+                assertTrue(Math.abs(m.x)<=68 && m.y>=-80 && m.y<=30 && Math.abs(m.angle)<=18);
+                assertTrue(m.wide>=.88f&&m.wide<=1.12f&&m.tall>=.88f&&m.tall<=1.12f);
+                m.pose(237,237,-65);
                 max=Math.max(max,Math.abs(m.y));
             }
-            assertTrue(max>5);
+            assertTrue(max>19);
             m.sample(m.period);
             assertEquals(0f,m.x,0.001f);
             assertEquals(0f,m.y,0.001f);
             assertEquals(0f,m.angle,0.001f);
             if(theme>=1000)assertEquals(m.period,new MascotMotion(theme+6).period);
         }
-        assertEquals(6,kinds.size());
+        assertEquals(14,kinds.size());
     }
 }

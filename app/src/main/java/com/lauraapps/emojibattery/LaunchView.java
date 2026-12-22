@@ -114,6 +114,6 @@ final class LaunchView extends View {
             }
         }
         canvas.restore();
-        if((meter==null?pose!=null:!painted)&&isShown()&&getWindowVisibility()==VISIBLE)postDelayed(frame,33);
+        if((meter==null?pose!=null:!painted)&&isShown()&&getWindowVisibility()==VISIBLE)postOnAnimationDelayed(frame,16);
     }
 }

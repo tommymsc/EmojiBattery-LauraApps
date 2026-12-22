@@ -80,6 +80,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void attachBaseContext(Context base){super.attachBaseContext(AppLanguage.wrap(base));}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
+        if(BuildConfig.DEBUG && new java.io.File(getFilesDir(),"render.flag").delete()){
+            new Thread(()->MotionReview.render(getApplicationContext()),"review").start();
+        }
         selection=ThemeCatalog.load(this);
         guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
                 :state.getInt("guideStep",-1);

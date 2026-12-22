@@ -2,7 +2,11 @@ package com.lauraapps.emojibattery;
 
 /** Closed trajectories in scene units. Palette changes never change a pet's gait. */
 final class MascotMotion {
-    static final int SWIM=0, ORBIT=1, HOP=2, ROCK=3, DRIFT=4, DIVE=5;
+    static final int SWIM=0, ORBIT=1, HOP=2, ROCK=3, DRIFT=4, DIVE=5,
+        PULSE=6,FLY=7,HELLO=8,DANCE=9,HUG=10,AXO=11,BOUNCE=12,GLIDE=13;
+    final int id;
+    final PetAccents accents;
+    float wide,tall,beat,reach;
     final int kind,period;
     final float direction;
     float x,y,angle,seconds;
@@ -13,7 +17,7 @@ final class MascotMotion {
     private float phase;
     MascotMotion(int theme){
         int index=ThemeCatalog.newIndex(theme);
-        int id=index<0?ThemeCatalog.species(theme):index+12;
+        id=index<0?ThemeCatalog.species(theme):index+12;
         String name=index<0?"":ThemeCatalog.NEW_MASCOTS[index];
         legacy=index<0;
         wings=id==6||name.matches(".*(bat|dragon|fairy|phoenix|cupid).*");
@@ -22,35 +26,63 @@ final class MascotMotion {
         swimmer=name.startsWith("aquatic_")||id==8;
         wave=name.matches(".*(wave|alien|burger|pizza|wizard|penguin|astronaut).*");
         ears=id<4||id==4||(index>=0&&index<=26)||name.matches(".*(bunny|reindeer|kitten|unicorn).*");
-        if(name.contains("bat")||name.contains("dragon"))kind=DIVE;
+        if(id==8)kind=AXO;
+        else if(rest)kind=ROCK;
+        else if(wings)kind=FLY;
+        else if(name.contains("rocket")||name.contains("comet"))kind=DIVE;
+        else if(swimmer)kind=streamers?PULSE:SWIM;
+        else if(wave)kind=HELLO;
         else if(name.contains("ghost"))kind=DRIFT;
-        else if(name.startsWith("aquatic_")||id==8)kind=SWIM;
-        else if(name.contains("moon")||name.contains("sleepy"))kind=ROCK;
-        else if(name.contains("rocket")||name.contains("comet")||name.contains("phoenix"))kind=DIVE;
-        else if(name.startsWith("space_")||name.contains("astronaut"))kind=ORBIT;
-        else if(name.startsWith("food_")||name.startsWith("fruit_")||name.contains("laugh"))kind=HOP;
-        else if(name.startsWith("nature_")||name.startsWith("fantasy_"))kind=DRIFT;
-        else kind=2+id%3;
-        period=(kind==HOP?1800:kind==ROCK?3800:2800)+(id*137)%850;
+        else if(name.startsWith("space_")||id==10||name.contains("astronaut"))kind=ORBIT;
+        else if(name.startsWith("love")||name.contains("hug")||name.contains("love")||id==1)kind=HUG;
+        else if(name.startsWith("fruit")||name.contains("laugh")||id==2||id==5)kind=HOP;
+        else if(name.startsWith("food")||name.contains("pumpkin")||name.contains("dog")||id==3)kind=BOUNCE;
+        else if(name.startsWith("nature")||name.contains("rainbow")||name.contains("unicorn")||id==4||id==11)kind=GLIDE;
+        else kind=DANCE;
+        period=(rest?4350:kind==HOP||kind==BOUNCE?1950:kind==FLY?2400:2850)+(id*137)%740;
         direction=(id%2==0?1:-1);
+        accents=new PetAccents(name,kind,id);
+    }
+    private static float jump(float f,float start,float duration){
+        float u=Math.max(0,Math.min(1,(f-start)/duration));
+        return 4*u*(1-u);
     }
     void sample(long ms){
         seconds=ms*.001f;
-        double t=2*Math.PI*(ms%period)/period;
-        phase=(float)t;
-        float a=(float)Math.sin(t),b=(float)(1-Math.cos(t))*.5f,s=(float)Math.sin(2*t);
+        float f=(ms%period)/(float)period;
+        float t=phase=f*6.2831853f;
+        float a=sin(t),b=sin(t*.5f)*sin(t*.5f),s=sin(2*t),q=sin(3*t);
+        float first=jump(f,.08f,.40f),second=jump(f,.56f,.28f);
+        beat=sin(t*2+.45f*a);
+        reach=sin(3*t)*ramp(2*a);
+        float land=jump(f,0,.08f)+jump(f,.48f,.08f)+.55f*jump(f,.84f,.12f);
+        wide=1+.019f*s;tall=1-.014f*s;
         switch(kind){
-            case SWIM: x=direction*24*a;y=9*s-8*b;angle=4*a;break;
-            case ORBIT:x=direction*19*s;y=-25*b;angle=-3*s;break;
-            case HOP:
-                float h=(float)(t/Math.PI)%1f;
-                x=direction*8*a;y=-(a>=0?25:9)*4*h*(1-h);angle=3*s;break;
-            case ROCK:x=6*a;y=-6*b;angle=5*a;break;
-            case DIVE:x=direction*24*b;y=-26*b;angle=direction*4*a;break;
-            default:x=14*a;y=-17*b;angle=3*s;
+            case AXO:x=47*a;y=-48*a*a+12*s;angle=11*a+3*q;
+                wide=1+.042f*s;tall=1-.037f*s;break;
+            case SWIM:x=67*a;y=-30*b+26*s;angle=13*s-4*a;break;
+            case PULSE:x=36*a;y=-57*b+16*s;angle=7*a;
+                wide=1+.085f*beat;tall=1-.07f*beat;break;
+            case ORBIT:x=57*s;y=-58*b;angle=14*a;break;
+            case HOP:case BOUNCE:
+                float high=kind==HOP?1:.76f;
+                x=kind==HOP?42*a:33*s;
+                y=-high*(76*first+44*second)+9*land;
+                angle=12*(first-second)+3*s;
+                wide=1+.11f*land-.04f*first;tall=1-.115f*land+.035f*first;break;
+            case ROCK:x=15*a;y=-21*b;angle=8*a;
+                tall=1+.034f*a;wide=1-.015f*a;break;
+            case FLY:x=54*a;y=-42*b-19*sin(4*t);angle=10*a;break;
+            case DIVE:x=53*a;y=-72*b;angle=-16*a;break;
+            case HELLO:x=36*a;y=-32*a*a-13*reach;angle=10*a+4*reach;break;
+            case DANCE:x=41*a;y=-36*a*a+8*q;angle=13*a-4*s;break;
+            case HUG:x=20*s;y=-27*b;angle=9*a;
+                wide=tall=1+.087f*a*a;break;
+            case GLIDE:x=49*a;y=-48*b+13*q;angle=11*s;break;
+            default:x=55*a;y=-39*b+20*s;angle=12*a;
         }
+        x*=direction;angle*=direction;
     }
-
     private static float ramp(float v){
         v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);
     }
@@ -58,8 +90,8 @@ final class MascotMotion {
     // Local displacements in texture space. Anchor the battery and preserve the face.
     void pose(float dx,float dy,float center){
         float breath=sin(phase)*(rest?.021f:.011f);
-        float impact=kind==HOP?.048f*ramp(1+y/5):0;
-        float flap=sin(phase*5+.32f*sin(phase*2));
+        float impact=0;
+        float flap=sin(phase*4+.32f*sin(phase*2));
         float gesture=sin(phase*3)*ramp(sin(phase)*1.6f);
         int k=0;
         for(int j=0;j<=N;j++){
@@ -70,24 +102,30 @@ final class MascotMotion {
                 float u=(float)i/N-.5f,side=Math.abs(u);
                 float edge=ramp((side-.18f)*3.2f);
                 float X=u*(1+impact*.62f),Y=v-(breath-impact)*(1-v);
+                if(kind==AXO){
+                    float gills=edge*ramp((.55f-v)*6);
+                    X+=u*gills*.094f*gesture;
+                    Y+=gills*.049f*sin(phase*4+side*6);
+                    Y+=ramp((-u-.23f)*4)*ramp((v-.48f)*5)*.071f*drift;
+                }
                 if(ears&&!rest){
                     float tip=ramp((.32f-v)*4)*ramp(side*6);
                     float twitch=sin(phase*6)*ramp((u<0?1:-1)*direction*sin(phase)*2-1);
-                    X+=tip*twitch*.024f;Y+=tip*.012f*twitch;
+                    X+=tip*twitch*.043f;Y+=tip*.027f*twitch;
                 }
                 if(wings){
                     float span=edge*ramp((.85f-v)*5);
-                    Y-=span*.083f*flap;
+                    Y-=span*.124f*flap;
                     X-=u*span*.085f*flap*flap;
                 }else if(streamers){
-                    X+=trail*(.051f*drift+.023f*sin(phase*3-v*6+u*11));
+                    X+=trail*(.077f*drift+.023f*sin(phase*3-v*6+u*11));
                     Y+=trail*.019f*sin(phase*2+u*10);
                 }else if(swimmer){
                     Y+=edge*.043f*sin(phase*2+u*5);
                     X+=trail*.028f*drift;
                 }else if(wave){
                     float arm=ramp((-u-.18f)*4)*ramp(1-Math.abs(v-.54f)*3);
-                    Y-=arm*(.045f+.039f*gesture);X+=arm*.026f*gesture;
+                    Y-=arm*(.063f+.067f*gesture);X+=arm*.045f*gesture;
                 }else if(!legacy&&!rest){
                     Y+=edge*.023f*sin(2*phase+u*4);
                 }
@@ -98,6 +136,7 @@ final class MascotMotion {
     }
     void draw(android.graphics.Canvas canvas,android.graphics.Paint paint,android.graphics.Bitmap art,float dx,float dy,float center){
         pose(dx,dy,center);
+        canvas.translate(0,center);canvas.scale(wide,tall);canvas.translate(0,-center);
         canvas.drawBitmapMesh(art,N,N,vertices,0,null,0,paint);
     }
 }
