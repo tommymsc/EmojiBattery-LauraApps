@@ -64,7 +64,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final java.util.concurrent.ThreadPoolExecutor previewWorker=new java.util.concurrent.ThreadPoolExecutor(1,1,0L,java.util.concurrent.TimeUnit.MILLISECONDS,new java.util.concurrent.LinkedBlockingQueue<>());
     private final Handler uiHandler=new Handler(Looper.getMainLooper());
     private volatile int galleryGeneration=0;
-    private volatile int previewGeneration=0;
     private BatteryState liveBattery;
     private final BroadcastReceiver live=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){BatteryState before=liveBattery;
@@ -279,7 +278,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             });
             screen.requestApplyInsets();
         }
-        heroArt=null;requestedPreview="";previewGeneration++;previewWorker.getQueue().clear();
+        heroArt=null;requestedPreview="";previewWorker.getQueue().clear();
         drawHeader();
         if(editing){
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->showGallery());
@@ -856,7 +855,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         final String key=theme+":"+pct+":"+charging;
         if(!key.equals(requestedPreview)){
             requestedPreview=key;
-            previewWorker.getQueue().clear();
             heroArt.display(previewWorker,theme,pct,charging);
         }
         String label=previewValue==-1?getString(R.string.battery_real_label)
