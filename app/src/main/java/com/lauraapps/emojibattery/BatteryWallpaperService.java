@@ -110,6 +110,7 @@ public final class BatteryWallpaperService extends WallpaperService {
             if(portrait==null||lastTheme!=theme)portrait=BatteryArt.portrait(ctx,theme);
             if(portrait==null)return;
             position=PetPosition.read(ctx);
+            clock.speed(position.design.v[StudioDesign.SPEED]);
             season=SeasonArt.current(ctx);
             lastPercent=state.percent;
             lastCharging=state.charging;

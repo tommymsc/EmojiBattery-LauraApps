@@ -25,7 +25,7 @@ final class LaunchView extends View implements PetTouch.Host {
         removeCallbacks(clearFeedback);clearFeedback.run();
     }
     @Override public void move(PetPosition p,boolean save){
-        position=p;invalidate();
+        position=new PetPosition(p.x,p.y,position.design);invalidate();
         if(save){
             p.save(getContext());
             if(BuildConfig.DEBUG)android.util.Log.d("EmojiPlay","saved "+p.x+" "+p.y);
@@ -62,6 +62,11 @@ final class LaunchView extends View implements PetTouch.Host {
     private int theme=-1,requested=-1,level=-1;
     private boolean charging;
 
+    void draft(StudioDesign d,Bitmap art,Bitmap bg,int id,BatteryState battery){
+        position=d.position();portrait=art;season=bg;theme=id;
+        level=battery.percent;charging=battery.charging;
+        clock.speed(d.v[StudioDesign.SPEED]);clock.update(theme,charging);invalidate();
+    }
     LaunchView(Context context){
         this(context,false);
     }
@@ -70,6 +75,7 @@ final class LaunchView extends View implements PetTouch.Host {
         this.compact=compact;
         position=PetPosition.read(context);
         clock=new SceneClock(context);
+        clock.speed(position.design.v[StudioDesign.SPEED]);
         if(!compact)setBackgroundColor(0xff101437);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }

@@ -307,4 +307,6 @@
 <string name="fx_saved">Effects saved</string>
 <string name="fx_note">Preview · simulated battery</string>
 <string name="fx_motion">Enable animations and turn off battery saver to see effects.</string>
+    <string name="studio_title">Advanced editor</string>
+    <string name="studio_photo">My photo</string>
 </resources>

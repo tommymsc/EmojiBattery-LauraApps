@@ -19,6 +19,7 @@ final class SceneClock {
     void real(){cue=ChargeCue.LIVE;}
     private boolean charging;
     private final Mood.Timeline timeline=new Mood.Timeline();
+    void speed(int pct){timeline.speed=pct*.01f;}
     float progress=-1;
     SceneClock(Context context){power=context.getSystemService(PowerManager.class);}
     void update(int next,boolean active){

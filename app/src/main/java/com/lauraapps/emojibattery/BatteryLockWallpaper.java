@@ -125,7 +125,15 @@ public final class BatteryLockWallpaper {
         float cy=height*.54f;
         int accent=ThemeCatalog.accent(theme),base=ThemeCatalog.background(theme);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
-        if(season!=null){
+        StudioDesign design=position.design;
+        int[] look=design.v;
+        boolean solo=design.solo();
+        if(season!=null && look[StudioDesign.SCENE]==SeasonArt.PHOTO && SeasonArt.identify(season)==0){
+            float k=design.cropScale(1000,height,season.getWidth(),season.getHeight());
+            float pw=k*season.getWidth(),ph=k*season.getHeight();
+            float left=design.offset(pw-1000,true),top=design.offset(ph-height,false);
+            c.drawBitmap(season,null,new RectF(left,top,left+pw,top+ph),p);
+        }else if(season!=null){
             c.drawBitmap(season,null,new RectF(0,0,1000,height),p);
             halo(c,p,490,cy,410,(accent&0xffffff)|0x43000000);
             if(pose!=null)pose.fx.paint(c,p,height,SeasonArt.identify(season),pose.seconds);
@@ -138,6 +146,8 @@ public final class BatteryLockWallpaper {
         float fit=Math.min(1,height/1430f);
         c.scale(fit,fit);
         RectF frame=new RectF(-365,-365,365,365);
+        if(!solo){
+        p.setAlpha(look[StudioDesign.ALPHA]*255/100);
         int tone=BatteryMath.fillColor(snapshot);
         int tint=tone&0xffffff;
         p.setShader(new LinearGradient(-350,-360,250,355,
@@ -164,21 +174,24 @@ public final class BatteryLockWallpaper {
             c.restore();
         }
         p.setStyle(Paint.Style.STROKE);
+        p.setAlpha(255);
         p.setStrokeWidth(charging?7f+4f*pulse:5f);
         int edge=charging?0xff68eaff:snapshot<0?0x99b4edff:tone;
         p.setShader(new LinearGradient(-315,-370,250,360,new int[]{0xeaffffff,edge,edge},null,CLAMP));
-        c.drawRoundRect(frame,146,146,p);
+        if(look[StudioDesign.BORDER]==1)c.drawRoundRect(frame,146,146,p);
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
-        halo(c,p,0,-38,340,0x59fff4ef);
+        halo(c,p,0,-38,340,((look[StudioDesign.GLOW]*89/100)<<24)|0xfff4ef);
         c.save();
         c.scale(1,.17f);
         halo(c,p,0,1450,pose==null?260:260+pose.y*1.8f,0x90070b23);
         c.restore();
+        }
         art=FaceArt.express(art,FaceArt.index(theme),Mood.of(snapshot,charging));
-        if(pose!=null)pose.chargeArt.draw(c,pose.effect,progress,false);
+        if(!solo&&pose!=null)pose.chargeArt.draw(c,pose.effect,progress,false);
         float size=pose==null?(snapshot<0?590:520):(snapshot<0?524:474);
-        float center=snapshot<0?-8:-65;
+        size*=look[StudioDesign.SIZE]/100f;
+        float center=solo?0:snapshot<0?-8:-65;
         float ratio=size/Math.max(art.getWidth(),art.getHeight());
         float dx=art.getWidth()*ratio/2,dy=art.getHeight()*ratio/2;
         p.setColor(Color.WHITE);
@@ -191,21 +204,24 @@ public final class BatteryLockWallpaper {
         if(pose!=null)pose.draw(c,p,art,dx,dy,center);
         else c.drawBitmap(art,null,new RectF(-dx,center-dy,dx,center+dy),p);
         c.restore();
+        if(solo){c.restore();return;}
         if(pose!=null)pose.accents.draw(c,p,pose,center);
         if(pose!=null)pose.chargeArt.draw(c,pose.effect,progress,true);
         float twinkle=pose==null?0:(float)Math.sin(pose.seconds*3);
         glint(c,p,-281,-246,33+8*twinkle);glint(c,p,-248,-282,12);
         glint(c,p,281,210,25-7*twinkle);glint(c,p,304,165,11);
         glint(c,p,382,-393,26);glint(c,p,-393,375,19);
-        if(snapshot>=0){
-            p.setColor(0xff101533);
-            c.drawRoundRect(new RectF(-151,216,151,328),50,50,p);
-            p.setColor(Color.WHITE);
+        int badge=look[StudioDesign.BADGE];
+        if(snapshot>=0&&badge!=3){
+            p.setColor(badge==1?Color.WHITE:0xff101533);
+            if(badge!=2)c.drawRoundRect(new RectF(-151,216,151,328),50,50,p);
+            else p.setShadowLayer(9,0,3,0xff080f36);
+            p.setColor(badge==1?0xff101533:Color.WHITE);
             p.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             p.setTextSize(68);p.setTextAlign(Paint.Align.CENTER);
             c.drawText(snapshot+"%",charging?21:0,296,p);
             if(charging){
-                p.setColor(0xff86f3ff);
+                p.setColor(badge==1?0xff046581:0xff86f3ff);
                 c.save();c.translate(-19,0);
                 Path bolt=new Path();
                 bolt.moveTo(-71,239);bolt.lineTo(-103,277);bolt.lineTo(-84,277);

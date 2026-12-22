@@ -6,12 +6,14 @@ import android.content.Context;
 final class PetPosition {
     static final PetPosition CENTER=new PetPosition(0,0);
     final float x,y;
-    PetPosition(float x,float y){
+    final StudioDesign design;
+    PetPosition(float x,float y){this(x,y,new StudioDesign());}
+    PetPosition(float x,float y,StudioDesign design){
+        this.design=design;
         this.x=Math.max(-62,Math.min(62,x));this.y=Math.max(-48,Math.min(35,y));
     }
     static PetPosition read(Context context){
-        int pair=context.getSharedPreferences("style",0).getInt("petPosition",0);
-        return pair==0?CENTER:new PetPosition(pair>>16,(short)pair);
+        return StudioDesign.read(context).position();
     }
     void save(Context context){
         context.getSharedPreferences("style",0).edit().putInt("petPosition",(Math.round(x)<<16)|(Math.round(y)&65535)).apply();
@@ -23,6 +25,8 @@ final class PetPosition {
         float scale=unit(width,height,compact);
         if(scale<=0)return false;
         float dx=(px-width*.5f)/scale-x,dy=(py-height*(compact?.5f:.54f))/scale-y+65;
-        return dx*dx+dy*dy<=275*275 && dy+y<276;
+        float radius=275*design.v[StudioDesign.SIZE]/100f;
+        if(design.solo())dy-=65;
+        return dx*dx+dy*dy<=radius*radius && (design.solo()||dy+y<276);
     }
 }

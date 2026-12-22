@@ -1,0 +1,36 @@
+package com.lauraapps.emojibattery;
+import android.content.*;
+import java.util.Arrays;
+
+/** A draft is isolated from the applied design until the user saves it. */
+final class StudioDesign {
+    static final int SIZE=0,X=1,Y=2,SPEED=3,ALPHA=4,GLOW=5,BORDER=6,SOLO=7,
+        BADGE=8,ZOOM=9,CROP_X=10,CROP_Y=11,SCENE=12;
+    final int[] v={100,0,0,100,100,100,1,0,0,100,50,50,0};
+    String photo="";
+    StudioDesign(){}
+    StudioDesign(StudioDesign other){
+        System.arraycopy(other.v,0,v,0,v.length);photo=other.photo;
+    }
+    static StudioDesign read(Context c){
+        SharedPreferences p=c.getSharedPreferences("style",0);
+        StudioDesign d=new StudioDesign();
+        for(int i=0;i<SCENE;i++)d.v[i]=p.getInt("studio"+i,d.v[i]);
+        int pair=p.getInt("petPosition",0);
+        d.v[X]=pair>>16; d.v[Y]=(short)pair;
+        d.v[SCENE]=SeasonArt.selected(c);
+        d.photo=p.getString("portraitFile","");
+        return d;
+    }
+    void apply(Context c){
+        SharedPreferences.Editor edit=c.getSharedPreferences("style",0).edit();
+        for(int i=0;i<SCENE;i++)edit.putInt("studio"+i,v[i]);
+        edit.putInt("petPosition",(v[X]<<16)|(v[Y]&65535)).putInt("season",v[SCENE])
+            .putString("portraitFile",photo).apply();
+    }
+    boolean same(StudioDesign d){return photo.equals(d.photo)&&Arrays.equals(v,d.v);}
+    boolean solo(){return v[SOLO]==1;}
+    PetPosition position(){return new PetPosition(v[X],v[Y],this);}
+    float cropScale(float w,float h,int bw,int bh){return Math.max(w/bw,h/bh)*v[ZOOM]/100f;}
+    float offset(float extra,boolean horizontal){return -extra*v[horizontal?CROP_X:CROP_Y]/100f;}
+}

@@ -296,7 +296,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         drawHeader();
         if(editing){
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->transition(this::showGallery));
-            drawHero();chargeButton();seasonButton();drawCustomize();drawModeSelector();
+            drawHero();
+            TextView studioButton=action(getString(R.string.studio_title),true,0);
+            root.addView(studioButton,lp(-1,-2,8));
+            studioButton.setOnClickListener(v->{
+                externalScreen=true;
+                studio.launch(new Intent(this,StudioActivity.class).putExtra("theme",selection));
+            });
+            chargeButton();seasonButton();drawCustomize();drawModeSelector();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);edit.setMinHeight(dp(48));root.addView(edit,lp(-1,-2,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
             TextView premium=action(getString(R.string.premium_open),true,0);
@@ -928,7 +935,16 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         root.addView(hint,lp(-1,-2,6));
     }
+    private final androidx.activity.result.ActivityResultLauncher<Intent> studio=registerForActivityResult(
+        new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),r->{
+            if(r.getResultCode()==RESULT_OK){
+                thumbnails.evictAll();requestedPreview="";
+                BatteryWidgetProvider.applyToAll(this);
+                int before=scroll.getScrollY();build();scroll.post(()->scroll.scrollTo(0,before));
+            }
+        });
     private String sceneName(int id){
+        if(id==SeasonArt.PHOTO)return getString(R.string.studio_photo);
         return getString(id==0?R.string.scene_original:id==4?R.string.scene_reef:id==5?R.string.scene_sakura:packTitles[id-1]);
     }
     private void chooseSeason(){
