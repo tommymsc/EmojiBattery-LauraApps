@@ -64,6 +64,32 @@ try:
     tap("Preview screensaver")
     time.sleep(2)
     x,y=width//2,int(height*.51)
+    # Exercise connection and completion through Android battery broadcasts with motion enabled.
+    try:
+        adb("shell","dumpsys","battery","unplug")
+        adb("shell","dumpsys","battery","set","status","3")
+        adb("shell","dumpsys","battery","set","level","58")
+        time.sleep(2)
+        initial=adb("logcat","-d","-s","EmojiCharge:D")
+        adb("shell","dumpsys","battery","set","ac","1")
+        adb("shell","dumpsys","battery","set","status","2")
+        time.sleep(.65)
+        snap("plugged")
+        for level in [59,60,99,100]:
+            adb("shell","dumpsys","battery","set","level",str(level))
+            time.sleep(.50)
+        snap("complete")
+        adb("shell","dumpsys","battery","set","status","5")
+        adb("shell","dumpsys","battery","set","level","100")
+        time.sleep(1)
+        lines=adb("logcat","-d","-s","EmojiCharge:D")
+        print(lines,flush=True)
+        assert lines.count("event 1")-initial.count("event 1")==1,lines
+        assert lines.count("event 6")-initial.count("event 6")==1,lines
+        print("PASS one charging effect and one completion",flush=True)
+    finally:
+        adb("shell","dumpsys","battery","reset")
+    time.sleep(2)
     adb("shell",f"input tap {x} {y}; input tap {x} {y}; input tap {x} {y}")
     time.sleep(.35)
     snap("tickle")
