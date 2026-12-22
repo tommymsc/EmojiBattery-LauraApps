@@ -6,8 +6,8 @@ android {
     applicationId 'com.lauraapps.EmojiBatteryDIYWidgets'
     minSdk 26
     targetSdk 36
-    versionCode 37
-    versionName '1.9.25'
+    versionCode 38
+    versionName '1.9.26'
   }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   lint { abortOnError true }
