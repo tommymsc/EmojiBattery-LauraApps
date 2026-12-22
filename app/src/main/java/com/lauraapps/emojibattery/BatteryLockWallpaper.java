@@ -74,6 +74,14 @@ public final class BatteryLockWallpaper {
         paintScene(c,art,theme,snapshot,charging,pulse,c.getWidth(),c.getHeight(),lock);
     }
     private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock){
+        paintScene(c,art,theme,snapshot,charging,pulse,w,h,lock,null,-1);
+    }
+    static void animate(Canvas c, Bitmap art,int theme,int level,boolean charging,boolean lock,
+                        MascotMotion pose,float progress,float width,float height){
+        float pulse=progress<0?0:(float)Math.sin(Math.PI*progress);
+        paintScene(c,art,theme,level,charging,pulse,width,height,lock,pose,progress);
+    }
+    private static void paintScene(Canvas c,Bitmap art,int theme,int snapshot,boolean charging,float pulse,float w,float h,boolean lock,MascotMotion pose,float progress){
         c.save();
         c.scale(w/1000f,w/1000f);
         float height=1000f*h/w;
@@ -138,7 +146,26 @@ public final class BatteryLockWallpaper {
         float ratio=size/Math.max(art.getWidth(),art.getHeight());
         float dx=art.getWidth()*ratio/2,dy=art.getHeight()*ratio/2;
         p.setColor(Color.WHITE);
+        c.save();
+        if(pose!=null){
+            c.translate(pose.x,pose.y);
+            c.rotate(pose.angle,0,center);
+        }
         c.drawBitmap(art,null,new RectF(-dx,center-dy,dx,center+dy),p);
+        c.restore();
+        if(charging && progress>=0){
+            for(int side=-1;side<=1;side+=2){
+                for(int i=0;i<4;i++){
+                    float t=(progress-i*.08f)/.76f;
+                    if(t<=0||t>=1)continue;
+                    float glow=(float)Math.sin(Math.PI*t);
+                    float x=side*(282+32*(float)Math.sin(6*t+i));
+                    float y=220-490*t;
+                    halo(c,p,x,y,45*glow,0x995cecff);
+                    glint(c,p,x,y,18*glow);
+                }
+            }
+        }
         glint(c,p,-281,-246,33);glint(c,p,-248,-282,12);
         glint(c,p,281,210,25);glint(c,p,304,165,11);
         glint(c,p,382,-393,26);glint(c,p,-393,375,19);
