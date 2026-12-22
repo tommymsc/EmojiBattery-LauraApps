@@ -293,4 +293,18 @@
 <string name="pet_g3">Tickle · tap three times quickly</string>
 <string name="pet_g4">Hearts · press and hold</string>
 <string name="pet_g5">Pet · swipe sideways</string>
+<string name="fx_title">Charging effects</string>
+<string name="fx_off">Off</string>
+<string name="fx_energy">Energy</string>
+<string name="fx_bolt">Lightning</string>
+<string name="fx_rings">Rings</string>
+<string name="fx_hearts">Hearts</string>
+<string name="fx_wings">Magic wings</string>
+<string name="fx_full">Celebrate at 100%</string>
+<string name="fx_demo">Preview at 100%</string>
+<string name="fx_save">Save</string>
+<string name="fx_tip">Tap an effect to preview or replay it. It starts when you plug in with your pet visible.</string>
+<string name="fx_saved">Effects saved</string>
+<string name="fx_note">Preview · simulated battery</string>
+<string name="fx_motion">Enable animations and turn off battery saver to see effects.</string>
 </resources>

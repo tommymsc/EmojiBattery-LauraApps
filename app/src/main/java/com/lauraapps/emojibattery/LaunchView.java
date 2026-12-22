@@ -89,9 +89,15 @@ final class LaunchView extends View implements PetTouch.Host {
     void finishSimulation(){
         if(meter!=null&&!painted){finishing=true;meter.complete();invalidate();}
     }
+    void previewEffect(int effect){
+        clock.preview(effect);invalidate();
+    }
+    void followPower(){clock.real();invalidate();}
     void refresh(Executor worker){
         Context app=getContext().getApplicationContext();
         BatteryState state=BatteryState.read(app);
+        if(meter==null)ChargeCue.observe(app,state);
+        else clock.preview(ChargeCue.OFF);
         int target=ThemeCatalog.resolve(app,ThemeCatalog.load(app),state.percent,state.charging);
         display(worker,target,meter==null?state.percent:0,meter!=null||state.charging);
     }

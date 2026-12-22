@@ -292,4 +292,18 @@
 <string name="pet_g3">Cosquillas · tres toques rápidos</string>
 <string name="pet_g4">Corazones · mantén pulsado</string>
 <string name="pet_g5">Acariciar · desliza de lado</string>
+<string name="fx_title">Efectos de carga</string>
+<string name="fx_off">Sin efecto</string>
+<string name="fx_energy">Energía</string>
+<string name="fx_bolt">Rayos</string>
+<string name="fx_rings">Anillos</string>
+<string name="fx_hearts">Corazones</string>
+<string name="fx_wings">Alas mágicas</string>
+<string name="fx_full">Celebrar al llegar al 100 %</string>
+<string name="fx_demo">Probar al 100 %</string>
+<string name="fx_save">Guardar</string>
+<string name="fx_tip">Toca un efecto para verlo o repetirlo. Se activa al conectar el cargador con la mascota visible.</string>
+<string name="fx_saved">Efectos guardados</string>
+<string name="fx_note">Vista previa · batería simulada</string>
+<string name="fx_motion">Activa las animaciones y desactiva el ahorro de batería para ver los efectos.</string>
 </resources>

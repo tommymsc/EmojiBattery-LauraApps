@@ -14,20 +14,21 @@ final class MotionReview {
         }
         Mood.Timeline[] clocks=new Mood.Timeline[list.length];
         for(int i=0;i<list.length;i++)clocks[i]=new Mood.Timeline();
-        PetGesture[] actions=PetGesture.values();
+        int frames=60;
         Bitmap sheet=Bitmap.createBitmap(720,1080,Bitmap.Config.ARGB_8888);
         Canvas canvas=new Canvas(sheet);
         File dest=new File(context.getFilesDir(),"review");
         if(!dest.isDirectory()&&!dest.mkdirs())return;
         try{
-            for(int n=0;n<240;n++){
+            for(int n=0;n<frames*6;n++){
                 for(int i=0;i<list.length;i++){
                     canvas.save();canvas.translate((i%2)*360,(i/2)*360);canvas.clipRect(0,0,360,360);
                     canvas.translate(180,180);canvas.scale(1.17f,1.17f);canvas.translate(-180,-388.8f);
-                    int step=n/48;
-                    if(n%48==4)poses[i].trigger(actions[step],i%2==0?-1:1,n*50L);
-                    poses[i].perform(clocks[i],n*1000L/20,65,false);
-                    BatteryLockWallpaper.animate(canvas,art[i],list[i],65,false,false,poses[i],-1,360,720,null);
+                    int effect=1+n/frames,at=n%frames;
+                    int level=effect==ChargeCue.FULL?100:68;
+                    float u=(at>=2&&at<58)?(at-2)/56f:-1;
+                    poses[i].perform(clocks[i],n*50L,level,true,effect,u);
+                    BatteryLockWallpaper.animate(canvas,art[i],list[i],level,true,false,poses[i],u,360,720,null);
                     canvas.restore();
                 }
                 try(FileOutputStream file=new FileOutputStream(new File(dest,"frame"+n+".jpg"))){

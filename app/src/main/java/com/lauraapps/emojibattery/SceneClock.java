@@ -10,7 +10,13 @@ final class SceneClock {
     private final PowerManager power;
     private int theme=-1;
     private MascotMotion pose;
-    private long start,flash=-1;
+    private long start;
+    private ChargeCue cue=ChargeCue.LIVE;
+    void preview(int effect){
+        if(cue==ChargeCue.LIVE)cue=new ChargeCue();
+        cue.play(SystemClock.uptimeMillis(),effect);
+    }
+    void real(){cue=ChargeCue.LIVE;}
     private boolean charging;
     private final Mood.Timeline timeline=new Mood.Timeline();
     float progress=-1;
@@ -18,8 +24,7 @@ final class SceneClock {
     void update(int next,boolean active){
         long now=SystemClock.uptimeMillis();
         if(theme!=next){pose=new MascotMotion(next);theme=next;start=now;}
-        if(active&&!charging){flash=now;start=now;}
-        if(!active)flash=-1;
+
         charging=active;
     }
     void restart(){start=SystemClock.uptimeMillis();if(pose!=null)pose.action=null;}
@@ -33,8 +38,8 @@ final class SceneClock {
         if(pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return null;
         long now=SystemClock.uptimeMillis();
         long elapsed=now-start;
-        if(flash>=0 && now-flash<1500)progress=(now-flash)/1500f;
-        pose.perform(timeline,now,level,charging);
+        progress=cue.at(now);
+        pose.perform(timeline,now,level,charging,cue.type,progress);
         pose.seconds=elapsed*.001f;
         return pose;
     }

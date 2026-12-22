@@ -71,7 +71,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final BroadcastReceiver live=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){BatteryState before=liveBattery;
             liveBattery=BatteryState.fromIntent(intent);
-            if(before==null || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
+            ChargeCue.observe(context,liveBattery);
+            if(before==null || liveBattery.plugged!=before.plugged || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
                 if(cover!=null)cover.refresh(wallpaperWorker);
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
                 if(cover==null && wallpaperDialog==null && !applyingWallpaper)LockRefreshJob.refreshAsync(context);
@@ -295,7 +296,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         drawHeader();
         if(editing){
             TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->transition(this::showGallery));
-            drawHero();seasonButton();drawCustomize();drawModeSelector();
+            drawHero();chargeButton();seasonButton();drawCustomize();drawModeSelector();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);edit.setMinHeight(dp(48));root.addView(edit,lp(-1,-2,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
             TextView premium=action(getString(R.string.premium_open),true,0);
@@ -304,6 +305,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             premium.setOnClickListener(v->transition(this::collections));
             root.addView(premium,lp(-1,50,9));
             seasonButton();
+            chargeButton();
             drawGallery();
         }
         if(ads!=null)ads.hosts(bannerSlot);
@@ -832,6 +834,82 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             refresh.run();
         }
     }
+    private static final int[] EFFECT_LABELS={R.string.fx_off,R.string.fx_energy,R.string.fx_bolt,
+        R.string.fx_rings,R.string.fx_hearts,R.string.fx_wings};
+    private String effectLabel(){
+        return getString(R.string.fx_title)+" · "+getString(EFFECT_LABELS[ChargeCue.selected(this)]);
+    }
+    private void chargeButton(){
+        TextView button=action(effectLabel(),false,0);
+        button.setContentDescription(effectLabel());
+        button.setMinHeight(dp(48));button.setTextSize(15);
+        button.setTextColor(0xffc8fcff);
+        button.setBackground(gradient(new int[]{0xff143970,0xff3a287d},18,0xff70e6ff));
+        button.setOnClickListener(v->showEffects(button));
+        root.addView(button,lp(-1,-2,8));
+    }
+    private void showEffects(TextView source){
+        android.content.SharedPreferences prefs=getSharedPreferences("style",0);
+        int[] chosen={ChargeCue.selected(this)};
+        LinearLayout box=col();
+        box.setPadding(dp(14),dp(14),dp(14),dp(10));
+        box.setBackground(gradient(new int[]{0xff101844,0xff322062,0xff161542},0,0));
+        box.addView(text(getString(R.string.fx_title),21,WHITE,true));
+        LaunchView preview=new LaunchView(this,true);
+        box.addView(preview,lp(-1,190,6));
+        TextView caption=text(getString(R.string.fx_note),13,0xffffe79c,true);
+        caption.setGravity(Gravity.CENTER);box.addView(caption);
+        android.os.PowerManager pm=getSystemService(android.os.PowerManager.class);
+        boolean motion=android.animation.ValueAnimator.areAnimatorsEnabled()&&(pm==null||!pm.isPowerSaveMode());
+        box.addView(text(getString(motion?R.string.fx_tip:R.string.fx_motion),13,0xffe1ddff,false),lp(-1,-2,6));
+        TextView[] chips=new TextView[6];
+        Runnable show=()->{
+            for(int j=0;j<chips.length;j++){
+                boolean on=chosen[0]==j;
+                chips[j].setSelected(on);
+                chips[j].setText((on?"✓  ":"")+getString(EFFECT_LABELS[j]));
+                chips[j].setBackground(on?gradient(new int[]{0xff247cc5,0xff8547dd},15,0xffafffff):solid(0xff413576,15));
+            }
+            preview.display(previewWorker,selection,68,true);
+            preview.previewEffect(chosen[0]);
+            if(BuildConfig.DEBUG)android.util.Log.d("EmojiCharge","preview "+chosen[0]);
+        };
+        for(int i=0;i<3;i++){
+            LinearLayout pair=row();box.addView(pair,lp(-1,-2,6));
+            for(int j=0;j<2;j++){
+                int index=i*2+j;
+                TextView chip=chips[index]=text("",14,WHITE,true);
+                chip.setGravity(Gravity.CENTER);chip.setFocusable(true);chip.setMinHeight(dp(48));
+                chip.setContentDescription(getString(EFFECT_LABELS[index]));
+                chip.setOnClickListener(v->{chosen[0]=index;show.run();});
+                LinearLayout.LayoutParams size=new LinearLayout.LayoutParams(0,-2,1);
+                if(j==1)size.leftMargin=dp(6);
+                pair.addView(chip,size);
+            }
+        }
+        android.widget.CheckBox full=new android.widget.CheckBox(this);
+        full.setText(R.string.fx_full);full.setTextColor(WHITE);full.setTextSize(15);full.setMinHeight(dp(48));
+        full.setChecked(prefs.getBoolean("fullEffect",true));
+        box.addView(full,lp(-1,-2,5));
+        TextView demo=action(getString(R.string.fx_demo),false,0);
+        demo.setContentDescription(getString(R.string.fx_demo));demo.setGravity(Gravity.CENTER);demo.setMinHeight(dp(48));
+        demo.setOnClickListener(v->{
+            preview.display(previewWorker,selection,100,true);preview.previewEffect(ChargeCue.FULL);
+            if(BuildConfig.DEBUG)android.util.Log.d("EmojiCharge","preview 6");
+        });
+        box.addView(demo,lp(-1,-2,2));
+        ScrollView pane=new ScrollView(this);pane.addView(box);
+        AlertDialog dialog=new AlertDialog.Builder(this).setView(pane)
+                .setNegativeButton(android.R.string.cancel,null)
+                .setPositiveButton(R.string.fx_save,(d,which)->{
+                    prefs.edit().putInt("chargeEffect",chosen[0]).putBoolean("fullEffect",full.isChecked()).apply();
+                    ChargeCue.observe(this,BatteryState.read(this));
+                    source.setText(effectLabel()+"    ›");source.setContentDescription(effectLabel());
+                    if(heroArt!=null){requestedPreview="";updatePreview();}
+                    Toast.makeText(this,R.string.fx_saved,Toast.LENGTH_SHORT).show();
+                }).create();
+        dialog.show();show.run();
+    }
     private void seasonButton(){
         int id=SeasonArt.selected(this);
         TextView season=action(getString(R.string.scene_open)+" · "+sceneName(id),false,0);
@@ -1097,6 +1175,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         final String key=theme+":"+pct+":"+charging;
         if(!key.equals(requestedPreview)){
             requestedPreview=key;
+            if(previewValue==-1)heroArt.followPower();
+            else heroArt.previewEffect(previewValue==-2?ChargeCue.selected(this):
+                    previewValue==100&&getSharedPreferences("style",0).getBoolean("fullEffect",true)?ChargeCue.FULL:ChargeCue.OFF);
             heroArt.display(previewWorker,theme,pct,charging);
         }
         String label=previewValue==-1?getString(R.string.battery_real_label)

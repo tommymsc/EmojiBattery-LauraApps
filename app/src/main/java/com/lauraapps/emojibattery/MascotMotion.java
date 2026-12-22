@@ -87,11 +87,17 @@ final class MascotMotion {
     }
     Mood mood=Mood.PLAY;
     float burst=-1,energy=1;
+    int effect;
+    final ChargeArt chargeArt=new ChargeArt();
     void perform(Mood.Timeline timer,long ms,int level,boolean charging){
+        perform(timer,ms,level,charging,ChargeCue.OFF,-1);
+    }
+    void perform(Mood.Timeline timer,long ms,int level,boolean charging,int fx,float progress){
+        effect=progress<0?ChargeCue.OFF:fx;
         mood=Mood.of(level,charging);
         sample(timer.tick(ms,mood));
         seconds=ms*.001f;
-        burst=timer.celebration;
+        burst=effect==ChargeCue.FULL&&progress<.8f?progress/.8f:-1;
         energy=mood==Mood.ASLEEP?.06f:mood==Mood.SAD?.25f:mood==Mood.YAWN?.35f:mood==Mood.REST?.58f:1;
         float breath=sin(seconds*1.95f+id*.24f);
         x*=energy;y*=energy;angle*=energy;
@@ -118,6 +124,15 @@ final class MascotMotion {
                 break;
             case CHARGE:y-=6*breath;break;
             default:break;
+        }
+        if(effect!=ChargeCue.OFF&&effect!=ChargeCue.FULL){
+            float t=sin(progress*3.141593f);
+            float lift=effect==ChargeCue.TRANSFORM?48:effect==ChargeCue.HEARTS?22:13;
+            y=y*(1-.65f*t)-lift*t;
+            if(effect==ChargeCue.TRANSFORM){
+                float size=1-.15f*jump(progress,.04f,.27f)+.11f*jump(progress,.31f,.50f);
+                wide*=size;tall*=size;angle+=t*8*sin(progress*12);
+            }
         }
         respond(ms);
     }

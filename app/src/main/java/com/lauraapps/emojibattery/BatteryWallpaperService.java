@@ -103,6 +103,7 @@ public final class BatteryWallpaperService extends WallpaperService {
         private void render(BatteryState state,boolean force){
             if(!visible || !ready)return;
             Context ctx=BatteryWallpaperService.this;
+            ChargeCue.observe(ctx,state);
             int theme=ThemeCatalog.resolve(ctx,ThemeCatalog.load(ctx),state.percent,state.charging);
             boolean lock=onLockScreen();
             if(!force && lock==lastLock && state.percent==lastPercent && state.charging==lastCharging && theme==lastTheme)return;

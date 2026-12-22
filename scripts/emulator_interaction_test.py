@@ -207,6 +207,21 @@ assert visible("Exit Emoji Battery?")
 adb("shell","input","keyevent","KEYCODE_BACK")
 time.sleep(1)
 assert not visible("Exit Emoji Battery?")
+tap("Charging effects · Energy")
+for fx in ["Lightning","Rings","Hearts","Magic wings","Off","Energy"]:
+    tap(fx)
+    assert "✓" in seek(fx)[0],fx
+snap("effects")
+tap("Preview at 100%")
+snap("effect-full")
+tap("Rings")
+tap_label("Save")
+tap("Charging effects · Rings")
+assert "✓" in seek("Rings")[0]
+tap("Off")
+tap_label("Cancel")
+assert locate("Charging effects · Rings")
+print("PASS charging styles, simulated full, save and cancel",flush=True)
 tap("edit_selected_mascot","up")
 adb("shell","input","keyevent","KEYCODE_BACK")
 time.sleep(1)
@@ -265,6 +280,7 @@ try:
             time.sleep(2)
             status=seek("battery_status","up")
         assert str(level)+"%" in status[0], f"Live battery mismatch: expected {level}%, got {status[0]}"
+    adb("logcat","-c")
     adb("shell","dumpsys","battery","set","ac","1")
     adb("shell","dumpsys","battery","set","status","2")
     for attempt in range(10):

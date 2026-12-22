@@ -176,6 +176,7 @@ public final class BatteryLockWallpaper {
         halo(c,p,0,1450,pose==null?260:260+pose.y*1.8f,0x90070b23);
         c.restore();
         art=FaceArt.express(art,FaceArt.index(theme),Mood.of(snapshot,charging));
+        if(pose!=null)pose.chargeArt.draw(c,pose.effect,progress,false);
         float size=pose==null?(snapshot<0?590:520):(snapshot<0?524:474);
         float center=snapshot<0?-8:-65;
         float ratio=size/Math.max(art.getWidth(),art.getHeight());
@@ -191,19 +192,7 @@ public final class BatteryLockWallpaper {
         else c.drawBitmap(art,null,new RectF(-dx,center-dy,dx,center+dy),p);
         c.restore();
         if(pose!=null)pose.accents.draw(c,p,pose,center);
-        if(charging && progress>=0){
-            for(int side=-1;side<=1;side+=2){
-                for(int i=0;i<4;i++){
-                    float t=(progress-i*.08f)/.76f;
-                    if(t<=0||t>=1)continue;
-                    float glow=(float)Math.sin(Math.PI*t);
-                    float x=side*(282+32*(float)Math.sin(6*t+i));
-                    float y=220-490*t;
-                    halo(c,p,x,y,45*glow,0x995cecff);
-                    glint(c,p,x,y,18*glow);
-                }
-            }
-        }
+        if(pose!=null)pose.chargeArt.draw(c,pose.effect,progress,true);
         float twinkle=pose==null?0:(float)Math.sin(pose.seconds*3);
         glint(c,p,-281,-246,33+8*twinkle);glint(c,p,-248,-282,12);
         glint(c,p,281,210,25-7*twinkle);glint(c,p,304,165,11);
