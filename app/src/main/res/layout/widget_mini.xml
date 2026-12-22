@@ -1,0 +1,24 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/widget_bg" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:importantForAccessibility="no"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center">
+        <ImageView android:id="@+id/widget_image" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="2.4" android:scaleType="fitCenter" android:contentDescription="@string/widget_title" android:src="@drawable/ic_widget_mini"/>
+        <LinearLayout android:id="@+id/widget_info" android:layout_width="match_parent" android:layout_height="0dp"
+            android:layout_weight="1" android:orientation="vertical" android:paddingHorizontal="4dp" android:paddingVertical="3dp" android:visibility="gone">
+            <TextClock android:id="@+id/widget_clock" android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1.35" android:gravity="center" android:singleLine="true"
+                android:format12Hour="h:mm" android:format24Hour="HH:mm"
+                android:textColor="#ffffff" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+                android:shadowColor="#ff081433" android:shadowDy="1" android:shadowRadius="5"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="32sp" android:autoSizeStepGranularity="1sp" />
+            <TextClock android:id="@+id/widget_date" android:layout_width="match_parent" android:layout_height="0dp"
+                android:layout_weight="1" android:gravity="center" android:singleLine="true"
+                android:format12Hour="EEE, d MMM" android:format24Hour="EEE, d MMM"
+                android:textColor="#ffffff" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
+                android:shadowColor="#ff081433" android:shadowDy="1" android:shadowRadius="5"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

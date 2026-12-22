@@ -471,19 +471,17 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             }
         }).show();
     }
+    private final androidx.activity.result.ActivityResultLauncher<Intent> widgetEditor=registerForActivityResult(
+        new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),result->{
+            if(result.getResultCode()!=RESULT_OK||result.getData()==null)return;
+            int size=result.getData().getIntExtra("format",-1);
+            if(size<0||size>2)return;
+            BatteryWidgetProvider.refreshAsync(this);
+            if(result.getData().getBooleanExtra("pin",false))pin(size);
+        });
     private void widgetOptions(){
-        boolean active=BatteryWidgetProvider.ownWallpaper(this);
-        boolean installed=widgetCount()>0;
-        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(R.string.widget_menu);
-        if(active){
-            dialog.setMessage(installed?R.string.widget_hidden_help:R.string.widget_live_help)
-                    .setPositiveButton(android.R.string.ok,null);
-        }else{
-            dialog.setMessage(R.string.widget_optional)
-                  .setNegativeButton(android.R.string.cancel,null)
-                  .setPositiveButton(installed?R.string.widget_update_existing:R.string.button_add,(d,i)->pin());
-        }
-        dialog.show();
+        externalScreen=true;
+        widgetEditor.launch(new Intent(this,WidgetActivity.class));
     }
     private void chooseLanguage(){
         String current=AppLanguage.selected(this);
@@ -597,6 +595,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         LinearLayout destinations=row(),savers=row();
         panel.addView(destinations,lp(-1,-2,0));
         panel.addView(savers,lp(-1,-2,5));
+        LinearLayout widgets=row();panel.addView(widgets,lp(-1,-2,5));
+        tool(widgets,R.string.widget_tools,R.drawable.ic_widgets,0xffffd773,v->widgetOptions());
         tool(destinations,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper(true));
         tool(destinations,R.string.lock_only,R.drawable.ic_lock_art,0xFFA3EAFF,v->confirmLockWallpaper(false));
         tool(savers,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
@@ -1240,15 +1240,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         heroStatus.setText(label+"   •   "+(pct<0?"--%":pct+"%")+(previewValue==-1&&charging?" · "+getString(R.string.charging):""));
     }
     private int widgetCount(){
-        return AppWidgetManager.getInstance(this).getAppWidgetIds(new ComponentName(this,BatteryWidgetProvider.class)).length;
+        return WidgetDesign.count(this);
     }
-    private void pin(){
+    private void pin(int size){
         AppWidgetManager am=AppWidgetManager.getInstance(this);
-        ComponentName provider=new ComponentName(this,BatteryWidgetProvider.class);
-        if(BatteryWidgetProvider.ownWallpaper(this)){widgetOptions();return;}
-        if(widgetCount()>0){
+        ComponentName provider=WidgetDesign.provider(this,size);
+        if(am.getAppWidgetIds(provider).length>0){
             BatteryWidgetProvider.applyToAll(this);
-                Toast.makeText(this,widgetCount()>1?R.string.widget_duplicate_notice:R.string.text_apply_success,Toast.LENGTH_LONG).show();
+                Toast.makeText(this,am.getAppWidgetIds(provider).length>1?R.string.widget_duplicate_notice:R.string.text_apply_success,Toast.LENGTH_LONG).show();
             return;
         }
         android.content.SharedPreferences prefs=getSharedPreferences("widget_pin",0);
@@ -1259,6 +1258,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(am.isRequestPinAppWidgetSupported()){
             prefs.edit().putLong("requested_at",now).apply();
             try{
+                externalScreen=true;
                 if(am.requestPinAppWidget(provider,null,null)){
                     Toast.makeText(this,R.string.pin_requested,Toast.LENGTH_LONG).show();return;
                 }

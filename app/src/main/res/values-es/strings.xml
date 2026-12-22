@@ -208,7 +208,7 @@
     <string name="guide_preview">2/3 · Prueba varios niveles</string>
     <string name="guide_preview_tip">Elige Clásico para editar colores y prueba distintos niveles de batería.</string>
     <string name="guide_pin">3/3 · Aplica tu fondo</string>
-    <string name="guide_pin_tip">Pulsa Aplicar fondo de pantalla y confirma en Android. El widget de Ajustes es opcional.</string>
+    <string name="guide_pin_tip">Elige un fondo o abre Widgets para añadir una tarjeta al inicio.</string>
     <string name="guide_skip">Cerrar guía</string>
     <string name="guide_previous">Anterior</string>
     <string name="guide_done">Entendido</string>
@@ -217,7 +217,7 @@
 <string name="live_unavailable">Tu teléfono no pudo abrir el selector de fondos animados.</string>
 <string name="settings_menu">Ajustes</string>
 <string name="widget_menu">Widget de inicio</string>
-<string name="widget_hidden_help">El fondo dinámico oculta el widget adicional. Para liberar su espacio, mantén pulsada su zona en la pantalla de inicio y toca Quitar.</string>
+<string name="widget_hidden_help">Con el fondo en vivo, el widget muestra el reloj en lugar de repetir la mascota.</string>
 <string name="widget_live_help">Tu fondo ya muestra la batería. No necesitas otro widget.</string>
 <string name="widget_optional">El widget añade un cuadro aparte en el inicio. Para ver solo el personaje central, elige Aplicar fondo de pantalla.</string>
     <string name="lock_only">Pantalla de bloqueo</string>
@@ -324,4 +324,14 @@
     <string name="day_late">Madrugada</string>
     <string name="day_switch">Elegir otro fondo aquí vuelve al modo manual.</string>
     <string name="day_note">Esta vista muestra el diseño manual. Al cambiar el fondo se desactiva el horario.</string>
+    <string name="widget_tools">Widgets · 1×1, 2×2, 4×1</string>
+    <string name="widget_name_0">Emoji Battery · 1×1</string>
+    <string name="widget_name_1">Emoji Battery · 2×2</string>
+    <string name="widget_name_2">Emoji Battery · 4×1</string>
+    <string name="widget_clock">Reloj</string>
+    <string name="widget_date">Fecha</string>
+    <string name="widget_clear">Transparencia</string>
+    <string name="widget_no_motion">El widget muestra una imagen fija. Android actualiza la batería periódicamente y al conectar o desconectar el cargador. Para ver movimiento, usa el fondo en vivo.</string>
+    <string name="widget_size_tip">El tamaño final depende de la cuadrícula de tu pantalla de inicio. Los cambios se aplican a los widgets del tamaño elegido.</string>
+    <string name="widget_compact">El formato 1×1 reserva el espacio para la mascota y el porcentaje. Elige 2×2 o 4×1 para añadir hora y fecha.</string>
 </resources>

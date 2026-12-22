@@ -209,7 +209,7 @@
     <string name="guide_preview">2/3 · Try different battery levels</string>
     <string name="guide_preview_tip">Use Classic to edit colors. Try different charge levels below.</string>
     <string name="guide_pin">3/3 · Set your wallpaper</string>
-    <string name="guide_pin_tip">Choose Set battery wallpaper and confirm in Android. The widget in Settings is optional.</string>
+    <string name="guide_pin_tip">Choose a wallpaper or open Widgets to add a card to your home screen.</string>
     <string name="guide_skip">Close guide</string>
     <string name="guide_previous">Previous</string>
     <string name="guide_done">Got it</string>
@@ -218,7 +218,7 @@
 <string name="live_unavailable">Your phone could not open the live wallpaper picker.</string>
 <string name="settings_menu">Settings</string>
 <string name="widget_menu">Home screen widget</string>
-<string name="widget_hidden_help">The live wallpaper hides the extra widget. To free its space, press and hold the widget area on your home screen and tap Remove.</string>
+<string name="widget_hidden_help">With the live wallpaper, the widget shows the clock instead of a second pet.</string>
 <string name="widget_live_help">Your wallpaper already shows the battery. No extra widget is needed.</string>
 <string name="widget_optional">A widget adds a separate battery card to your home screen. To use just one centered character, choose Set battery wallpaper instead.</string>
     <string name="lock_only">Lock screen</string>
@@ -325,4 +325,14 @@
     <string name="day_late">Late night</string>
     <string name="day_switch">Picking another background here returns to manual mode.</string>
     <string name="day_note">This preview shows your manual design. Changing the background turns off the schedule.</string>
+    <string name="widget_tools">Widgets · 1×1, 2×2, 4×1</string>
+    <string name="widget_name_0">Emoji Battery · 1×1</string>
+    <string name="widget_name_1">Emoji Battery · 2×2</string>
+    <string name="widget_name_2">Emoji Battery · 4×1</string>
+    <string name="widget_clock">Clock</string>
+    <string name="widget_date">Date</string>
+    <string name="widget_clear">Transparency</string>
+    <string name="widget_no_motion">The widget shows a still image. Android refreshes the battery periodically and when power connects or disconnects. For motion, use the live wallpaper.</string>
+    <string name="widget_size_tip">Your home screen grid determines the final size. Changes apply to widgets of the selected size.</string>
+    <string name="widget_compact">The 1×1 format keeps room for your pet and percentage. Choose 2×2 or 4×1 for time and date.</string>
 </resources>
