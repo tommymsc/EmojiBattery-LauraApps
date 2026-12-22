@@ -132,6 +132,8 @@ try:
     xml='<map><string name="tag">es</string></map>'
     subprocess.run(['adb','shell','run-as',pkg,'sh','-c',"'cat > shared_prefs/language.xml'"],input=xml.encode(),check=True)
     start()
+    if any("ahora no" in n.get("text","").lower() for n in hierarchy().iter("node")):
+        tap("Ahora no")
     tap("edit_selected_mascot")
     tap("Editor avanzado")
     check("Tamaño")
