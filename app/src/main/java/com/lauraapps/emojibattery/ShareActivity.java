@@ -27,6 +27,9 @@ public final class ShareActivity extends androidx.activity.ComponentActivity {
             File source=document;document=null;
             if(r.getResultCode()==RESULT_OK && r.getData()!=null && r.getData().getData()!=null && source!=null){
                 Uri destination=r.getData().getData();
+                if(png==null){ // Activity recreated by Android while the picker was open.
+                    work.cancel(true);
+                }
                 busy(tr("Saving…","Guardando…"));close.setVisibility(View.GONE);
                 int token=generation;
                 work=worker.submit(()->{
@@ -36,7 +39,7 @@ public final class ShareActivity extends androidx.activity.ComponentActivity {
                         byte[] buffer=new byte[32768];
                         for(int n;(n=in.read(buffer))!=-1;)out.write(buffer,0,n);
                     }catch(Exception e){failure(token);return;}
-                    post(token,()->{ready();status.setText(tr("Saved","Guardado"));});
+                    post(token,()->{if(png==null){create(false);return;}ready();status.setText(tr("Saved","Guardado"));});
                 });
             }
         });

@@ -55,7 +55,10 @@ def tap(key,tries=8):
     raise AssertionError(key+" missing "+str([n.get('text') for n in tree.iter('node') if n.get('text')]))
 
 def check(label):
-    tree=hierarchy()
+    for _ in range(12):
+        tree=hierarchy()
+        if any(label in n.get('text','') for n in tree.iter('node')):return
+        time.sleep(.5)
     assert any(label in n.get('text','') for n in tree.iter('node')),str([n.get('text') for n in tree.iter('node')])
 
 def read(name):
@@ -88,7 +91,7 @@ try:
     pull("png")
     tap("Compartir imagen")
     snap("chooser")
-    assert "ShareActivity" not in next(l for l in adb("shell","dumpsys","activity","activities").splitlines() if "mResumedActivity" in l or "topResumedActivity" in l)
+    assert "ChooserActivity" in adb("shell","dumpsys","activity","activities")
     back()
     tap("Crear video")
     tap("Cancelar",1)
@@ -103,11 +106,13 @@ try:
     pull("mp4")
     tap("Compartir video")
     snap("video-chooser")
+    assert "ChooserActivity" in adb("shell","dumpsys","activity","activities")
     back()
     tap("Volver a la imagen")
     check("PNG")
     tap("Guardar una copia")
     snap("save")
+    assert "documentsui" in adb("shell","dumpsys","activity","activities").lower()
     back()
     print("PASS image, cancel, video, chooser and document picker")
 finally:
