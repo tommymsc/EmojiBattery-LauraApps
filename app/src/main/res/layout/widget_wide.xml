@@ -8,17 +8,17 @@
         <LinearLayout android:id="@+id/widget_info" android:layout_width="0dp" android:layout_height="match_parent"
             android:layout_weight="1" android:orientation="vertical" android:paddingHorizontal="4dp" android:paddingVertical="3dp" android:visibility="gone">
             <TextClock android:id="@+id/widget_clock" android:layout_width="match_parent" android:layout_height="0dp"
-                android:layout_weight="1.35" android:gravity="center" android:singleLine="true"
-                android:format12Hour="h:mm a" android:format24Hour="HH:mm"
+                android:layout_weight="1.35" android:gravity="center" android:maxLines="1"
+                android:format12Hour="HH:mm" android:format24Hour="HH:mm"
                 android:textColor="#ffffff" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
                 android:shadowColor="#ff081433" android:shadowDy="1" android:shadowRadius="5"
-                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="32sp" android:autoSizeStepGranularity="1sp" />
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="21sp" android:autoSizeStepGranularity="1sp" />
             <TextClock android:id="@+id/widget_date" android:layout_width="match_parent" android:layout_height="0dp"
-                android:layout_weight="1" android:gravity="center" android:singleLine="true"
+                android:layout_weight="1" android:gravity="center" android:maxLines="1"
                 android:format12Hour="dd/MM/yyyy" android:format24Hour="dd/MM/yyyy"
                 android:textColor="#ffffff" android:fontFamily="sans-serif-medium" android:includeFontPadding="false"
                 android:shadowColor="#ff081433" android:shadowDy="1" android:shadowRadius="5"
-                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="16sp" android:autoSizeStepGranularity="1sp" />
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="12sp" android:autoSizeStepGranularity="1sp" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>

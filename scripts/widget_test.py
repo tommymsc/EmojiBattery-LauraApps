@@ -127,8 +127,11 @@ try:
     snap("installed")
     verifyPet()
     adb("shell","dumpsys","battery","set","level","14")
-    time.sleep(5)
+    time.sleep(10)
+    adb("shell","cmd","statusbar","collapse")
+    time.sleep(2)
     snap("changed")
+    assert any("14%" in n.get("content-desc","") for n in hierarchy().iter("node"))
     print("Battery data", [n.get("content-desc") for n in hierarchy().iter("node") if '%' in n.get("content-desc","")])
     print("PASS all three RemoteViews, transparency, save and cancel")
 finally:
