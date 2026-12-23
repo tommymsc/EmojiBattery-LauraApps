@@ -10,11 +10,11 @@ final class DesignScene {
     private final boolean charging;
     private final PetPosition position;
     private final Bitmap pet, background;
-    DesignScene(Context c,int theme,int level,boolean charging) throws IOException {
+    DesignScene(Context c,int theme,int level,boolean charging,PetPosition snapshot) throws IOException {
         this.theme=theme;this.level=level;this.charging=charging;
-        position=PetPosition.read(c);
+        position=snapshot;
         int id=position.design.v[StudioDesign.SCENE];
-        background=SeasonArt.load(c,id);
+        background=id==SeasonArt.PHOTO?StudioPhoto.load(c,position.design.photo):SeasonArt.load(c,id);
         pet=BatteryArt.portrait(c,theme);
         if(pet==null || (id!=0 && background==null))throw new IOException("Design unavailable");
         effect=level==100 && c.getSharedPreferences("style",0).getBoolean("fullEffect",true)

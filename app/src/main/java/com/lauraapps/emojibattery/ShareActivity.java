@@ -22,6 +22,9 @@ public final class ShareActivity extends androidx.activity.ComponentActivity {
     private VideoView player;
     private File png,clip,document;
     private DesignScene scene;
+    private PetPosition snapshot;
+    private boolean include;
+    private final java.util.Set<File> shared=new java.util.HashSet<>();
     private final androidx.activity.result.ActivityResultLauncher<Intent> picker=registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(),r->{
             File source=document;document=null;
@@ -86,17 +89,34 @@ public final class ShareActivity extends androidx.activity.ComponentActivity {
         make=button(body,"",false,()->{
             if(png==null)create(false);
             else if(clip==null)create(true);
-            else{player.stopPlayback();player.setVisibility(View.GONE);clip=null;ready();}
+            else{player.stopPlayback();player.setVisibility(View.GONE);discard(clip);clip=null;ready();}
         });
         close=button(body,"",false,()->{
             if(progress.getVisibility()!=View.VISIBLE || png==null){finish();return;}
             generation++;work.cancel(true);ready();
         });
         if(b!=null && b.getString("document")!=null)document=new File(getCacheDir(),"designs/"+b.getString("document"));
-        create(false);
+        snapshot=PetPosition.read(this);
+        boolean photo=snapshot.design.v[StudioDesign.SCENE]==SeasonArt.PHOTO;
+        include=photo && b!=null && snapshot.design.photo.equals(b.getString("authorizedPhoto",null));
+        if(photo&&!include){
+            busy(tr("Select a background","Elige un fondo"));
+            new android.app.AlertDialog.Builder(this)
+                .setTitle(tr("Include your photo?","¿Incluir tu foto?"))
+                .setMessage(tr("Your background photo will be visible in the exported image and video.",
+                    "Tu foto de fondo será visible en la imagen y el video que guardes o compartas."))
+                .setPositiveButton(tr("Include photo","Incluir foto"),(dialog,id)->{include=true;create(false);})
+                .setNegativeButton(tr("Use classic","Usar clásico"),(dialog,id)->{
+                    snapshot.design.v[StudioDesign.SCENE]=0;create(false);
+                })
+                .setNeutralButton(android.R.string.cancel,(dialog,id)->finish())
+                .setOnCancelListener(dialog->finish()).show();
+        }else create(false);
     }
     @Override protected void onSaveInstanceState(Bundle b){
-        super.onSaveInstanceState(b);if(document!=null)b.putString("document",document.getName());
+        super.onSaveInstanceState(b);
+        if(include)b.putString("authorizedPhoto",snapshot.design.photo);
+        if(document!=null)b.putString("document",document.getName());
     }
     private void busy(String message){
         generation++;status.setText(message);progress.setVisibility(View.VISIBLE);progress.setProgress(0);
@@ -138,7 +158,7 @@ public final class ShareActivity extends androidx.activity.ComponentActivity {
                     post(token,()->{clip=result;ready();player.setVisibility(View.VISIBLE);player.setVideoPath(result.getAbsolutePath());player.start();});
                 }else{
                     Intent i=getIntent();
-                    scene=new DesignScene(this,i.getIntExtra("theme",0),i.getIntExtra("level",-1),i.getBooleanExtra("charging",false));
+                    scene=new DesignScene(this,i.getIntExtra("theme",0),i.getIntExtra("level",-1),i.getBooleanExtra("charging",false),snapshot);
                     Bitmap image=Bitmap.createBitmap(1080,1920,Bitmap.Config.ARGB_8888);
                     scene.new Sequence().frame(new Canvas(image),0);
                     try(OutputStream out=new BufferedOutputStream(new FileOutputStream(result))){
@@ -163,11 +183,18 @@ public final class ShareActivity extends androidx.activity.ComponentActivity {
     private void share(){
         Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".wallpaper",clip==null?png:clip);
         Intent intent=new Intent(Intent.ACTION_SEND).setType(mime()).putExtra(Intent.EXTRA_STREAM,uri)
+            .putExtra(Intent.EXTRA_TEXT,"https://play.google.com/store/apps/details?id="+getPackageName())
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         intent.setClipData(ClipData.newUri(getContentResolver(),"Emoji Battery",uri));
-        try{startActivity(Intent.createChooser(intent,send.getText()));}catch(ActivityNotFoundException e){failure(generation);}
+        try{shared.add(clip==null?png:clip);startActivity(Intent.createChooser(intent,send.getText()));}catch(ActivityNotFoundException e){failure(generation);}
     }
     @Override protected void onPause(){player.pause();super.onPause();}
     @Override protected void onResume(){super.onResume();if(clip!=null)player.start();}
-    @Override protected void onDestroy(){generation++;worker.shutdownNow();player.stopPlayback();super.onDestroy();}
+    private void discard(File file){
+        if(file!=null && !shared.contains(file) && file!=document)file.delete();
+    }
+    @Override protected void onDestroy(){
+        generation++;worker.shutdownNow();player.stopPlayback();
+        discard(png);discard(clip);super.onDestroy();
+    }
 }
