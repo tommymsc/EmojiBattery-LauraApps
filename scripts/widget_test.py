@@ -110,18 +110,26 @@ try:
     labels=[n.get("text","") for n in nodes if n.get("text")]
     print("Launcher response",labels[:12])
     assert not any('Añadir widget  ·' in s for s in labels),labels
-    if any('automatically' in s.lower() or s.lower()=='add' for s in labels):
-        tap(next(s for s in labels if 'automatically' in s.lower() or s.lower()=='add'))
-        time.sleep(4)
-        adb("shell","input","keyevent","KEYCODE_HOME")
+    add=next(n for n in nodes if n.get("text","").lower() in ("add automatically","add to home screen","add"))
+    a,b,c,d=map(int,re.findall(r'-?\d+',add.get("bounds")))
+    adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
+    time.sleep(6)
+    snap("launcher")
+    widgets=adb("shell","dumpsys","appwidget")
+    bindings=[s for s in widgets.splitlines() if 'WideWidgetProvider' in s]
+    print(bindings[:6])
+    assert len(bindings)>=2,bindings
+    for attempt in range(3):
+        if any("63%" in n.get("content-desc","") for n in hierarchy().iter("node")):break
+        if attempt==0:adb("shell","input","keyevent","KEYCODE_HOME")
+        else:adb("shell","input","swipe","890","1120","140","1120","350")
         time.sleep(2)
-        snap("launcher")
-        widgets=adb("shell","dumpsys","appwidget")
-        print([s for s in widgets.splitlines() if 'WideWidgetProvider' in s][:5])
-        assert 'WideWidgetProvider' in widgets
-        verifyPet()
-    else:
-        print("No automatic confirmation control on this launcher")
+    snap("installed")
+    verifyPet()
+    adb("shell","dumpsys","battery","set","level","14")
+    time.sleep(5)
+    snap("changed")
+    print("Battery data", [n.get("content-desc") for n in hierarchy().iter("node") if '%' in n.get("content-desc","")])
     print("PASS all three RemoteViews, transparency, save and cancel")
 finally:
     snap("last")
