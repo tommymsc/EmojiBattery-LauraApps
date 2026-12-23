@@ -13,6 +13,7 @@
 </provider>
 <activity android:name=".WidgetActivity" android:exported="false"/>
         <activity android:name=".DayActivity" android:exported="false"/>
+        <activity android:name=".ShareActivity" android:exported="false"/>
         <activity android:name=".StudioActivity" android:exported="false"/>
         <activity android:enableOnBackInvokedCallback="true" android:theme="@style/EmojiLaunch" android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 <receiver android:name=".MiniWidgetProvider" android:exported="true" android:label="@string/widget_name_0"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="android.intent.action.WALLPAPER_CHANGED"/><action android:name="android.intent.action.ACTION_POWER_CONNECTED"/><action android:name="android.intent.action.ACTION_POWER_DISCONNECTED"/><action android:name="android.intent.action.BATTERY_LOW"/><action android:name="android.intent.action.BATTERY_OKAY"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/mini_widget_info"/></receiver>

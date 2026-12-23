@@ -334,6 +334,18 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 externalScreen=true;
                 studio.launch(new Intent(this,StudioActivity.class).putExtra("theme",selection));
             });
+            boolean spanish="es".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+            TextView export=action(spanish?"Compartir diseño":"Share design",false,0);
+            export.setMinHeight(dp(48));root.addView(export,lp(-1,-2,8));
+            export.setOnClickListener(v->{
+                BatteryState actual=liveBattery!=null?liveBattery:BatteryState.read(this);
+                int level=previewValue==-1?actual.percent:previewValue==-2?85:previewValue;
+                boolean plugged=previewValue==-2||(previewValue==-1&&actual.charging);
+                externalScreen=true;
+                startActivity(new Intent(this,ShareActivity.class)
+                    .putExtra("theme",ThemeCatalog.resolve(this,selection,level,plugged))
+                    .putExtra("level",level).putExtra("charging",plugged));
+            });
             chargeButton();seasonButton();drawCustomize();drawModeSelector();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);edit.setMinHeight(dp(48));root.addView(edit,lp(-1,-2,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
