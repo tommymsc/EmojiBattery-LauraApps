@@ -5,8 +5,8 @@ import java.util.Arrays;
 /** A draft is isolated from the applied design until the user saves it. */
 final class StudioDesign {
     static final int SIZE=0,X=1,Y=2,SPEED=3,ALPHA=4,GLOW=5,BORDER=6,SOLO=7,
-        BADGE=8,ZOOM=9,CROP_X=10,CROP_Y=11,SCENE=12;
-    final int[] v={100,0,0,100,100,100,1,0,0,100,50,50,0};
+        BADGE=8,ZOOM=9,CROP_X=10,CROP_Y=11,SCENE=12,FRAME=13;
+    final int[] v={100,0,0,100,100,100,1,0,0,100,50,50,0,0};
     String photo="";
     int slot=-1;
     boolean eco;
@@ -28,6 +28,8 @@ final class StudioDesign {
         SharedPreferences p=c.getSharedPreferences("style",0);
         StudioDesign d=new StudioDesign();
         for(int i=0;i<SCENE;i++)d.v[i]=p.getInt("studio"+i,d.v[i]);
+        int frame=p.getInt("albumFrame",0);
+        d.v[FRAME]=PetAlbum.earned(c,frame-1)?frame:0;
         int pair=p.getInt("petPosition",0);
         d.v[X]=pair>>16; d.v[Y]=(short)pair;
         d.v[SCENE]=SeasonArt.manual(c);
@@ -39,6 +41,7 @@ final class StudioDesign {
         for(int i=0;i<SCENE;i++)edit.putInt("studio"+i,v[i]);
         if(v[SCENE]!=SeasonArt.manual(c)||!photo.equals(c.getSharedPreferences("style",0).getString("portraitFile","")))
             edit.putBoolean("useSchedule",false);
+        edit.putInt("albumFrame",v[FRAME]);
         edit.putInt("petPosition",(v[X]<<16)|(v[Y]&65535)).putInt("season",v[SCENE])
             .putString("portraitFile",photo).apply();
     }

@@ -240,6 +240,17 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
             toggle(tr("Border","Borde"),BORDER);
             slider(ALPHA,tr("Opacity","Opacidad"),0,100,"%");
             slider(GLOW,tr("Glow","Iluminación"),0,160,"%");
+            controls.addView(label(getString(R.string.album_prizes),16,true),-1,-2);
+            button(controls,getString(R.string.album_reset),d.v[FRAME]==0,()->choose(FRAME,0));
+            boolean any=false;
+            for(int g=0;g<PetAlbum.GROUPS;g++)if(PetAlbum.earned(this,g)){
+                int n=g+1;any=true;
+                button(controls,"✦ "+getString(PetAlbum.TITLES[g]),d.v[FRAME]==n,()->{
+                    if(d.v[FRAME]==n&&d.v[BORDER]==1)return;
+                    remember();d.v[BORDER]=1;d.v[FRAME]=n;panel();show();
+                });
+            }
+            if(!any)note(getString(R.string.album_guide));
         }else{
             String[] names=es?new String[]{"Fondo oscuro","Fondo claro","Solo texto","Oculto"}:new String[]{"Dark badge","Light badge","Text only","Hidden"};
             for(int i=0;i<4;i++){int id=i;button(controls,names[i],d.v[BADGE]==i,()->choose(BADGE,id));}

@@ -115,6 +115,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             new Thread(()->MotionReview.render(getApplicationContext()),"review").start();
         }
         selection=ThemeCatalog.load(this);
+        PetAlbum.migrate(this);
         guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
                 :state.getInt("guideStep",-1);
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
@@ -805,19 +806,113 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         AlertDialog d=new AlertDialog.Builder(this).setView(pane).setNegativeButton(android.R.string.cancel,null).create();
         d.show();return d;
     }
+    private void recordDesign(int id){
+        if(PetAlbum.collect(this,id))
+            Toast.makeText(this,R.string.album_new,Toast.LENGTH_LONG).show();
+    }
+    private String designName(int id){
+        return getString(id<ThemeCatalog.COUNT?names[id]:newNames[id-ThemeCatalog.COUNT]);
+    }
+    private void decorateHeart(TextView heart,int id){
+        boolean on=PetAlbum.favorite(this,id);
+        heart.setText(on?"♥":"♡");
+        heart.setTextColor(on?0xffff87bc:0xfff4efff);
+        heart.setSelected(on);
+        heart.setContentDescription(getString(on?R.string.album_remove:R.string.album_add)+" · "+designName(id));
+    }
+    private TextView heart(int id){
+        TextView h=text("",25,WHITE,true);h.setGravity(Gravity.CENTER);
+        h.setFocusable(true);decorateHeart(h,id);
+        h.setOnClickListener(v->{
+            PetAlbum.toggle(this,id);decorateHeart(h,id);
+            if(filter==PetAlbum.FAVORITES&&!editing)renderGallery();
+        });
+        return h;
+    }
+    private void browseAlbum(int category){
+        searchHandler.removeCallbacks(searchRefresh);
+        searchText="";galleryLimit=16;filter=category;editing=false;
+        build();
+        scroll.post(()->scroll.scrollTo(0,Math.max(0,gallery.getTop()-dp(180))));
+    }
+    private void applyFrame(int group){
+        getSharedPreferences("style",0).edit().putInt("albumFrame",group+1)
+            .putInt("studio"+StudioDesign.BORDER,1).putInt("studio"+StudioDesign.SOLO,0).apply();
+        thumbnails.evictAll();requestedPreview="";
+        BatteryWidgetProvider.refreshAsync(this);
+        if(group>=0){
+            editing=true;previewValue=-1;
+            build();
+            scroll.post(()->scroll.scrollTo(0,Math.max(0,((View)heroArt.getParent()).getTop()-dp(12))));
+        }else build();
+    }
+    private void album(){
+        LinearLayout body=col();
+        int total=0,prizes=0;
+        for(int i=0;i<PetAlbum.GROUPS;i++){
+            total+=PetAlbum.progress(this,i);if(PetAlbum.earned(this,i))prizes++;
+        }
+        body.addView(text(getString(R.string.album_open)+"   "+total+" / "+PetAlbum.TOTAL,21,WHITE,true));
+        body.addView(text(getString(R.string.album_guide),14,MUTED,false),lp(-1,-2,6));
+        body.addView(text("✦  "+getString(R.string.album_prizes)+"   "+prizes+" / "+PetAlbum.GROUPS,15,0xffffdf7c,true),lp(-1,-2,8));
+        AlertDialog dialog=displayPanel(body);
+        StudioDesign design=StudioDesign.read(this);
+        if(design.v[StudioDesign.FRAME]!=0){
+            TextView reset=action(getString(R.string.album_reset),false,0);
+            body.addView(reset,lp(-1,48,8));
+            reset.setOnClickListener(v->{dialog.dismiss();applyFrame(-1);});
+        }
+        for(int pass=0;pass<2;pass++)for(int g=0;g<PetAlbum.GROUPS;g++){
+            if(PetAlbum.earned(this,g)!=(pass==0))continue;
+            int group=g,count=PetAlbum.progress(this,g),size=PetAlbum.size(g);
+            boolean locked=!PetAlbum.accessible(this,PetAlbum.START[g]);
+            boolean earned=PetAlbum.earned(this,g);
+            LinearLayout card=col();card.setPadding(dp(12),dp(10),dp(12),dp(10));
+            card.setBackground(gradient(new int[]{0xff1d295e,0xff382164},18,PetAlbum.EDGE[g]));
+            body.addView(card,lp(-1,-2,12));
+            card.addView(text(getString(PetAlbum.TITLES[g])+"   "+count+" / "+size,17,WHITE,true));
+            android.widget.ProgressBar progress=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            progress.setMax(size);progress.setProgress(count);
+            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(PetAlbum.EDGE[g]));
+            card.addView(progress,lp(-1,12,4));
+            if(locked)card.addView(text(getString(R.string.album_premium),13,MUTED,false));
+            TextView open=action(getString(locked?R.string.album_open_pack:R.string.album_view),false,0);
+            open.setTextSize(14);card.addView(open,lp(-1,48,5));
+            open.setOnClickListener(v->{dialog.dismiss();if(locked)collections();else browseAlbum(group+1);});
+            if(earned){
+                boolean active=design.v[StudioDesign.FRAME]==g+1&&!design.solo()&&design.v[StudioDesign.BORDER]==1;
+                TextView use=action("✦  "+getString(active?R.string.album_used:R.string.album_apply),true,0);
+                use.setBackground(gradient(new int[]{0xff1d1745,0xff362964},16,PetAlbum.GLEAM[g]));
+                use.setTextColor(PetAlbum.EDGE[g]);use.setEnabled(!active);
+                use.setOnClickListener(v->{dialog.dismiss();applyFrame(group);});
+                card.addView(use,lp(-1,48,7));
+            }
+        }
+    }
+    private int unlockedCount(){
+        int count=0;
+        for(int p=0;p<PremiumPacks.COUNT;p++)if(PremiumPacks.owned(this,p))count++;
+        return count;
+    }
     private void collections(){
         LinearLayout body=col();
         body.addView(text(getString(R.string.premium_title),21,WHITE,true));
         body.addView(text(getString(R.string.premium_intro),14,MUTED,false),lp(-1,-2,5));
         AlertDialog dialog=displayPanel(body);
-        dialog.setOnDismissListener(d->{if(ads!=null)ads.cancelPack();});
+        int initialAccess=unlockedCount();
+        dialog.setOnDismissListener(d->{
+            if(ads!=null)ads.cancelPack();
+            if(!editing&&!isFinishing()&&!isDestroyed()&&initialAccess!=unlockedCount()){
+                int before=scroll.getScrollY();build();scroll.post(()->scroll.scrollTo(0,before));
+            }
+        });
         for(int k=0;k<PremiumPacks.COUNT;k++){
             final int pack=k;
             LinearLayout card=col();
             card.setPadding(dp(9),dp(10),dp(9),dp(10));
             card.setBackground(gradient(new int[]{0xff202660,0xff351f63},18,packColors[k]));
             body.addView(card,lp(-1,-2,12));
-            card.addView(text(getString(packTitles[k]),18,packColors[k],true));
+            card.addView(text(getString(packTitles[k])+"   "+PetAlbum.progress(this,k+PetAlbum.FREE)+" / 3",18,packColors[k],true));
             LinearLayout strip=row();
             card.addView(strip,lp(-1,-2,5));
             TextView button=action("",true,0);
@@ -827,7 +922,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 if(!dialog.isShowing())return;
                 boolean unlocked=PremiumPacks.owned(this,pack);
                 button.setText(unlocked?R.string.premium_done:R.string.premium_watch);
-                button.setEnabled(!unlocked);
+                button.setEnabled(true);
                 if(unlocked)button.setBackground(solid(0xff176055,14));
             };
             Runnable ask=()->{
@@ -849,11 +944,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 TextView name=text(getString(newNames[index]),12,WHITE,true);
                 name.setGravity(Gravity.CENTER);name.setMinLines(2);
                 tile.addView(name,lp(-1,-2,2));
+                int rank=PetAlbum.rarity(ThemeCatalog.COUNT+index);
+                TextView tag=text(getString(PetAlbum.LABELS[rank]),11,PetAlbum.COLORS[rank],true);
+                tag.setGravity(Gravity.CENTER);tile.addView(tag,lp(-1,-2,1));
                 tile.setContentDescription(getString(newNames[index]));
                 tile.setFocusable(true);
                 tile.setOnClickListener(v->{
                     if(!PremiumPacks.owned(this,pack)){ask.run();return;}
                     dialog.dismiss();
+                    recordDesign(ThemeCatalog.COUNT+index);
                     selection=theme;
                     ThemeCatalog.setAuto(this,false);
                     ThemeCatalog.save(this,selection);
@@ -865,7 +964,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     uiHandler.post(()->{if(dialog.isShowing())icon.setImageBitmap(art);});
                 });
             }
-            button.setOnClickListener(v->ask.run());
+            button.setOnClickListener(v->{
+                if(PremiumPacks.owned(this,pack)){dialog.dismiss();browseAlbum(PetAlbum.FREE+pack+1);}
+                else ask.run();
+            });
             card.addView(button,lp(-1,48,5));
             refresh.run();
         }
@@ -1028,13 +1130,24 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void drawGallery(){
         root.addView(text(getString(R.string.section_explore),21,WHITE,true),lp(-1,-2,15));
+        LinearLayout library=row();
+        root.addView(library,lp(-1,48,8));
+        TextView shelf=action("✦ "+getString(R.string.album_open),false,0);
+        shelf.setTextSize(14);shelf.setGravity(Gravity.CENTER);shelf.setPadding(dp(3),0,dp(3),0);
+        library.addView(shelf,new LinearLayout.LayoutParams(0,-1,1));
+        shelf.setOnClickListener(v->album());
+        TextView favorites=action("♥ "+getString(R.string.album_faves),filter==PetAlbum.FAVORITES,0);
+        favorites.setTextSize(14);favorites.setGravity(Gravity.CENTER);favorites.setPadding(dp(3),0,dp(3),0);
+        LinearLayout.LayoutParams side=new LinearLayout.LayoutParams(0,-1,1);side.leftMargin=dp(6);
+        library.addView(favorites,side);
+        favorites.setOnClickListener(v->browseAlbum(filter==PetAlbum.FAVORITES?0:PetAlbum.FAVORITES));
         filters=row();
         android.widget.HorizontalScrollView categoryScroll=new android.widget.HorizontalScrollView(this);
         categoryScroll.setHorizontalScrollBarEnabled(false);
         categoryScroll.setFillViewport(false);
         categoryScroll.addView(filters,new android.widget.FrameLayout.LayoutParams(-2,-1));
         root.addView(categoryScroll,lp(-1,48,13));
-        categoryScroll.post(()->{if(filter<filters.getChildCount()){View selected=filters.getChildAt(filter);categoryScroll.scrollTo(Math.max(0,selected.getLeft()-dp(12)),0);}});
+        categoryScroll.post(()->{if(filter!=PetAlbum.FAVORITES){View selected=filters.findViewWithTag(filter);if(selected==null)return;categoryScroll.scrollTo(Math.max(0,selected.getLeft()-dp(12)),0);}});
         addFilter(getString(R.string.filter_all),0);
         addFilter(getString(R.string.filter_signature),1);
         addFilter(getString(R.string.filter_pastel),2);
@@ -1048,6 +1161,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         addFilter(getString(R.string.filter_space),10);
         addFilter(getString(R.string.filter_emotions),11);
         addFilter(getString(R.string.filter_nature),12);
+        for(int k=0;k<PremiumPacks.COUNT;k++)if(PremiumPacks.owned(this,k))addFilter(getString(packTitles[k]),13+k);
         android.widget.EditText search=new android.widget.EditText(this);
         search.setSingleLine(true);search.setTextColor(WHITE);search.setHintTextColor(MUTED);search.setTextSize(14);search.setPadding(dp(14),0,dp(14),0);
         search.setBackground(solid(0xFF30276C,14));search.setHint(R.string.search_mascots);search.setText(searchText);
@@ -1071,30 +1185,38 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         label.setMinWidth(dp(80));
         label.setSingleLine(true);
         label.setFocusable(true);
-        label.setSelected(filter==index);
+        label.setTag(index);label.setSelected(filter==index);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(44));
         p.rightMargin=dp(6);filters.addView(label,p);
-        label.setOnClickListener(v->{if(filter==index)return;Runnable change=()->{filter=index;galleryLimit=16;refreshFilters();renderGallery();};if(ads!=null)ads.category(change);else change.run();});
+        label.setOnClickListener(v->{if(filter==index)return;Runnable change=()->{if(filter==PetAlbum.FAVORITES){browseAlbum(index);return;}filter=index;galleryLimit=16;refreshFilters();renderGallery();};if(ads!=null)ads.category(change);else change.run();});
     }
-    private void refreshFilters(){for(int i=0;i<filters.getChildCount();i++){TextView v=(TextView)filters.getChildAt(i);boolean selected=i==filter;v.setSelected(selected);v.setTextColor(selected?WHITE:0xFFE5DFFF);v.setBackground(selected?gradient(new int[]{0xFF06BEFE,0xFF8555FF},17,0xFFA2E6FF):gradient(new int[]{0xFF293B80,0xFF423475},17,0xFF655BB6));}}
+    private void refreshFilters(){for(int i=0;i<filters.getChildCount();i++){TextView v=(TextView)filters.getChildAt(i);boolean selected=Integer.valueOf(filter).equals(v.getTag());v.setSelected(selected);v.setTextColor(selected?WHITE:0xFFE5DFFF);v.setBackground(selected?gradient(new int[]{0xFF06BEFE,0xFF8555FF},17,0xFFA2E6FF):gradient(new int[]{0xFF293B80,0xFF423475},17,0xFF655BB6));}}
     private void renderGallery(){
         galleryGeneration++;renderWorker.getQueue().clear();gallery.removeAllViews();
-        final int start=filter==12?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT+ThemeCatalog.AQUATIC_COUNT+ThemeCatalog.SPACE_COUNT+ThemeCatalog.EMOTION_COUNT:filter==11?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT+ThemeCatalog.AQUATIC_COUNT+ThemeCatalog.SPACE_COUNT:filter==10?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT+ThemeCatalog.AQUATIC_COUNT:filter==9?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT+ThemeCatalog.FOOD_COUNT:filter==8?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT+ThemeCatalog.FANTASY_COUNT:filter==7?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT+ThemeCatalog.FRUIT_COUNT:filter==6?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT+ThemeCatalog.BEAR_COUNT:filter==5?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT+ThemeCatalog.DOG_COUNT:filter==4?ThemeCatalog.COUNT+ThemeCatalog.KITTEN_COUNT:filter==3?ThemeCatalog.COUNT:filter==2?12:0;
-        final int count=filter==0?ThemeCatalog.COUNT+PremiumPacks.FIRST:filter==3?ThemeCatalog.KITTEN_COUNT:filter==4?ThemeCatalog.DOG_COUNT:filter==5?ThemeCatalog.BEAR_COUNT:filter==6?ThemeCatalog.FRUIT_COUNT:filter==7?ThemeCatalog.FANTASY_COUNT:filter==8?ThemeCatalog.FOOD_COUNT:filter==9?ThemeCatalog.AQUATIC_COUNT:filter==10?ThemeCatalog.SPACE_COUNT:filter==11?ThemeCatalog.EMOTION_COUNT:filter==12?ThemeCatalog.NATURE_COUNT:12;
+        boolean specific=filter>0&&filter<=PetAlbum.GROUPS;
+        int start=specific?PetAlbum.START[filter-1]:0;
+        int count=specific?PetAlbum.size(filter-1):PetAlbum.TOTAL;
         java.util.ArrayList<Integer> matches=new java.util.ArrayList<>();
         String query=normalizeSearch(searchText);
         for(int i=start;i<start+count;i++){
-            String name=getString(i<ThemeCatalog.COUNT?names[i]:newNames[i-ThemeCatalog.COUNT]);
+            if(!PetAlbum.accessible(this,i)||(filter==PetAlbum.FAVORITES&&!PetAlbum.favorite(this,i)))continue;
+            String name=designName(i);
             if(query.isEmpty()||normalizeSearch(name).contains(query))matches.add(i);
         }
         int totalMatches=matches.size();
         final int visibleCount=Math.min(totalMatches,galleryLimit);
         if(galleryCount!=null)galleryCount.setText(getString(R.string.gallery_result_count,visibleCount,totalMatches));
-        if(totalMatches==0){gallery.addView(text(getString(R.string.search_empty),14,WHITE,false),lp(-1,-2,12));if(ads!=null)ads.hosts(bannerSlot);return;}
+        if(specific){
+            int g=filter-1;
+            TextView stat=text(getString(PetAlbum.TITLES[g])+"  ·  "+PetAlbum.progress(this,g)+" / "+count+
+                (PetAlbum.earned(this,g)?"   ✦ "+getString(R.string.album_earned):""),14,PetAlbum.EDGE[g],true);
+            gallery.addView(stat,lp(-1,-2,4));
+        }
+        if(totalMatches==0){gallery.addView(text(getString(filter==PetAlbum.FAVORITES&&query.isEmpty()?R.string.album_empty:R.string.search_empty),14,WHITE,false),lp(-1,-2,12));if(ads!=null)ads.hosts(bannerSlot);return;}
         final BatteryState battery=liveBattery!=null?liveBattery:BatteryState.read(this);
         for(int line=0;line<(visibleCount+1)/2;line++){
             LinearLayout horizontal=row();
-            gallery.addView(horizontal,lp(-1,156,10));
+            gallery.addView(horizontal,lp(-1,206,10));
             for(int col=0;col<2;col++){
                 if(line*2+col>=visibleCount){
                     View empty=new View(this);horizontal.addView(empty,new LinearLayout.LayoutParams(0,-1,1));break;
@@ -1127,13 +1249,22 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                         if(!isFinishing()&&!isDestroyed()&&generation==galleryGeneration)image.setImageBitmap(bmp);
                     });
                 });
+                int tier=PetAlbum.rarity(catalogIndex);
+                LinearLayout tags=row();
+                TextView tierLabel=text((PetAlbum.seen(this,catalogIndex)?"✓  ":"")+getString(PetAlbum.LABELS[tier]),12,PetAlbum.COLORS[tier],true);
+                tierLabel.setGravity(Gravity.CENTER_VERTICAL);tierLabel.setPadding(dp(5),0,0,0);
+                tags.addView(tierLabel,new LinearLayout.LayoutParams(0,-1,1));
+                tags.addView(heart(catalogIndex),lp(48,48,0));
+                item.addView(tags,lp(-1,48,0));
                 item.addView(image,lp(-1,111,0));
                 TextView label=text(getString(catalogIndex<ThemeCatalog.COUNT?names[catalogIndex]:newNames[catalogIndex-ThemeCatalog.COUNT])+(chosen?"  ✓":""),11,WHITE,true);
                 label.setMaxLines(2);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setGravity(Gravity.CENTER);
                 item.addView(label,lp(-1,32,0));
                 item.setFocusable(true);
-                item.setContentDescription(label.getText());
+                item.setContentDescription(label.getText()+" · "+getString(PetAlbum.LABELS[tier]));
                 item.setOnClickListener(v->{
+                    if(!PetAlbum.accessible(this,catalogIndex)){collections();return;}
+                    recordDesign(catalogIndex);
                     selection=shownTheme;
                     ThemeCatalog.save(this,selection);
                     ThemeCatalog.setAuto(this,false);

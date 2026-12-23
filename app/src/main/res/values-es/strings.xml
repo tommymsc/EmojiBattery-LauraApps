@@ -334,4 +334,27 @@
     <string name="widget_no_motion">El widget muestra una imagen fija. Android actualiza la batería periódicamente y al conectar o desconectar el cargador. Para ver movimiento, usa el fondo en vivo.</string>
     <string name="widget_size_tip">El tamaño final depende de la cuadrícula de tu pantalla de inicio. Los cambios se aplican a los widgets del tamaño elegido.</string>
     <string name="widget_compact">El formato 1×1 reserva el espacio para la mascota y el porcentaje. Elige 2×2 o 4×1 para añadir hora y fecha.</string>
+    <string name="album_open">Mi álbum</string>
+    <string name="album_faves">Favoritos</string>
+    <string name="album_guide">Elige cada diseño una vez para ganar el marco de su colección. El corazón guarda favoritos sin cambiar tu mascota.</string>
+    <string name="album_empty">Toca el corazón de un diseño para guardarlo aquí.</string>
+    <string name="album_free">Gratis</string>
+    <string name="album_open_pack">Ver colección premium</string>
+    <string name="album_earned">Marco desbloqueado</string>
+    <string name="album_apply">Usar marco</string>
+    <string name="album_used">Marco activo</string>
+    <string name="album_reset">Marco clásico</string>
+    <string name="album_view">Explorar</string>
+    <string name="album_add">Añadir a favoritos</string>
+    <string name="album_remove">Quitar de favoritos</string>
+    <string name="album_new">¡Colección completa! Encuentra tu nuevo marco en Mi álbum.</string>
+    <string name="album_prizes">Marcos de colección</string>
+    <string name="album_unlocked">Desbloqueada</string>
+    <string name="album_premium">Completa un anuncio para desbloquear los tres diseños. Elige cada uno para ganar el marco.</string>
+    <string name="tier_common">Común</string>
+    <string name="tier_special">Especial</string>
+    <string name="tier_rare">Rara</string>
+    <string name="tier_epic">Épica</string>
+    <string name="tier_legend">Legendaria</string>
+    <string name="tier_myth">Mítica</string>
 </resources>

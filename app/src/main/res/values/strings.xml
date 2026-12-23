@@ -335,4 +335,27 @@
     <string name="widget_no_motion">The widget shows a still image. Android refreshes the battery periodically and when power connects or disconnects. For motion, use the live wallpaper.</string>
     <string name="widget_size_tip">Your home screen grid determines the final size. Changes apply to widgets of the selected size.</string>
     <string name="widget_compact">The 1×1 format keeps room for your pet and percentage. Choose 2×2 or 4×1 for time and date.</string>
+    <string name="album_open">My album</string>
+    <string name="album_faves">Favorites</string>
+    <string name="album_guide">Choose each design once to earn its collection frame. Hearts save favorites without changing your pet.</string>
+    <string name="album_empty">Tap a heart on a design to save it here.</string>
+    <string name="album_free">Free</string>
+    <string name="album_open_pack">View premium collection</string>
+    <string name="album_earned">Frame unlocked</string>
+    <string name="album_apply">Use frame</string>
+    <string name="album_used">Frame active</string>
+    <string name="album_reset">Standard frame</string>
+    <string name="album_view">Explore</string>
+    <string name="album_add">Add to favorites</string>
+    <string name="album_remove">Remove from favorites</string>
+    <string name="album_new">Collection complete! Find your new frame in My album.</string>
+    <string name="album_prizes">Collection frames</string>
+    <string name="album_unlocked">Unlocked</string>
+    <string name="album_premium">One completed ad unlocks all three designs. Choose each one to earn the frame.</string>
+    <string name="tier_common">Common</string>
+    <string name="tier_special">Special</string>
+    <string name="tier_rare">Rare</string>
+    <string name="tier_epic">Epic</string>
+    <string name="tier_legend">Legendary</string>
+    <string name="tier_myth">Mythic</string>
 </resources>

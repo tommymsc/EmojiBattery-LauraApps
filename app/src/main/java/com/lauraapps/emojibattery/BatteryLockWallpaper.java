@@ -179,7 +179,23 @@ public final class BatteryLockWallpaper {
         p.setStrokeWidth(charging?7f+4f*pulse:5f);
         int edge=charging?0xff68eaff:snapshot<0?0x99b4edff:tone;
         p.setShader(new LinearGradient(-315,-370,250,360,new int[]{0xeaffffff,edge,edge},null,CLAMP));
-        if(look[StudioDesign.BORDER]==1)c.drawRoundRect(frame,146,146,p);
+        if(look[StudioDesign.BORDER]==1){
+            int g=look[StudioDesign.FRAME]-1;
+            if(g>=0&&g<PetAlbum.GROUPS){
+                int a=PetAlbum.EDGE[g],b=PetAlbum.GLEAM[g];
+                p.setStrokeWidth(12);
+                p.setShader(new LinearGradient(-365,-365,365,365,new int[]{a,0xffffffff,b,a,b},null,CLAMP));
+                c.drawRoundRect(frame,146,146,p);
+                p.setStrokeWidth(3);
+                c.drawRoundRect(-350,-350,350,350,132,132,p);
+                p.setShader(null);p.setStyle(Paint.Style.FILL);
+                for(int k=-2;k<=2;k++){
+                    float x=k*36f,r=k==0?15:8;
+                    p.setColor(k%2==0?a:b);
+                    c.save();c.translate(x,-365);c.rotate(45);c.drawRect(-r,-r,r,r,p);c.restore();
+                }
+            }else c.drawRoundRect(frame,146,146,p);
+        }
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
         halo(c,p,0,-38,340,((look[StudioDesign.GLOW]*89/100)<<24)|0xfff4ef);
