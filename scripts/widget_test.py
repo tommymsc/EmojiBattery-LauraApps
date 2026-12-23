@@ -45,7 +45,7 @@ def tap(key,tries=4):
         for n in tree.iter('node'):
             if not any(key.lower() in n.get(k,'').lower() for k in ('text','content-desc')):continue
             a,b,c,d=map(int,re.findall(r'-?\d+',n.get('bounds')))
-            b=max(b,0);d=min(d,height)
+            b=max(b,0)
             if d-b<24:continue
             adb("shell","input","tap",str((a+c)//2),str((b+d)//2))
             time.sleep(1.2)
@@ -91,6 +91,7 @@ try:
     slide("Transparencia")
     verifyPet()
     snap("wide")
+    for i in range(3):assert "companion "+str(i) in adb("logcat","-d","-s","WidgetCheck:I")
     tap("Guardar")
     assert 'name="last" value="2"' in prefs(),prefs()
     assert 'name="clear2" value="0"' not in prefs(),prefs()
@@ -99,19 +100,26 @@ try:
     tap("Cancelar")
     assert 'name="clock2" value="true"' in prefs(),prefs()
     tap("Widgets ·")
-    tap("Añadir widget")
+    button=next(n for n in hierarchy().iter('node') if 'widget  ·  4×1' in n.get('text','').lower())
+    print("Action",button.attrib)
+    a,b,c,d=map(int,re.findall(r'-?\d+',button.get('bounds')))
+    adb('shell','input','tap',str((a+c)//2),str((b+d)//2))
     time.sleep(3)
     snap("pin")
     nodes=list(hierarchy().iter("node"))
     labels=[n.get("text","") for n in nodes if n.get("text")]
     print("Launcher response",labels[:12])
+    assert not any('Añadir widget  ·' in s for s in labels),labels
     if any('automatically' in s.lower() or s.lower()=='add' for s in labels):
         tap(next(s for s in labels if 'automatically' in s.lower() or s.lower()=='add'))
         time.sleep(4)
         adb("shell","input","keyevent","KEYCODE_HOME")
         time.sleep(2)
         snap("launcher")
-        assert "WideWidgetProvider" in adb("shell","dumpsys","appwidget")
+        widgets=adb("shell","dumpsys","appwidget")
+        print([s for s in widgets.splitlines() if 'WideWidgetProvider' in s][:5])
+        assert 'WideWidgetProvider' in widgets
+        verifyPet()
     else:
         print("No automatic confirmation control on this launcher")
     print("PASS all three RemoteViews, transparency, save and cancel")

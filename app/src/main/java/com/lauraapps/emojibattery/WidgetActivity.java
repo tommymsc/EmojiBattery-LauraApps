@@ -149,8 +149,16 @@ public final class WidgetActivity extends androidx.activity.ComponentActivity {
         worker.execute(()->{
             if(ticket!=request)return;
             RemoteViews views=sample.render(getApplicationContext(),wallpaper);
+            RemoteViews check=BuildConfig.DEBUG?sample.render(getApplicationContext(),true):null;
             runOnUiThread(()->{
                 if(ticket!=request||isDestroyed()||isFinishing())return;
+                if(BuildConfig.DEBUG&&check!=null){
+                    View companion=check.apply(this,preview);
+                    if(companion.findViewById(R.id.widget_image).getVisibility()!=View.GONE
+                            ||companion.findViewById(R.id.widget_clock).getVisibility()!=View.VISIBLE)
+                        throw new AssertionError("Duplicate pet in live mode");
+                    android.util.Log.i("WidgetCheck","companion "+sample.size);
+                }
                 preview.removeAllViews();
                 View view=views.apply(this,preview);
                 view.setOnClickListener(null);view.setClickable(false);
