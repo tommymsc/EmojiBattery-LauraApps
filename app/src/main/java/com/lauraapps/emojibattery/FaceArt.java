@@ -100,8 +100,11 @@ final class FaceArt {
         {60,49,88,42,77,56,6}, // royal_dragon
         {76,43,98,33,92,49,5}, // royal_unicorn
         {69,48,90,38,83,57,5}, // royal_phoenix
+        {45,61,83,61,64,71,6}, // moon bunny
+        {45,61,83,61,64,71,6}, // sun lion
     };
     static int index(int theme){
+        if(DailyArt.pet(theme)>=0)return 94+DailyArt.pet(theme);
         int i=ThemeCatalog.newIndex(theme);
         return i<0?ThemeCatalog.species(theme):12+i;
     }

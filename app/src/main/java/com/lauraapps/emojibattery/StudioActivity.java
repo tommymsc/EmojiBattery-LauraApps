@@ -78,7 +78,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
             page=state.getInt("page");
             imports.addAll(state.getStringArrayList("imports"));
             for(int i=0;i<=state.getInt("count");i++){
-                StudioDesign item=new StudioDesign();
+                StudioDesign item=new StudioDesign(original);
                 System.arraycopy(state.getIntArray("data"+i),0,item.v,0,item.v.length);
                 item.photo=state.getString("photo"+i,"");
                 if(i==state.getInt("count"))d=item;else history.add(item);
@@ -116,7 +116,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
         stage.addView(tools,new LinearLayout.LayoutParams(0,-2,1));
         summary=label("",15,true);tools.addView(summary);
         undo=button(tools,tr("Undo","Deshacer"),false,this::undo);
-        reset=button(tools,tr("Reset","Restablecer"),false,()->{remember();d=new StudioDesign();load();});
+        reset=button(tools,tr("Reset","Restablecer"),false,()->{remember();d=new StudioDesign();d.mint=original.mint;d.fireflies=original.fireflies;d.dance=original.dance;d.halo=original.halo;load();});
         tabs=box(true);root.addView(tabs,-1,-2);
         scroll=new ScrollView(this);controls=box(false);
         scroll.addView(controls,-1,-2);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -229,6 +229,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
                     remember();d.photo="";if(d.v[SCENE]==SeasonArt.PHOTO)d.v[SCENE]=0;load();
                 });
             }
+            if(DailyRewards.read(this).has(4))button(controls,getString(R.string.daily_sky),d.v[SCENE]==SeasonArt.DREAM,()->choose(SCENE,SeasonArt.DREAM));
             for(int i=0;i<SeasonArt.LAST;i+=2){
                 LinearLayout line=box(true);controls.addView(line,-1,-2);
                 for(int k=i;k<i+2;k++){int id=SeasonArt.option(k);button(line,getString(SeasonArt.label(id)),d.v[SCENE]==id,()->choose(SCENE,id));}
@@ -242,7 +243,10 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
             slider(GLOW,tr("Glow","Iluminación"),0,160,"%");
             controls.addView(label(getString(R.string.album_prizes),16,true),-1,-2);
             button(controls,getString(R.string.album_reset),d.v[FRAME]==0,()->choose(FRAME,0));
-            boolean any=false;
+            boolean any=DailyRewards.read(this).has(3);
+            if(any)button(controls,getString(R.string.daily_frame),d.v[FRAME]==17,()->{
+                remember();d.v[BORDER]=1;d.v[FRAME]=17;panel();show();
+            });
             for(int g=0;g<PetAlbum.GROUPS;g++)if(PetAlbum.earned(this,g)){
                 int n=g+1;any=true;
                 button(controls,"✦ "+getString(PetAlbum.TITLES[g]),d.v[FRAME]==n,()->{

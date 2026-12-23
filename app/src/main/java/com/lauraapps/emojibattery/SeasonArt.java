@@ -4,14 +4,14 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 
 final class SeasonArt {
-    static final int PHOTO=6;
+    static final int PHOTO=6,DREAM=15;
     private static final String[] FILES={"","snow","haunt","hearts","reef","sakura"};
     // ID 6 belongs to private photos saved by the previous version.
     static final int LAST=14;
     private static final int[] LABELS={R.string.scene_original,R.string.pack_snow,R.string.pack_haunt,
         R.string.pack_hearts,R.string.scene_reef,R.string.scene_sakura,R.string.studio_photo,
         R.string.scene_galaxy,R.string.scene_rain,R.string.scene_aurora,R.string.scene_beach,
-        R.string.scene_forest,R.string.scene_neon,R.string.scene_clouds,R.string.scene_volcano};
+        R.string.scene_forest,R.string.scene_neon,R.string.scene_clouds,R.string.scene_volcano,R.string.daily_sky};
     static int label(int id){return LABELS[id];}
     static int option(int index){return index<PHOTO?index:index+1;}
     private static final android.util.LruCache<Integer,Bitmap> cache=new android.util.LruCache<>(3);
@@ -26,6 +26,7 @@ final class SeasonArt {
         return available(context,context.getSharedPreferences("style",0).getInt("season",0));
     }
     static int available(Context context,int id){
+        if(id==DREAM)return DailyRewards.read(context).has(4)?DREAM:0;
         if(id==PHOTO){
             java.io.File file=StudioPhoto.file(context,context.getSharedPreferences("style",0).getString("portraitFile",""));
             return file!=null&&file.isFile()?PHOTO:0;
@@ -40,11 +41,11 @@ final class SeasonArt {
     static Bitmap current(Context context){return load(context,selected(context));}
     static synchronized Bitmap load(Context context,int id){
         if(id==PHOTO)return StudioPhoto.load(context,context.getSharedPreferences("style",0).getString("portraitFile",""));
-        if(id<=0||id>LAST)return null;
+        if(id<=0||id>DREAM)return null;
         Bitmap b=cache.get(id);
         if(b!=null)return b;
         if(id>PHOTO){
-            b=Landscapes.create(id);ids.put(b,id);cache.put(id,b);return b;
+            b=id==DREAM?DailyArt.sky():Landscapes.create(id);ids.put(b,id);cache.put(id,b);return b;
         }
         try(java.io.InputStream input=context.getAssets().open("scenes/"+FILES[id]+".webp")){
             b=BitmapFactory.decodeStream(input);

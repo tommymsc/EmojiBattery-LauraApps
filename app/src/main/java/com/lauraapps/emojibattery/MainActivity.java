@@ -87,7 +87,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     private final BroadcastReceiver live=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
-            if(DayPlan.time(intent)){refreshPeriod();return;}
+            if(DayPlan.time(intent)){refreshPeriod();updateDaily();return;}
             if(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())){
                 requestedPreview="";updatePreview();if(refreshDream!=null)refreshDream.run();
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
@@ -215,7 +215,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onResume(){
         userLeaving=false;
         externalScreen=false;
-        super.onResume();
+        super.onResume();updateDaily();
         resumed=true;
         if(ads!=null)ads.resume();
         if(!listening){
@@ -239,6 +239,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if(dailyDialog!=null)dailyDialog.dismiss();
         if(ratingDialog!=null)ratingDialog.dismiss();
         if(exitDialog!=null)exitDialog.dismiss();
         if(wallpaperDialog!=null)wallpaperDialog.dismiss();
@@ -341,6 +342,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             premium.setTextColor(0xffffe89b);
             premium.setOnClickListener(v->transition(this::collections));
             root.addView(premium,lp(-1,50,9));
+            dailyButton=action("",false,0);
+            dailyButton.setBackground(gradient(new int[]{0xff154b69,0xff483279},17,0xff64fce1));
+            dailyButton.setTextColor(0xffa4ffed);dailyButton.setTextSize(15);
+            dailyButton.setOnClickListener(v->openDaily());
+            root.addView(dailyButton,lp(-1,50,8));updateDaily();
             seasonButton();
             chargeButton();
             drawGallery();
@@ -805,6 +811,114 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         body.setPadding(dp(14),dp(16),dp(14),dp(12));pane.addView(body);
         AlertDialog d=new AlertDialog.Builder(this).setView(pane).setNegativeButton(android.R.string.cancel,null).create();
         d.show();return d;
+    }
+    private TextView dailyButton;
+    private AlertDialog dailyDialog;
+    private LinearLayout dailyBody;
+    private int dailyFocus;
+    private long dailyDate;
+    private void updateDaily(){
+        long today=DailyRewards.today();
+        DailyRewards state=DailyRewards.read(this);
+        if(dailyButton!=null)dailyButton.setText((state.ready(today)?"✦  ":"✓  ")+getString(R.string.daily_title)+"   "+state.count+" / 7    ›");
+        if(dailyDialog!=null&&dailyDialog.isShowing()&&dailyDate!=today){
+            dailyDate=today;dailyFocus=Math.min(6,state.count);renderDaily();
+        }
+    }
+    private void openDaily(){
+        if(dailyDialog!=null&&dailyDialog.isShowing())return;
+        DailyRewards state=DailyRewards.read(this);dailyDate=DailyRewards.today();
+        dailyFocus=state.ready(dailyDate)?state.count:Math.max(0,state.count-1);
+        dailyBody=col();dailyDialog=displayPanel(dailyBody);
+        dailyDialog.getButton(AlertDialog.BUTTON_NEGATIVE).setText(R.string.daily_back);
+        dailyDialog.setOnDismissListener(ignored->{
+            if(ads!=null)ads.cancelPack();
+            dailyDialog=null;dailyBody=null;
+        });
+        renderDaily();
+    }
+    private void useDaily(int day,boolean halo){
+        DailyRewards.apply(this,day,halo);
+        if(dailyDialog!=null)dailyDialog.dismiss();
+        selection=ThemeCatalog.load(this);previewValue=-1;
+        thumbnails.evictAll();requestedPreview="";
+        BatteryWidgetProvider.refreshAsync(this);
+        LockRefreshJob.refreshAsync(this);
+        enterEditor();
+        scroll.post(()->{if(heroArt!=null)scroll.scrollTo(0,Math.max(0,((View)heroArt.getParent()).getTop()-dp(12)));});
+    }
+    private void renderDaily(){
+        if(dailyDialog==null||!dailyDialog.isShowing()||isFinishing()||isDestroyed())return;
+        DailyRewards state=DailyRewards.read(this);
+        LinearLayout body=dailyBody;body.removeAllViews();
+        int focus=dailyFocus;
+        boolean ready=state.ready(DailyRewards.today());
+        body.addView(text(getString(R.string.daily_title)+"   "+state.count+" / 7",21,WHITE,true));
+        body.addView(text(getString(R.string.daily_hint),13,MUTED,false),lp(-1,-2,5));
+        if(!ready)body.addView(text(getString(state.count==7?R.string.daily_finished:R.string.daily_tomorrow),
+                14,0xff9fffdc,true),lp(-1,-2,6));
+        for(int n=0;n<7;n++){
+            final int day=n;
+            boolean earned=state.has(day),next=ready&&day==state.count;
+            int color=DailyRewards.COLORS[n];
+            LinearLayout card=col();
+            card.setPadding(dp(8),dp(6),dp(8),dp(6));
+            card.setBackground(gradient(new int[]{0xff242e69,0xff392765},16,
+                day==focus||next?color:0xff59508b));
+            body.addView(card,lp(-1,-2,7));
+            LinearLayout strip=row();card.addView(strip,lp(-1,-2,0));
+            strip.setGravity(Gravity.CENTER_VERTICAL);
+            if(n==2||n==6){
+                ImageView pet=new ImageView(this);
+                pet.setImageBitmap(DailyArt.portrait(n==2?0:1));strip.addView(pet,lp(42,42,0));
+            }else{
+                TextView token=text(new String[]{"●","✧","","◇","☾","♫",""}[n],25,color,true);
+                token.setGravity(Gravity.CENTER);strip.addView(token,lp(42,42,0));
+            }
+            LinearLayout copy=col();strip.addView(copy,new LinearLayout.LayoutParams(0,-2,1));
+            copy.addView(text(getString(R.string.daily_day,n+1)+(earned?"  ✓":""),12,color,true));
+            copy.addView(text(getString(DailyRewards.LABELS[n]),14,WHITE,true));
+            if(earned||next){
+                boolean active=earned&&DailyRewards.active(this,n);
+                int title=next?R.string.daily_claim:!active?R.string.daily_use:
+                        day==2||day==6?R.string.daily_active:R.string.daily_off;
+                TextView use=text(getString(title),13,0xff15163b,true);
+                use.setPadding(dp(5),0,dp(5),0);use.setGravity(Gravity.CENTER);
+                use.setBackground(solid(color,13));use.setFocusable(true);
+                strip.addView(use,lp(next?90:69,48,0));
+                use.setOnClickListener(v->{
+                    if(next){
+                        if(DailyRewards.collect(this,day))Toast.makeText(this,R.string.daily_saved,Toast.LENGTH_SHORT).show();
+                        dailyFocus=day;updateDaily();renderDaily();return;
+                    }
+                    if((day==0||day==4)&&DayPlan.read(this).enabled){
+                        new AlertDialog.Builder(this).setMessage(R.string.daily_manual)
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(android.R.string.ok,(d,w)->useDaily(day,false)).show();
+                    }else useDaily(day,false);
+                });
+            }
+            if(earned){
+                strip.setFocusable(true);
+                strip.setOnClickListener(v->{dailyFocus=day;renderDaily();});
+                if(day==focus){
+                    boolean has=state.halo(day);
+                    boolean active=getSharedPreferences("style",0).getInt("halo",0)==day+1;
+                    TextView extra=text("✧  "+getString(!has?R.string.daily_bonus:active?R.string.daily_remove_halo:R.string.daily_use_halo),14,color,true);
+                    extra.setGravity(Gravity.CENTER);extra.setBackground(solid(0xff191d4c,12));
+                    extra.setFocusable(true);card.addView(extra,lp(-1,48,6));
+                    extra.setOnClickListener(v->{
+                        if(has){useDaily(day,true);return;}
+                        new AlertDialog.Builder(this).setTitle(R.string.daily_watch).setMessage(R.string.daily_sure)
+                            .setNegativeButton(android.R.string.cancel,null)
+                            .setPositiveButton(R.string.daily_watch,(d,which)->{
+                                if(ads!=null&&dailyDialog!=null&&dailyDialog.isShowing())ads.halo(day,this::renderDaily);
+                                else Toast.makeText(this,R.string.premium_retry,Toast.LENGTH_SHORT).show();
+                            }).show();
+                    });
+                }
+            }
+        }
     }
     private void recordDesign(int id){
         if(PetAlbum.collect(this,id))
@@ -1292,7 +1406,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         section.setBackground(gradient(new int[]{0xFF282377,0xFF423390},20,0xFF8863DE));
         root.addView(section,lp(-1,-2,8));
         int ni=ThemeCatalog.newIndex(selection);
-        selectionLabel=text(getString(ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]),19,WHITE,true);
+        int dailyPet=DailyArt.pet(selection);
+        selectionLabel=text(getString(dailyPet>=0?(dailyPet==0?R.string.daily_blue:R.string.daily_gold):ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]),19,WHITE,true);
         selectionLabel.setContentDescription("selected_mascot_"+selection);
         section.addView(selectionLabel);
         if(SeasonArt.selected(this)==0){
@@ -1307,7 +1422,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             swatch.setContentDescription(getString(paletteNames[i]));
             colors.addView(swatch,new LinearLayout.LayoutParams(0,-1,1));
             swatch.setOnClickListener(v->{
-                selection=ThemeCatalog.withPalette(selection,index);
+                getSharedPreferences("style",0).edit().putBoolean("mintSky",false).apply();
+                requestedPreview="";selection=ThemeCatalog.withPalette(selection,index);
                 ThemeCatalog.save(this,selection);
                 ThemeCatalog.setAuto(this,false);
                 fillModes();

@@ -52,7 +52,8 @@ final class WidgetDesign {
             canvas.drawBitmap(scene,null,new RectF(x,y,x+bw,y+bh),p);
             canvas.drawColor(0x6508102e);
         }else{
-            p.setShader(new LinearGradient(0,0,w,h,new int[]{ThemeCatalog.background(theme),ThemeCatalog.accent(theme),0xff182055},null,Shader.TileMode.CLAMP));
+            boolean mint=StudioDesign.live(c).mint;
+            p.setShader(new LinearGradient(0,0,w,h,new int[]{mint?0xff063d54:ThemeCatalog.background(theme),mint?0xff55ffcd:ThemeCatalog.accent(theme),0xff182055},null,Shader.TileMode.CLAMP));
             canvas.drawRect(area,p);p.setShader(null);canvas.drawColor(0x74100e3a);
         }
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(4);p.setColor(0x97bcf6ff);

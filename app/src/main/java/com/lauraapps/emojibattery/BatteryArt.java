@@ -23,6 +23,7 @@ public final class BatteryArt {
         @Override protected int sizeOf(String key,Bitmap value){return value.getAllocationByteCount();}
     };
     private static Bitmap customMascot(Context context,int theme){
+        if(DailyArt.pet(theme)>=0)return DailyArt.portrait(DailyArt.pet(theme));
         String name=ThemeCatalog.assetName(theme);
         if(name==null)return null;
         Bitmap cached=customCache.get(name);

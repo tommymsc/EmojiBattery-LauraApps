@@ -63,7 +63,7 @@ final class PetAlbum {
     }
     static void migrate(Context c){
         if(data(c).getBoolean("initialized",false))return;
-        if(c.getSharedPreferences("style",0).contains("theme"))collect(c,index(ThemeCatalog.load(c)));
+        if(DailyArt.pet(ThemeCatalog.load(c))<0&&c.getSharedPreferences("style",0).contains("theme"))collect(c,index(ThemeCatalog.load(c)));
         data(c).edit().putBoolean("initialized",true).apply();
     }
 }

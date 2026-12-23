@@ -126,6 +126,7 @@ public final class BatteryLockWallpaper {
         int accent=ThemeCatalog.accent(theme),base=ThemeCatalog.background(theme);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
         StudioDesign design=position.design;
+        if(design.mint&&season==null){accent=0xff45ffda;base=0xff07536a;}
         int[] look=design.v;
         boolean warning=design.slot>=0&&DayPlan.low(snapshot);
         boolean solo=design.solo();
@@ -137,7 +138,7 @@ public final class BatteryLockWallpaper {
         }else if(season!=null){
             c.drawBitmap(season,null,new RectF(0,0,1000,height),p);
             halo(c,p,490,cy,410,(accent&0xffffff)|0x43000000);
-            if(pose!=null)pose.fx.paint(c,p,height,SeasonArt.identify(season),pose.seconds);
+            if(pose!=null)pose.fx.paint(c,p,height,look[StudioDesign.SCENE]==SeasonArt.DREAM?7:SeasonArt.identify(season),pose.seconds);
         }else{
             if(pose==null)classic(c,p,base,accent,cy,height);
             else pose.sky.draw(c,p,base,accent,height);
@@ -181,7 +182,12 @@ public final class BatteryLockWallpaper {
         p.setShader(new LinearGradient(-315,-370,250,360,new int[]{0xeaffffff,edge,edge},null,CLAMP));
         if(look[StudioDesign.BORDER]==1){
             int g=look[StudioDesign.FRAME]-1;
-            if(g>=0&&g<PetAlbum.GROUPS){
+            if(g==16){
+                p.setStrokeWidth(14);
+                p.setShader(new LinearGradient(-365,-320,365,320,new int[]{0xff68ffff,0xffcb91ff,0xffff91cd,0xffffdf79,0xff63fada},null,CLAMP));
+                c.drawRoundRect(frame,146,146,p);p.setStrokeWidth(3);
+                c.drawRoundRect(-348,-348,348,348,130,130,p);
+            }else if(g>=0&&g<PetAlbum.GROUPS){
                 int a=PetAlbum.EDGE[g],b=PetAlbum.GLEAM[g];
                 p.setStrokeWidth(12);
                 p.setShader(new LinearGradient(-365,-365,365,365,new int[]{a,0xffffffff,b,a,b},null,CLAMP));
@@ -204,6 +210,7 @@ public final class BatteryLockWallpaper {
         halo(c,p,0,1450,pose==null?260:260+pose.y*1.8f,0x90070b23);
         c.restore();
         }
+        DailyArt.effects(c,p,design,pose==null?0:pose.seconds);
         art=FaceArt.express(art,FaceArt.index(theme),DayPlan.mood(design.slot,snapshot,charging,progress>=0));
         if(!solo&&pose!=null)pose.chargeArt.draw(c,pose.effect,progress,false);
         float size=pose==null?(snapshot<0?590:520):(snapshot<0?524:474);
@@ -216,6 +223,11 @@ public final class BatteryLockWallpaper {
         float px=position.x+(pose==null?0:pose.x),py=position.y+(pose==null?0:pose.y);
         c.translate(Math.max(-79,Math.min(79,px)),Math.max(-87,Math.min(35,py)));
         if(pose!=null){
+            if(design.dance&&pose.action==null&&progress<0&&snapshot>15&&design.slot<2){
+                double phase=pose.seconds*4.6;
+                c.translate(22*(float)Math.sin(phase),-36*(float)Math.abs(Math.sin(phase)));
+                c.rotate(11*(float)Math.sin(phase),0,center);
+            }
             c.rotate(pose.angle,0,center);
         }
         if(pose!=null)pose.draw(c,p,art,dx,dy,center);

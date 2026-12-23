@@ -382,6 +382,14 @@ final class AdsController {
     private boolean rewardLoading;
     void cancelPack(){rewardRequest++;rewardLoading=false;}
     void unlock(int pack,Runnable refresh){
+        if(pack<0||pack>=PremiumPacks.COUNT||PremiumPacks.owned(activity,pack))return;
+        rewarded(pack,-1,refresh);
+    }
+    void halo(int day,Runnable refresh){
+        DailyRewards state=DailyRewards.read(activity);
+        if(state.has(day)&&!state.halo(day))rewarded(-1,day,refresh);
+    }
+    private void rewarded(int pack,int day,Runnable refresh){
         if(!usable()||rewardLoading||consentForm||consentPending||!usableForReturn()){
             Toast.makeText(activity,R.string.premium_retry,Toast.LENGTH_SHORT).show();return;
         }
@@ -423,11 +431,12 @@ final class AdsController {
                     try{ad.show(activity,reward->{
                         if(holder.earned)return;
                         holder.earned=true;
-                        PremiumPacks.grant(holder.app,holder.pack);
+                        if(day>=0)DailyRewards.grantHalo(holder.app,day);
+                        else PremiumPacks.grant(holder.app,holder.pack);
                         log("pack reward earned");
                         if(alive()){
                             refresh.run();
-                            Toast.makeText(activity,R.string.premium_yes,Toast.LENGTH_SHORT).show();
+                            Toast.makeText(activity,day>=0?R.string.daily_earned:R.string.premium_yes,Toast.LENGTH_SHORT).show();
                         }
                     });}catch(RuntimeException error){
                         showing=false;

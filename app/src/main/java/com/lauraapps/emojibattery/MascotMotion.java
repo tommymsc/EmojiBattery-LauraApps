@@ -18,7 +18,7 @@ final class MascotMotion {
     private float phase;
     MascotMotion(int theme){
         int index=ThemeCatalog.newIndex(theme);
-        id=index<0?ThemeCatalog.species(theme):index+12;
+        id=FaceArt.index(theme);
         String name=index<0?"":ThemeCatalog.NEW_MASCOTS[index];
         legacy=index<0;
         wings=id==6||name.matches(".*(bat|dragon|fairy|phoenix|cupid).*");
@@ -27,7 +27,9 @@ final class MascotMotion {
         swimmer=name.startsWith("aquatic_")||id==8;
         wave=name.matches(".*(wave|alien|burger|pizza|wizard|penguin|astronaut).*");
         ears=id<4||id==4||(index>=0&&index<=26)||name.matches(".*(bunny|reindeer|kitten|unicorn).*");
-        if(id==8)kind=AXO;
+        if(id==94)kind=HOP;
+        else if(id==95)kind=GLIDE;
+        else if(id==8)kind=AXO;
         else if(rest)kind=ROCK;
         else if(wings)kind=FLY;
         else if(name.contains("rocket")||name.contains("comet"))kind=DIVE;
