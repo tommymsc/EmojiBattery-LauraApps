@@ -413,7 +413,7 @@ final class AdsController {
                     rewardLoading=false;handler.removeCallbacks(fail);
                     showing=true;canReturn=false;
                     ad.setFullScreenContentCallback(new FullScreenContentCallback(){
-                        @Override public void onAdShowedFullScreenContent(){gate.fullscreen(now());saveGate();log("pack ad shown");}
+                        @Override public void onAdShowedFullScreenContent(){gate.fullscreen(now());saveGate();log(day>=0?"halo ad shown":"pack ad shown");}
                         @Override public void onAdFailedToShowFullScreenContent(AdError error){
                             showing=false;
                             if(alive()){Toast.makeText(activity,R.string.premium_retry,Toast.LENGTH_SHORT).show();refresh.run();}
@@ -433,7 +433,7 @@ final class AdsController {
                         holder.earned=true;
                         if(day>=0)DailyRewards.grantHalo(holder.app,day);
                         else PremiumPacks.grant(holder.app,holder.pack);
-                        log("pack reward earned");
+                        log(day>=0?"halo reward earned":"pack reward earned");
                         if(alive()){
                             refresh.run();
                             Toast.makeText(activity,day>=0?R.string.daily_earned:R.string.premium_yes,Toast.LENGTH_SHORT).show();
