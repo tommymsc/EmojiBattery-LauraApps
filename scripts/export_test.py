@@ -93,8 +93,17 @@ try:
     snap("chooser")
     assert "ChooserActivity" in adb("shell","dumpsys","activity","activities")
     back()
-    tap("Crear video")
-    tap("Cancelar",1)
+    # Query bounds before encoding. A fresh dump waits for the progress text
+    # to stop changing, by which point fast devices have completed the movie.
+    tree=hierarchy()
+    def center(label):
+        n=next(n for n in tree.iter('node') if label in n.get('text',''))
+        a,b,c,d=map(int,re.findall(r'-?\d+',n.get('bounds')))
+        return f"{(a+c)//2} {(b+d)//2}"
+    create=center("Crear video")
+    cancel=center("Compartir imagen")
+    adb("shell",f"input tap {create}; sleep 0.35; input tap {cancel}")
+    time.sleep(1)
     check("PNG")
     tap("Crear video")
     for _ in range(75):
@@ -116,6 +125,9 @@ try:
     back()
     print("PASS image, cancel, video, chooser and document picker")
 finally:
+    if not __import__('os').path.exists("design.mp4"):
+        try:pull("mp4")
+        except Exception:pass
     print(adb('logcat','-d','-s','EmojiExport:W','AndroidRuntime:E')[-2200:])
     snap("last")
     adb("shell","svc","wifi","enable")
