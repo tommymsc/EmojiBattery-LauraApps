@@ -440,7 +440,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
 
     private void openListing(){
         android.net.Uri page=android.net.Uri.parse("https://play.google.com/store/apps/details")
-                .buildUpon().appendQueryParameter("id",getPackageName()).build();
+                .buildUpon().appendQueryParameter("id","com.lauraapps.EmojiBatteryDIYWidgets").build();
         Intent intent=new Intent(Intent.ACTION_VIEW,page).setPackage("com.android.vending");
         try {openExternal(intent);}
         catch(android.content.ActivityNotFoundException | SecurityException unavailable){

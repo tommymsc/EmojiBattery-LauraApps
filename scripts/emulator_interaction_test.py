@@ -35,7 +35,7 @@ def locate(key):
                 adb("shell","input","tap",str((x1+x2)//2),str((y1+y2)//2))
                 print("Recovered from external Pixel Launcher ANR",flush=True)
                 time.sleep(2)
-                adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
+                adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets.preview43/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
                 tree=hierarchy()
                 break
     for n in tree.iter("node"):
@@ -65,8 +65,8 @@ def tap(key,direction="down"):
     adb("shell","input","tap",str(x),str(y))
     time.sleep(1)
 
-adb("shell","am","force-stop","com.lauraapps.EmojiBatteryDIYWidgets")
-adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
+adb("shell","am","force-stop","com.lauraapps.EmojiBatteryDIYWidgets.preview43")
+adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets.preview43/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
 with open("qa-opening.png","wb") as shot:
     time.sleep(1)
     subprocess.run(["adb","exec-out","screencap","-p"],stdout=shot,check=True,timeout=30)
@@ -320,10 +320,10 @@ pick_language("English")
 assert "Back to gallery" in seek("back_to_gallery","up")[0]
 tap("back_to_gallery","up")
 assert seek("edit_selected_mascot","up"), "Gallery did not reopen"
-assert adb("shell","pidof","com.lauraapps.EmojiBatteryDIYWidgets").strip(), "App stopped"
+assert adb("shell","pidof","com.lauraapps.EmojiBatteryDIYWidgets.preview43").strip(), "App stopped"
 print("PASS: gallery/editor navigation, automatic and fixed mode, preview level controls, return to gallery")
 
-pkg="com.lauraapps.EmojiBatteryDIYWidgets"
+pkg="com.lauraapps.EmojiBatteryDIYWidgets.preview43"
 for use in (2,3,4):
     adb("shell","am","force-stop",pkg)
     adb("shell","am","start","-W","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")

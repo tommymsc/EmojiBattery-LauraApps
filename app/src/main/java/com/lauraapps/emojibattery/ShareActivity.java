@@ -183,7 +183,7 @@ public final class ShareActivity extends androidx.activity.ComponentActivity {
     private void share(){
         Uri uri=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".wallpaper",clip==null?png:clip);
         Intent intent=new Intent(Intent.ACTION_SEND).setType(mime()).putExtra(Intent.EXTRA_STREAM,uri)
-            .putExtra(Intent.EXTRA_TEXT,"https://play.google.com/store/apps/details?id="+getPackageName())
+            .putExtra(Intent.EXTRA_TEXT,"https://play.google.com/store/apps/details?id=com.lauraapps.EmojiBatteryDIYWidgets")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         intent.setClipData(ClipData.newUri(getContentResolver(),"Emoji Battery",uri));
         try{shared.add(clip==null?png:clip);startActivity(Intent.createChooser(intent,send.getText()));}catch(ActivityNotFoundException e){failure(generation);}

@@ -2,7 +2,7 @@
 import subprocess, time
 from pathlib import Path
 import re, xml.etree.ElementTree as ET
-pkg='com.lauraapps.EmojiBatteryDIYWidgets'
+pkg='com.lauraapps.EmojiBatteryDIYWidgets.preview43'
 activity=pkg+'/com.lauraapps.emojibattery.MainActivity'
 def adb(*args):
     return subprocess.check_output(['adb',*args],timeout=40,text=True)

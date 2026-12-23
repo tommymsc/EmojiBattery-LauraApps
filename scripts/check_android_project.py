@@ -117,7 +117,7 @@ assert not (app/'res/layout/native_ad_gallery.xml').exists()
 assert re.search(r"applicationId\s+'com\.lauraapps\.EmojiBatteryDIYWidgets'",gradle)
 assert re.search(r"namespace\s+'com\.lauraapps\.emojibattery'",gradle)
 assert 'minifyEnabled true' in gradle and 'shrinkResources true' in gradle
-assert 'com.lauraapps.EmojiBatteryDIYWidgets/com.lauraapps.emojibattery.MainActivity' in (root/'scripts/emulator_interaction_test.py').read_text()
+assert 'com.lauraapps.EmojiBatteryDIYWidgets.preview43/com.lauraapps.emojibattery.MainActivity' in (root/'scripts/emulator_interaction_test.py').read_text()
 assert "com.lauraapps.EmojiBatteryDIYWidgets" in (root/'.github/workflows/android.yml').read_text()
 
 assert "androidx.fragment:fragment:1.8.9" in gradle

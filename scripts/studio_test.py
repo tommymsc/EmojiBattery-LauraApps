@@ -26,7 +26,7 @@ adb("logcat","-c")
 sizes = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))
 width, height = map(int, sizes[-1])
 
-pkg='com.lauraapps.EmojiBatteryDIYWidgets'
+pkg='com.lauraapps.EmojiBatteryDIYWidgets.preview43'
 def start():
     adb("shell","am","force-stop",pkg)
     adb("shell","am","start","-W","-a","android.intent.action.MAIN","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
