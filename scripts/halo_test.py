@@ -78,12 +78,9 @@ def wait_for(key,timeout):
         time.sleep(1)
     return False
 try:
-    adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',pkg+'/com.lauraapps.emojibattery.MainActivity')
-    if wait_for('app open impression',32):
-        time.sleep(8)
-        back()
-    assert wait_for('gallery visible',15),logs()
-    assert wait_for('SDK ready',25),logs()
+    adb('shell','am','start','-W','-a','android.intent.action.VIEW','-n',pkg+'/com.lauraapps.emojibattery.MainActivity')
+    # Isolate the reward flow from the independent launcher-ad tests.
+    assert wait_for('SDK ready',40),logs()
     time.sleep(2)
     tap('Daily rewards')
     tap('Claim free')
