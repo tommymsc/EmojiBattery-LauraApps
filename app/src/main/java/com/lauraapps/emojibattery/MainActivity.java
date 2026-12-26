@@ -1540,7 +1540,34 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         FrameLayout field=new FrameLayout(this);
         page.addView(field,new LinearLayout.LayoutParams(-1,0,1));
         android.content.SharedPreferences positions=getSharedPreferences("mini_pet_preview",MODE_PRIVATE);
-        class Pet extends ImageView {
+        final int petTheme=selection;
+        final android.graphics.Bitmap portrait=BatteryArt.portrait(getApplicationContext(),petTheme);
+        final android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
+        class Pet extends View {
+            final MascotMotion motion=new MascotMotion(petTheme);
+            final Mood.Timeline time=new Mood.Timeline();
+            final android.graphics.Paint ink=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
+            final android.graphics.RectF rect=new android.graphics.RectF();
+            final long start=android.os.SystemClock.uptimeMillis();
+            @Override protected void onDraw(android.graphics.Canvas c){
+                if(portrait==null)return;
+                float half=getWidth()*.42f;
+                c.save();c.translate(getWidth()*.5f,getHeight()*.5f);
+                if(!android.animation.ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode())){
+                    rect.set(-half,-half,half,half);
+                    c.drawBitmap(portrait,null,rect,ink);
+                }else{
+                    BatteryState state=liveBattery;
+                    long now=android.os.SystemClock.uptimeMillis()-start;
+                    motion.perform(time,now,state==null?65:state.percent,state!=null&&state.charging);
+                    c.translate(motion.x*half/420f,motion.y*half/420f);
+                    c.rotate(motion.angle);
+                    ink.setColor(Color.WHITE);
+                    motion.draw(c,ink,portrait,half,half,0);
+                    if(isShown()&&getWindowVisibility()==VISIBLE)postInvalidateDelayed(42);
+                }
+                c.restore();
+            }
             float xRatio=positions.getFloat("x",1f),yRatio=positions.getFloat("y",0f);
             float startX,startY,downX,downY,oldX,oldY;
             boolean moved;
@@ -1550,7 +1577,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             void place(){setX(xRatio*rangeX());setY(yRatio*rangeY());}
             void dock(){xRatio=1f;yRatio=0f;place();}
             @Override public boolean performClick(){
-                super.performClick();dock();return true;
+                super.performClick();dock();
+                motion.trigger(PetGesture.HELLO,1,android.os.SystemClock.uptimeMillis()-start);
+                invalidate();return true;
             }
             @Override public boolean onTouchEvent(android.view.MotionEvent e){
                 switch(e.getActionMasked()){
@@ -1580,8 +1609,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         Pet pet=new Pet();
         pet.setContentDescription(es?"Mini mascota. Toca para volver a la esquina superior derecha":"Mini pet. Tap to return to the top right");
         pet.setClickable(true);
-        pet.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        pet.setImageBitmap(BatteryArt.portrait(getApplicationContext(),selection));
+
         field.addView(pet,new FrameLayout.LayoutParams(dp(48),dp(48)));
         pet.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->pet.place());
         field.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->pet.place());
