@@ -1,5 +1,11 @@
 package com.lauraapps.emojibattery;
 
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+
 /** Closed trajectories in scene units. Palette changes never change a pet's gait. */
 final class MascotMotion {
     static final int SWIM=0, ORBIT=1, HOP=2, ROCK=3, DRIFT=4, DIVE=5,
@@ -15,7 +21,24 @@ final class MascotMotion {
     private static final int N=16;
     private final float[] vertices=new float[2*(N+1)*(N+1)];
     private final boolean wings,streamers,ears,wave,rest,swimmer,legacy;
-    private float phase;
+    private float phase,localTime;
+    private PetRig rig;
+    private boolean planted(){return id<12||id==12||id==27||id==52||id==56;}
+    private void settle(){
+        // Keep a grounded stance between gestures. Flight and swimming keep their lift.
+        float restBeat=.5f+.5f*sin(localTime*1.17f+id*.72f);
+        float drive=.38f+.62f*restBeat*restBeat;
+        boolean floor=planted();
+        float breath=sin(localTime*2.13f+.22f*sin(localTime*.91f)+id);
+        x*=floor?.055f:drive*.53f;
+        y*=floor?.05f:(kind==HOP||kind==BOUNCE?.87f:.61f);
+        angle*=floor?.055f:.34f*drive;
+        wide=1+(wide-1)*(floor?.08f:.48f);
+        tall=1+(tall-1)*(floor?.08f:.48f);
+        if(!floor){tall+=.012f*breath;wide-=.005f*breath;}
+        if(kind==FLY)y+=6*sin(localTime*8.1f-.85f);
+        if(id==60)y+=11*sin(localTime*3.15f-.7f);
+    }
     MascotMotion(int theme){
         int index=ThemeCatalog.newIndex(theme);
         id=FaceArt.index(theme);
@@ -98,6 +121,7 @@ final class MascotMotion {
         effect=progress<0?ChargeCue.OFF:fx;
         mood=DayPlan.mood(timer.slot,level,charging,effect!=ChargeCue.OFF);
         sample(timer.tick(ms,mood));
+        settle();
         seconds=ms*.001f;
         burst=effect==ChargeCue.FULL&&progress<.8f?progress/.8f:-1;
         energy=mood==Mood.ASLEEP?.06f:mood==Mood.SAD?.25f:mood==Mood.YAWN?.35f:mood==Mood.REST?.58f:1;
@@ -127,7 +151,7 @@ final class MascotMotion {
             case CHARGE:y-=6*breath;break;
             default:break;
         }
-        if(timer.slot==0&&mood==Mood.BRIGHT&&action==null){
+        if(!planted()&&timer.slot==0&&mood==Mood.BRIGHT&&action==null){
             float hello=seconds%9f;
             if(hello<1.65f){
                 float lift=sin(hello*1.904f);
@@ -152,6 +176,7 @@ final class MascotMotion {
     }
     void sample(long ms){
         seconds=ms*.001f;
+        localTime=seconds;
         float f=(ms%period)/(float)period;
         float t=phase=f*6.2831853f;
         float a=sin(t),b=sin(t*.5f)*sin(t*.5f),s=sin(2*t),q=sin(3*t);
@@ -192,7 +217,7 @@ final class MascotMotion {
     private static float sin(float x){return (float)Math.sin(x);}
     // Local displacements in texture space. Anchor the battery and preserve the face.
     void pose(float dx,float dy,float center){
-        float breath=sin(phase)*(rest?.021f:.011f);
+        float breath=sin(localTime*2.08f+id*.5f)*(rest?.018f:.013f);
         float impact=0;
         float flap=sin(phase*4+.32f*sin(phase*2));
         float gesture=sin(phase*3)*ramp(sin(phase)*1.6f);
@@ -213,7 +238,8 @@ final class MascotMotion {
                 }
                 if(ears&&!rest){
                     float tip=ramp((.32f-v)*4)*ramp(side*6);
-                    float twitch=sin(phase*6)*ramp((u<0?1:-1)*direction*sin(phase)*2-1);
+                    float impulse=localTime*1.14f+id*.61f+(u<0?0:.31f);
+                    float twitch=sin(impulse*12)*ramp((sin(impulse)-.84f)*6.25f);
                     X+=tip*twitch*.043f;Y+=tip*.027f*twitch;
                 }
                 if(wings){
@@ -246,9 +272,15 @@ final class MascotMotion {
         }
     }
     void draw(android.graphics.Canvas canvas,android.graphics.Paint paint,android.graphics.Bitmap art,float dx,float dy,float center){
-        pose(dx,dy,center);
+        if(rig==null)rig=new PetRig(id);
+        if(!rig.active())pose(dx,dy,center);
         canvas.translate(0,center);canvas.scale(wide,tall);canvas.translate(0,-center);
-        canvas.drawBitmapMesh(art,N,N,vertices,0,null,0,paint);
+        if(rig.active()){
+            canvas.save();
+            canvas.translate(-dx,center-dy);canvas.scale(dx/128f,dy/128f);
+            rig.draw(canvas,paint,art,localTime,Math.max(energy,response),waveHand);
+            canvas.restore();
+        }else canvas.drawBitmapMesh(art,N,N,vertices,0,null,0,paint);
         if(mood==Mood.SAD||mood==Mood.YAWN||mood==Mood.BRIGHT||mood==Mood.FULL||mood==Mood.CHARGE){
             int[] a=FaceArt.marks(id);
             canvas.save();canvas.translate(-dx,center-dy);canvas.scale(dx/64,dy/64);
@@ -275,5 +307,154 @@ final class MascotMotion {
             }
             canvas.restore();paint.setColor(0xffffffff);
         }
+    }
+}
+
+// Joint coordinates are in the source illustration's 256-unit square.
+// Only the moving limbs are cut out. The torso is never stretched with a wing.
+final class PetRig {
+    private static final int PAW=0, WING=1, EAR=2, HEAD=3, FOOT=4;
+    private static final class Joint {
+        final Path cut=new Path();
+        final float x,y,side;
+        final int type;
+        Joint(int type,float x,float y,float... points){
+            this.x=x;this.y=y;this.type=type;side=x<128?-1:1;
+            cut.moveTo(points[0],points[1]);
+            for(int i=2;i<points.length;i+=2)cut.lineTo(points[i],points[i+1]);
+            cut.close();
+        }
+    }
+    private final java.util.ArrayList<Joint> joints=new java.util.ArrayList<>();
+    private final RectF bounds=new RectF(0,0,256,256);
+    private final Path bell=new Path(),strand=new Path();
+    private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final int id;
+    private final boolean jelly;
+    private final int[] colors={0xff80f4ff,0xffffa1ef,0xffbca7ff,0xffffc0ed,0xff86ebff,0xffffabe2,0xff80f4ff};
+    private void add(int type,int x,int y,float... p){joints.add(new Joint(type,x,y,p));}
+    PetRig(int id){
+        this.id=id;
+        jelly=id==60;
+        switch(id){
+            case 56: // Chef gloves and sneakers
+                add(PAW,43,153,0,96,39,96,41,123,47,130,49,145,41,155,27,169,0,169);
+                add(PAW,206,152,210,98,256,98,256,170,219,169,202,152,198,141,202,130,209,123);
+                add(FOOT,94,219,32,219,117,219,117,256,32,256);
+                add(FOOT,148,219,122,219,194,219,194,256,122,256);
+                break;
+            case 52:
+                add(PAW,57,154,15,119,43,117,58,134,62,151,53,163,17,162);
+                add(PAW,193,154,186,151,191,130,204,117,236,118,236,164,201,162);
+                break;
+            case 65:
+                add(PAW,102,164,52,138,70,132,83,135,95,146,105,155,96,173,68,175,53,159);
+                add(FOOT,109,214,70,210,122,217,120,256,70,256);
+                add(FOOT,149,214,132,217,180,210,180,256,133,256);
+                break;
+            case 85:
+                add(WING,96,172,0,133,64,132,74,152,91,162,111,168,96,189,81,202,80,225,0,225);
+                add(WING,184,165,174,161,192,151,204,130,256,131,256,220,188,220,182,193,174,177);
+                break;
+            case 49:
+                add(WING,95,157,0,124,79,126,89,139,103,145,98,160,76,174,10,176);
+                add(WING,175,155,166,143,184,139,198,126,256,124,256,189,187,186,177,164);
+                break;
+            case 27:
+                add(EAR,53,85,0,43,58,47,65,76,60,98,55,123,61,147,0,161);
+                add(EAR,201,85,194,48,256,47,256,166,199,151,194,126,192,96);
+                break;
+            case 12:
+                add(HEAD,128,155,0,0,256,0,256,155,201,156,179,169,157,166,138,162,117,164,98,158,86,166,52,168,0,164);
+                break;
+            case 60:
+                bell.moveTo(0,0);bell.lineTo(256,0);bell.lineTo(256,119);
+                bell.lineTo(212,119);bell.quadTo(199,126,186,114);
+                bell.quadTo(170,131,148,116);bell.quadTo(132,109,119,120);
+                bell.quadTo(102,129,86,116);bell.quadTo(71,126,60,119);
+                bell.lineTo(0,119);bell.close();break;
+            case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 11:
+                // Hold the battery and paws still while the head looks around.
+                int h=id==2?173:id==3?154:id==5?155:id==7?154:id==8?150:id==9?154:id==11?148:165;
+                int l=id==2?41:id==3?75:id==6?46:id==7?41:id==11?59:92;
+                int r=id==2?205:id==7?222:245;
+                add(HEAD,128,h,0,0,256,0,256,h-20,r,h-20,r-8,h-30,r-28,h-32,r-45,h-22,r-50,h-7,l+61,h-4,l+49,h-19,l+31,h-24,l+13,h-20,l,h-5,0,h-5);
+                break;
+            case 10:
+                add(HEAD,132,133,0,0,256,0,256,76,209,87,174,102,141,116,117,128,86,134,0,135);break;
+            default:break;
+        }
+    }
+    boolean active(){return jelly||!joints.isEmpty();}
+    private static float s(float v){return (float)Math.sin(v);}
+    private static float pulse(float t,float center,float half){
+        float p=Math.max(0,1-Math.abs(t-center)/half);
+        return p*p*(3-2*p);
+    }
+    void draw(Canvas c,Paint p,Bitmap art,float time,float energy,float hand){
+        if(jelly){swim(c,p,art,time,energy);return;}
+        float loop=(time+id*.37f)%7.9f;
+        float watch=pulse(loop,1.4f,1.25f)-.84f*pulse(loop,4.7f,1.65f);
+        float wave=pulse(loop,1.45f,1.42f)+.72f*pulse(loop,5.6f,.99f);
+        float flap=s(time*8.1f+.48f*s(time*2.7f));
+        float glide=.98f-.81f*pulse(loop,4.3f,1.46f);
+        c.save();
+        for(int i=0;i<joints.size();i++)c.clipOutPath(joints.get(i).cut);
+        c.drawBitmap(art,null,bounds,p);c.restore();
+        for(int i=0;i<joints.size();i++){
+            Joint j=joints.get(i);
+            float side=j.side,angle=0,scale=1,dy=0;
+            switch(j.type){
+                case PAW:
+                    float hi=side<0?wave:pulse(loop,3.3f,1.16f);
+                    angle=-side*(4*s(time*3.3f)+hi*(16+18*s(time*12+side)) + hand*24);break;
+                case FOOT:
+                    angle=side*(id==65?10*s(time*3.5f+side):13*pulse(loop,side<0?2.7f:3.18f,.35f));break;
+                case WING:
+                    angle=-side*(glide*flap*22+hand*12);
+                    scale=1-.21f*glide*(1-s(time*8.1f-.63f))*.5f;break;
+                case EAR:
+                    angle=-side*(3+3*s(time*2+side)+pulse(loop,side<0?2.1f:2.34f,.7f)*(12+11*s(time*13+side))+hand*14);break;
+                case HEAD:
+                    angle=watch*(id<12?3.2f:5.5f)+1.2f*s(time*2.1f)+hand*4;
+                    dy=-1.8f*(1+s(time*2.1f));break;
+                default:break;
+            }
+            // Keep a narrow strip of the original joint behind the rotating limb.
+            c.save();
+            if(j.type==HEAD){
+                c.clipRect(0,j.y-46,256,j.y+6);
+            }else{
+                c.clipRect(j.x-11,j.y-11,j.x+11,j.y+11);
+            }
+            c.clipPath(j.cut);c.drawBitmap(art,null,bounds,p);c.restore();
+            c.save();c.translate(0,dy*energy);c.rotate(angle*energy,j.x,j.y);
+            c.scale(1+(scale-1)*energy,1,j.x,j.y);c.clipPath(j.cut);
+            c.drawBitmap(art,null,bounds,p);c.restore();
+        }
+    }
+    private void swim(Canvas c,Paint p,Bitmap art,float t,float energy){
+        // Seven independent chains. Each segment follows the preceding one at fixed length.
+        float phase=t*3.15f+.33f*s(t*3.15f);
+        brush.setStyle(Paint.Style.STROKE);brush.setStrokeCap(Paint.Cap.ROUND);
+        brush.setStrokeJoin(Paint.Join.ROUND);
+        for(int i=0;i<7;i++){
+            float side=(i-3)/3f,x=128+side*60,y=101;
+            strand.rewind();strand.moveTo(x,y);
+            for(int k=0;k<18;k++){
+                float u=k/17f;
+                float a=side*(.44f-.31f*u)+(.15f+.52f*energy)*s(phase-5.4f*u+i*1.35f)
+                    +.22f*s(9*u+i*2-t*1.6f);
+                float len=8.4f-2.3f*Math.abs(side);
+                x+=len*s(a);y+=len*(float)Math.cos(a);
+                strand.lineTo(x,y);
+            }
+            brush.setStrokeWidth(i%2==0?12:17);brush.setColor(0x885f277c);c.drawPath(strand,brush);
+            brush.setStrokeWidth(i%2==0?9:14);brush.setColor(colors[i]);c.drawPath(strand,brush);
+            brush.setStrokeWidth(2.6f);brush.setColor(0xbaffffff);c.drawPath(strand,brush);
+            brush.setStyle(Paint.Style.FILL);brush.setColor(colors[i]);c.drawCircle(x,y,5,brush);
+            brush.setColor(0xfffffde6);c.drawCircle(x-1,y-1,2,brush);brush.setStyle(Paint.Style.STROKE);
+        }
+        c.save();c.clipPath(bell);c.drawBitmap(art,null,bounds,p);c.restore();
     }
 }
