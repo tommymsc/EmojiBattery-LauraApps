@@ -5,7 +5,7 @@ import java.io.*;
 /** Debug emulator capture. Triggered only by a marker in private app storage. */
 final class MotionReview {
     static void render(android.content.Context context){
-        int[] list={0,48,44,73,4,78};
+        int[] list={0,48,44,73,15,53};
         Bitmap[] art=new Bitmap[list.length];
         MascotMotion[] poses=new MascotMotion[list.length];
         for(int i=0;i<list.length;i++){
@@ -20,6 +20,41 @@ final class MotionReview {
         File dest=new File(context.getFilesDir(),"review");
         if(!dest.isDirectory()&&!dest.mkdirs())return;
         try{
+            // Exercise the actual articulated renderer without world translation or charge effects.
+            Bitmap samples=Bitmap.createBitmap(960,1200,Bitmap.Config.ARGB_8888);
+            Canvas proof=new Canvas(samples);
+            samples.eraseColor(0xff352853);
+            Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+            int[] tests={0,1,2,3,4,5,6,7,8,9,10,11,12,27,49,52,56,60,65,85};
+            Bitmap local=Bitmap.createBitmap(120,120,Bitmap.Config.ARGB_8888);
+            Canvas scene=new Canvas(local);
+            int[] before=new int[14400],after=new int[14400];
+            for(int row=0;row<tests.length;row++){
+                int id=tests[row],theme=id<12?id:ThemeCatalog.defaultNewTheme(id-12);
+                Bitmap image=BatteryArt.portrait(context,theme);
+                MascotMotion pose=new MascotMotion(theme);
+                if(pose.id!=id||image==null)throw new AssertionError("wrong pet "+id);
+                int best=0;
+                for(int k=0;k<4;k++){
+                    local.eraseColor(0xff352853);
+                    pose.sample(k*430L);
+                    pose.wide=pose.tall=1;
+                    scene.save();scene.translate(60,60);pen.setColor(Color.WHITE);
+                    pose.draw(scene,pen,image,54,54,0);scene.restore();
+                    local.getPixels(k==0?before:after,0,120,0,0,120,120);
+                    if(k>0){
+                        int count=0;
+                        for(int q=0;q<before.length;q++)if(before[q]!=after[q])count++;
+                        best=Math.max(best,count);
+                    }
+                    proof.drawBitmap(local,(row%2*4+k)*120,row/2*120,null);
+                }
+                if(best<40)throw new AssertionError("static joint pose "+id);
+            }
+            try(FileOutputStream out=new FileOutputStream(new File(dest,"rigs.jpg"))){
+                samples.compress(Bitmap.CompressFormat.JPEG,93,out);
+            }
+            android.util.Log.i("MotionReview","20 joint checks passed");
             for(int n=0;n<frames*6;n++){
                 for(int i=0;i<list.length;i++){
                     canvas.save();canvas.translate((i%2)*360,(i/2)*360);canvas.clipRect(0,0,360,360);
