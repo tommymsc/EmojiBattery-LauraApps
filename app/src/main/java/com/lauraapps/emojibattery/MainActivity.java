@@ -335,6 +335,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 studio.launch(new Intent(this,StudioActivity.class).putExtra("theme",selection));
             });
             boolean spanish="es".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+            TextView miniPet=action(spanish?"Mini mascota · Vista previa":"Mini pet · Preview",false,0);
+            miniPet.setMinHeight(dp(48));
+            root.addView(miniPet,lp(-1,-2,8));
+            miniPet.setOnClickListener(v->previewMiniPet(spanish));
             TextView export=action(spanish?"Compartir diseño":"Share design",false,0);
             export.setMinHeight(dp(48));root.addView(export,lp(-1,-2,8));
             export.setOnClickListener(v->{
@@ -1525,5 +1529,105 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             prefs.edit().remove("requested_at").apply();
         }
         Toast.makeText(this,R.string.manual_pin,Toast.LENGTH_LONG).show();
+    }
+
+    private void previewMiniPet(boolean es){
+        android.app.Dialog dialog=new android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar);
+        LinearLayout page=new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xff121432,0xff48296d,0xff123c62}));
+        FrameLayout field=new FrameLayout(this);
+        page.addView(field,new LinearLayout.LayoutParams(-1,0,1));
+        android.content.SharedPreferences positions=getSharedPreferences("mini_pet_preview",MODE_PRIVATE);
+        class Pet extends ImageView {
+            float xRatio=positions.getFloat("x",1f),yRatio=positions.getFloat("y",0f);
+            float startX,startY,downX,downY,oldX,oldY;
+            boolean moved;
+            Pet(){super(MainActivity.this);}
+            int rangeX(){return Math.max(0,field.getWidth()-getWidth());}
+            int rangeY(){return Math.max(0,field.getHeight()-getHeight());}
+            void place(){setX(xRatio*rangeX());setY(yRatio*rangeY());}
+            void dock(){xRatio=1f;yRatio=0f;place();}
+            @Override public boolean performClick(){
+                super.performClick();dock();return true;
+            }
+            @Override public boolean onTouchEvent(android.view.MotionEvent e){
+                switch(e.getActionMasked()){
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downX=e.getRawX();downY=e.getRawY();startX=getX();startY=getY();
+                        oldX=xRatio;oldY=yRatio;moved=false;return true;
+                    case android.view.MotionEvent.ACTION_MOVE:
+                    case android.view.MotionEvent.ACTION_UP:
+                        float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
+                        if(Math.hypot(dx,dy)>android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop())moved=true;
+                        if(moved){
+                            xRatio=Math.min(1f,Math.max(0f,(startX+dx)/Math.max(1,rangeX())));
+                            yRatio=Math.min(1f,Math.max(0f,(startY+dy)/Math.max(1,rangeY())));
+                            place();
+                        }
+                        if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP){
+                            if(!moved)performClick();
+                            else if(rangeX()-getX()<dp(20)&&getY()<dp(20))dock();
+                        }
+                        return true;
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        xRatio=oldX;yRatio=oldY;place();return true;
+                    default:return true;
+                }
+            }
+        }
+        Pet pet=new Pet();
+        pet.setContentDescription(es?"Mini mascota. Toca para volver a la esquina superior derecha":"Mini pet. Tap to return to the top right");
+        pet.setClickable(true);
+        pet.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        pet.setImageBitmap(BatteryArt.portrait(getApplicationContext(),selection));
+        field.addView(pet,new FrameLayout.LayoutParams(dp(48),dp(48)));
+        pet.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->pet.place());
+        field.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->pet.place());
+
+        LinearLayout panel=new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18),dp(8),dp(18),dp(14));
+        panel.setBackgroundColor(0xb8111230);
+        panel.addView(text(es?"Mini mascota · Vista previa":"Mini pet · Preview",19,Color.WHITE,true));
+        panel.addView(text(es?"Arrastra tu mascota. Tócala para volver junto a la batería. La posición solo se guarda en esta vista previa.":"Drag your pet. Tap it to return near the battery. Position is saved only in this preview.",14,0xffe5dcff,false));
+        LinearLayout buttons=new LinearLayout(this);
+        TextView cancel=action(es?"Cancelar":"Cancel",false,0);
+        TextView save=action(es?"Guardar":"Save",true,0);
+        for(TextView button:new TextView[]{cancel,save}){
+            button.setGravity(Gravity.CENTER);
+            button.setMinHeight(dp(48));
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
+            params.setMargins(dp(3),dp(8),dp(3),0);
+            buttons.addView(button,params);
+        }
+        cancel.setOnClickListener(v->dialog.dismiss());
+        save.setOnClickListener(v->{
+            positions.edit().putFloat("x",pet.xRatio).putFloat("y",pet.yRatio).apply();
+            dialog.dismiss();
+        });
+        panel.addView(buttons);
+        ScrollView controls=new ScrollView(this);
+        controls.addView(panel);
+        page.addView(controls,new LinearLayout.LayoutParams(-1,-2));
+        page.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            int height=b-t-v.getPaddingTop()-v.getPaddingBottom();
+            if(height<=0)return;
+            int target=panel.getMeasuredHeight()>height/2?height/2:-2;
+            if(controls.getLayoutParams().height!=target){
+                controls.getLayoutParams().height=target;
+                controls.requestLayout();
+            }
+        });
+        if(Build.VERSION.SDK_INT>=35){
+            page.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
+                return insets;
+            });
+        }
+        dialog.setContentView(page);
+        dialog.show();
     }
 }
