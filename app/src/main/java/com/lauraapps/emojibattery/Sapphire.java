@@ -8,26 +8,32 @@ final class Sapphire {
     static final int INDEX=79;
     private final RectF full=new RectF(0,0,512,512);
     private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-    private final Path head=new Path(),left=new Path(),right=new Path(),tail=new Path();
+    private final Path head=new Path(),left=new Path(),right=new Path(),tail=new Path(),body=new Path();
     private final Path lid=new Path(),edge=new Path();
     private final Shader eyelid=new LinearGradient(0,-30,0,32,0xff197cea,0xff64d4ff,Shader.TileMode.CLAMP);
     private final Path shine=new Path();
     Sapphire(){
         head.moveTo(68,0);head.lineTo(429,0);head.lineTo(429,215);
-        head.lineTo(386,216);head.quadTo(382,245,320,268);
+        head.lineTo(389,216);head.quadTo(374,251,320,269);
         head.quadTo(260,280,207,269);head.lineTo(176,274);
         head.lineTo(180,257);head.lineTo(155,247);head.lineTo(151,231);
         head.lineTo(119,219);head.lineTo(68,212);head.close();
         left.moveTo(6,221);left.lineTo(124,221);left.lineTo(155,234);
-        left.lineTo(159,266);left.lineTo(216,290);left.lineTo(209,327);
-        left.lineTo(181,358);left.lineTo(134,354);left.lineTo(104,373);
+        left.lineTo(159,266);left.lineTo(216,295);left.lineTo(209,321);
+        left.lineTo(183,356);left.lineTo(162,345);left.lineTo(119,342);left.lineTo(101,375);
         left.lineTo(11,375);left.close();
         right.moveTo(331,280);right.lineTo(373,245);right.lineTo(388,216);
-        right.lineTo(507,212);right.lineTo(507,357);right.lineTo(374,357);
+        right.lineTo(507,212);right.lineTo(507,378);right.lineTo(421,366);right.lineTo(411,354);right.lineTo(374,351);
         right.lineTo(355,364);right.lineTo(348,311);right.close();
-        tail.moveTo(68,353);tail.lineTo(165,351);tail.lineTo(185,365);
+        tail.moveTo(68,383);tail.lineTo(115,355);tail.lineTo(161,351);tail.lineTo(185,365);
         tail.lineTo(176,392);tail.quadTo(171,422,207,437);
         tail.lineTo(200,476);tail.lineTo(69,483);tail.close();
+        body.moveTo(220,273);body.quadTo(268,277,323,268);
+        body.lineTo(329,276);body.lineTo(338,281);body.lineTo(346,298);
+        body.lineTo(359,315);body.lineTo(353,329);body.lineTo(362,365);
+        body.lineTo(379,357);body.lineTo(410,358);body.lineTo(440,377);body.lineTo(445,476);body.lineTo(213,482);
+        body.lineTo(207,439);body.quadTo(166,422,181,373);body.lineTo(212,330);
+        body.lineTo(207,322);body.lineTo(215,300);body.lineTo(208,290);body.close();
         shine.moveTo(0,-1);shine.quadTo(.09f,-.09f,.78f,0);
         shine.quadTo(.09f,.09f,0,1);shine.quadTo(-.09f,.09f,-.78f,0);
         shine.quadTo(-.09f,-.09f,0,-1);shine.close();
@@ -69,17 +75,19 @@ final class Sapphire {
         float lift=(.31f+.69f*pulse(cycle,1.25f,1.24f)+.6f*pulse(cycle,4.69f,1.23f))*energy;
         float raise=lift*(12+15*sin(flap))+hello*10;
         brush.setColor(Color.WHITE);
+        // Flexible shoulder roots remain behind the gold breastplate throughout each stroke.
+        brush.setColor(0xff071641);
+        c.drawOval(186,300,232,341,brush);c.drawOval(332,294,368,336,brush);
+        brush.setColor(0xff1558ae);
+        c.drawOval(189,302,230,337,brush);c.drawOval(334,296,365,333,brush);
+        brush.setColor(Color.WHITE);
         piece(c,art,tail,187,415,energy*(6*sin(t*2.7f-.73f)+2*sin(t*5.4f)));
         piece(c,art,left,209,307,raise);
         piece(c,art,right,343,303,-raise-1.6f*inhale);
         // Draw the original breastplate over the moving wing roots.
-        c.save();
-        c.clipOutPath(head);c.clipOutPath(left);c.clipOutPath(right);c.clipOutPath(tail);
-        c.drawBitmap(art,null,full,brush);c.restore();
-        // Neck continuation under the turning jaw.
-        brush.setColor(0xff1852a6);c.drawOval(222,239,315,301,brush);
-        brush.setColor(0xffffd789);c.drawOval(262,244,315,288,brush);
-        brush.setColor(Color.WHITE);
+        brush.setColor(0xff144b96);c.drawOval(227,248,322,289,brush);
+        brush.setColor(0xffeda749);c.drawOval(258,250,314,282,brush);
+        brush.setColor(Color.WHITE);piece(c,art,body,0,0,0);
         c.save();c.translate(0,-4*inhale-3*energy*peek);
         c.rotate(energy*(5.4f*peek+1.55f*sin(t*2.35f-.36f))+5*hello,272,263);
         piece(c,art,head,0,0,0);
