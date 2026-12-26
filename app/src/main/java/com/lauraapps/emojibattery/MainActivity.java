@@ -1564,7 +1564,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     c.rotate(motion.angle);
                     ink.setColor(Color.WHITE);
                     motion.draw(c,ink,portrait,half,half,0);
-                    if(isShown()&&getWindowVisibility()==VISIBLE)postInvalidateDelayed(42);
+                    if(isShown()&&getWindowVisibility()==VISIBLE)postInvalidateOnAnimation(17);
                 }
                 c.restore();
             }
