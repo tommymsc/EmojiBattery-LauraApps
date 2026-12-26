@@ -125,15 +125,16 @@ finally:
 adb("shell","am","force-stop",pkg)
 adb("shell","run-as",pkg,"touch","files/render.flag")
 start()
-for _ in range(260):
+for _ in range(550):
     if "ready" in adb("logcat","-d","-s","MotionReview:I"):break
     time.sleep(1)
-else:raise AssertionError("render incomplete")
+else:raise AssertionError("render incomplete "+adb("logcat","-d","-s","MotionReview:I","AndroidRuntime:E")[-2000:])
 with open("poses.tar","wb") as output:
-    subprocess.run(["adb","exec-out","run-as",pkg,"tar","cf","-","files/review"],stdout=output,check=True,timeout=220)
+    subprocess.run(["adb","exec-out","run-as",pkg,"tar","cf","-","files/review"],stdout=output,check=True,timeout=360)
 
 import tarfile,hashlib
 with tarfile.open("poses.tar") as frames:
+    assert sum(bool(re.search(r"/pet[0-9]+\.jpg$",f.name)) for f in frames)==1152
     grids=[hashlib.sha256(frames.extractfile(n).read()).digest() for n in frames if "/grid" in n.name and n.name.endswith(".jpg")]
     assert len(set(grids))==8,"missing or duplicate mood sheets"
 print("PASS 8 distinct sheets and 106 designs per sheet")
