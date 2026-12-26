@@ -18,7 +18,7 @@ final class MascotMotion {
     float x,y,angle,seconds;
     final BatteryLockWallpaper.Sky sky=new BatteryLockWallpaper.Sky();
     final Atmosphere fx=new Atmosphere();
-    private final boolean wings,streamers,ears,wave,rest,swimmer,legacy;
+    private final boolean wings,streamers,wave,rest,swimmer;
     private float localTime;
     private PetRig rig;
     private boolean planted(){return id<39||id==52||id==56||id==82||id==83||id==84||id==86||id==88||id==90||id==91||id>=94;}
@@ -41,13 +41,11 @@ final class MascotMotion {
         int index=ThemeCatalog.newIndex(theme);
         id=FaceArt.index(theme);
         String name=index<0?"":ThemeCatalog.NEW_MASCOTS[index];
-        legacy=index<0;
         wings=id==6||name.matches(".*(bat|dragon|fairy|phoenix|cupid).*");
         streamers=name.matches(".*(octopus|jellyfish|ghost|comet).*");
         rest=id==9||name.matches(".*(sleepy|moon).*");
         swimmer=name.startsWith("aquatic_")||id==8;
         wave=name.matches(".*(wave|alien|burger|pizza|wizard|penguin|astronaut).*");
-        ears=id<4||id==4||(index>=0&&index<=26)||name.matches(".*(bunny|reindeer|kitten|unicorn).*");
         if(id==94)kind=HOP;
         else if(id==95)kind=GLIDE;
         else if(id==8)kind=AXO;
@@ -426,7 +424,13 @@ final class JointMotion {
                 float d=u*u+v*v;
                 if(d>=1)continue;
                 idx[n]=k;
-                w[n++]=smooth((1-d)*(type==LID?1.85f:1.32f));
+                float gain=1;
+                // Keep wrist and prop motion within the illustrated shoulder and facial clearance.
+                if(type==ARM)gain=(id==23||id==43||id==46)?.55f:.72f;
+                if(type==PROP||type==TIP)gain=(id==36||id==84||id==87)?.59f:.83f;
+                if(type==FLAP&&id==93)gain=.56f;
+                if(type==TAIL&&id==72)gain=.78f;
+                w[n++]=gain*smooth((1-d)*(type==LID?1.72f:1.04f));
             }
             indices=java.util.Arrays.copyOf(idx,n);weights=java.util.Arrays.copyOf(w,n);
         }
@@ -517,7 +521,7 @@ final class JointMotion {
             case 39:leaf(74,19);paw(93,71,105,59);beat(65,84,21);break;
             case 40:leaf(81,26);feet(48,70,111);break;
             case 41:leaf(69,21);paw(101,73,110,64);feet(42,84,110);break;
-            case 42:leaf(67,19);beat(72,91,24);break;
+            case 42:leaf(67,19);beat(72,95,19);break;
             case 43:leaf(63,25);paw(93,87,100,77);break;
             case 44:leaf(59,28);paw(31,92,16,89);feet(43,83,112);break;
             case 45:leaf(79,17);paw(99,84,112,70);feet(40,78,112);break;
@@ -608,7 +612,7 @@ final class JointMotion {
             float angle=0,tx=0,ty=0,sx=1,sy=1,curve=0;
             switch(b.type){
                 case NECK:
-                    angle=3.9f*look+1.35f*breath+3*hand;
+                    angle=3.5f*look+1.2f*breath+2*hand;
                     ty=-1.65f*breath-.9f*talk;tx=1.1f*look;break;
                 case TIP:
                     float twitch=pulse(cycle,2.12f+b.lag,.55f)+.72f*pulse(cycle,7.19f+b.lag,.7f);
@@ -619,22 +623,22 @@ final class JointMotion {
                     ty=1.9f*sin(t*3.2f-1);break;
                 case ARM:
                     float hi=pulse(cycle,1.54f+b.lag,1.47f)+.6f*pulse(cycle,6.5f+b.lag*.32f,.92f);
-                    angle=-sign*(4.6f*sin(phase*2.2f)+hi*(9+9*sin(phase*11.3f))+hand*9);
-                    ty=-3*hi-1.15f*breath-1.6f*hand;break;
+                    angle=-sign*(3.3f*sin(phase*2.2f)+hi*(6+5*sin(phase*11.3f))+hand*4);
+                    ty=-1.9f*hi-.85f*breath-.92f*hand;break;
                 case FOOT:
                     float kick=pulse(cycle,2.9f+b.lag,.45f)+pulse(cycle,7.52f+b.lag,.44f);
                     angle=b.amount*(5.4f*sin(phase*3.5f)+10*kick);ty=-2.3f*kick;break;
                 case FLAP:
                     float flap=sin(flight-b.lag);
-                    angle=b.amount*(13*glide*flap+4*hand);sx=1-.083f*glide*(1-sin(flight-.6f));break;
+                    angle=b.amount*(12*glide*flap+4*hand);sx=1-.083f*glide*(1-sin(flight-.6f));break;
                 case FIN:
-                    angle=sign*13*sin(floatTime-b.lag);ty=1.86f*sin(floatTime-b.lag-.84f);break;
+                    angle=sign*10*sin(floatTime-b.lag);ty=1.86f*sin(floatTime-b.lag-.84f);break;
                 case PROP:
-                    angle=5.25f*sin(phase*2.35f)+4.2f*look;ty=-1.27f*breath;break;
+                    angle=4.7f*sin(phase*2.35f)+3.2f*look;ty=-1.14f*breath;break;
                 case FROND:
                     angle=7*sin(phase*2.35f)+3.2f*sin(phase*4.7f+.31f);ty=-1.3f*breath;break;
                 case TRAIL:
-                    tx=4.75f*b.amount*sin(floatTime-b.lag);
+                    tx=3.6f*b.amount*sin(floatTime-b.lag);
                     ty=2.25f*b.amount*sin(floatTime-b.lag-1.37f);break;
                 case BEAT:
                     float f=(t+id*.11f)%1.64f;
@@ -644,9 +648,10 @@ final class JointMotion {
                     if(mood==Mood.ASLEEP)continue;
                     float u=eyes-b.lag;
                     float close=pulse(u,1.33f,.139f)+pulse(u,4.93f,.138f)+pulse(u,5.25f,.114f)+pulse(u,8.92f,.155f);
-                    sy=1-.87f*close;
-                    curve=.015f*close;
-                    tx=1.35f*(pulse(cycle,1.28f,.96f)-pulse(cycle,5.50f,1.18f));
+                    float lidRange=(id==36||id==57||id==84||id==93)?.64f:.77f;
+                    sy=1-lidRange*close;
+                    curve=.009f*close;
+                    tx=1.14f*(pulse(cycle,1.28f,.96f)-pulse(cycle,5.50f,1.18f));
                     ty=-.65f*look+.52f*close;break;
                 case MOUTH:
                     if(mood==Mood.ASLEEP||mood==Mood.SAD||mood==Mood.YAWN)continue;
