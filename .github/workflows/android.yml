@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [main, emoji-qa-43, mini-pets-position-preview, pet-articulation-44, pet-motion-45]
+    branches: [main, emoji-qa-43, mini-pets-position-preview, pet-articulation-44, pet-motion-45, premium-flight-46]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -53,7 +53,7 @@ jobs:
           "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "package: name='com.lauraapps.EmojiBatteryDIYWidgets.preview43' versionCode='${{ steps.version.outputs.code }}'"
       - uses: actions/upload-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -117,7 +117,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: EmojiBattery-45-UNSIGNED-AAB-NOT-FOR-PLAY
+          name: EmojiBattery-46-UNSIGNED-AAB-NOT-FOR-PLAY
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
   screens:
@@ -128,7 +128,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -165,7 +165,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -200,7 +200,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -219,13 +219,16 @@ jobs:
             python3 scripts/check_season_motion.py
       - name: Assemble motion reel from emulator output
         run: |
-          tar -xf poses.tar files/review/rigs.jpg --wildcards 'files/review/pet*.jpg'
+          tar -xf poses.tar files/review/rigs.jpg --wildcards 'files/review/pet*.jpg' 'files/review/intro*.jpg'
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
-          ffmpeg -loglevel error -framerate 24 -i files/review/pet%d.jpg -pix_fmt yuv420p -c:v libx264 -crf 16 -preset veryfast -movflags +faststart EmojiBattery-45.mp4
+          ffmpeg -loglevel error -framerate 60 -i files/review/intro%d.jpg -pix_fmt yuv420p -c:v libx264 -crf 15 -preset veryfast -movflags +faststart Intro-46.mp4
+          ffmpeg -loglevel error -framerate 24 -i files/review/pet%d.jpg -pix_fmt yuv420p -c:v libx264 -crf 16 -preset veryfast -movflags +faststart EmojiBattery-46.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: pet-reel
-          path: EmojiBattery-45.mp4
+          path: |
+            EmojiBattery-46.mp4
+            Intro-46.mp4
       - name: Save joint contact sheet
         uses: actions/upload-artifact@v4
         with:
@@ -249,7 +252,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -282,7 +285,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -317,7 +320,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -350,7 +353,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -383,7 +386,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -416,7 +419,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -449,7 +452,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -483,7 +486,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -529,7 +532,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
       - uses: actions/download-artifact@v4
         with:
           name: migration-fixture-42
@@ -567,7 +570,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-45-TEST
+          name: EmojiBattery-46-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
