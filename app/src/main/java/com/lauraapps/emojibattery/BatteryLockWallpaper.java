@@ -225,8 +225,8 @@ public final class BatteryLockWallpaper {
         if(pose!=null){
             if(design.dance&&pose.action==null&&progress<0&&snapshot>15&&design.slot<2){
                 double phase=pose.seconds*4.6;
-                c.translate(22*(float)Math.sin(phase),-36*(float)Math.abs(Math.sin(phase)));
-                c.rotate(11*(float)Math.sin(phase),0,center);
+                c.translate(6*(float)Math.sin(phase),-9*(float)Math.pow(Math.sin(phase),2));
+                c.rotate(3*(float)Math.sin(phase),0,center);
             }
             c.rotate(pose.angle,0,center);
         }
