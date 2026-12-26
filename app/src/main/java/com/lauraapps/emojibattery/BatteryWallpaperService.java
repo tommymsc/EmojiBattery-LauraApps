@@ -27,10 +27,18 @@ public final class BatteryWallpaperService extends WallpaperService {
         private boolean visible,ready,listening;
         private int lastPercent=-2,lastTheme=-1;
         private boolean lastCharging,lastLock;
-        private final android.os.Handler handler=new android.os.Handler(android.os.Looper.getMainLooper());
+        private final android.view.Choreographer syncFrames=android.view.Choreographer.getInstance();
         private final SceneClock clock=new SceneClock(BatteryWallpaperService.this);
         private Bitmap portrait,season;
-        private final Runnable frame=this::paint;
+        private long lastFrame;
+        private final android.view.Choreographer.FrameCallback frame=new android.view.Choreographer.FrameCallback(){
+            @Override public void doFrame(long nanos){
+                if(!ready||!visible)return;
+                // Avoid running at 120 fps on a continuously visible wallpaper.
+                if(nanos-lastFrame<15_000_000L){syncFrames.postFrameCallback(this);return;}
+                lastFrame=nanos;paint();
+            }
+        };
         private final SharedPreferences.OnSharedPreferenceChangeListener changed=(prefs,key)->{
             if(visible && ready)render(BatteryState.read(BatteryWallpaperService.this),true);
         };
@@ -58,7 +66,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                 }
                 render(BatteryState.read(BatteryWallpaperService.this),true);
             }else if(listening){
-                handler.removeCallbacks(frame);
+                syncFrames.removeFrameCallback(frame);
                 touch.cancel();portrait=null;
                 clock.restart();
                 getSharedPreferences("style",0).unregisterOnSharedPreferenceChangeListener(changed);
@@ -122,7 +130,7 @@ public final class BatteryWallpaperService extends WallpaperService {
             if(BuildConfig.DEBUG && force)android.util.Log.d("EmojiLive","lock="+lock+" level="+state.percent);
         }
         private void paint(){
-            handler.removeCallbacks(frame);
+            syncFrames.removeFrameCallback(frame);
             if(!visible||!ready||portrait==null)return;
             SurfaceHolder holder=getSurfaceHolder();
             if(!holder.getSurface().isValid())return;
@@ -136,7 +144,7 @@ public final class BatteryWallpaperService extends WallpaperService {
                     BatteryLockWallpaper.animate(canvas,portrait,lastTheme,lastPercent,lastCharging,lastLock,
                             pose,clock.progress,canvas.getWidth(),canvas.getHeight(),season,position);
                 }finally{holder.unlockCanvasAndPost(canvas);}
-                if(pose!=null)handler.postDelayed(frame,clock.delay(lastCharging?30:33));
+                if(pose!=null)syncFrames.postFrameCallback(frame);
             }catch(IllegalArgumentException|IllegalStateException unavailable){
                 // A replacement surface will request a complete repaint.
                 lastPercent=-2;
