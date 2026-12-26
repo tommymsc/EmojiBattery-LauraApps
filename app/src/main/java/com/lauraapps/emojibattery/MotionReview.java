@@ -30,7 +30,9 @@ final class MotionReview {
             Canvas scene=new Canvas(local);
             int[] before=new int[14400],after=new int[14400];
             for(int row=0;row<tests.length;row++){
-                int id=tests[row],theme=id<12?id:ThemeCatalog.defaultNewTheme(id-12);
+                int id=tests[row],theme=id<12?0:ThemeCatalog.defaultNewTheme(id-12);
+                // Gallery order differs from sprite-sheet order.
+                if(id<12)while(theme<ThemeCatalog.SPECIES && ThemeCatalog.species(theme)!=id)theme++;
                 Bitmap image=BatteryArt.portrait(context,theme);
                 MascotMotion pose=new MascotMotion(theme);
                 if(pose.id!=id||image==null)throw new AssertionError("wrong pet "+id);
