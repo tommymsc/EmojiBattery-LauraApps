@@ -109,15 +109,15 @@ final class FaceArt {
         return i<0?ThemeCatalog.species(theme):12+i;
     }
     static int[] marks(int id){return MARKS[id];}
-    private static final LruCache<Integer,Bitmap> faces=new LruCache<>(8);
+    private static final LruCache<Integer,Bitmap> faces=new LruCache<>(5);
     static Bitmap express(Bitmap source,int id,Mood mood){
         if(mood==Mood.PLAY)return source;
         int key=id*16+mood.ordinal();
         Bitmap result=faces.get(key);
         if(result!=null)return result;
         int[] a=MARKS[id];
-        result=Bitmap.createBitmap(320,320,Bitmap.Config.ARGB_8888);
-        Canvas c=new Canvas(result);c.scale(2.5f,2.5f);
+        result=Bitmap.createBitmap(512,512,Bitmap.Config.ARGB_8888);
+        Canvas c=new Canvas(result);c.scale(4,4);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
         c.drawBitmap(source,null,new RectF(0,0,128,128),p);
         p.setStrokeCap(Paint.Cap.ROUND);
