@@ -56,7 +56,8 @@ final class LaunchView extends View implements PetTouch.Host {
     }
     private final SceneClock clock;
     private final boolean compact;
-    private final Runnable frame=this::invalidate;
+    private RoyalIntro intro;
+    private final android.os.PowerManager power;
     private Bitmap portrait,season;
     private int sceneId=-1;
     private int theme=-1,requested=-1,level=-1;
@@ -75,25 +76,26 @@ final class LaunchView extends View implements PetTouch.Host {
         this.compact=compact;
         position=PetPosition.read(context);
         clock=new SceneClock(context);
+        power=context.getSystemService(android.os.PowerManager.class);
         clock.configure(position.design);
         if(!compact)setBackgroundColor(0xff101437);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
-    private final android.graphics.Paint captionPaint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
     private StartupCharge meter;
     private Runnable afterFull;
-    private boolean painted,finishing,visible;
+    private boolean painted,visible;
     private final android.graphics.Rect clip=new android.graphics.Rect();
     private final Runnable checkViewport=()->{
         if(visible)invalidate();
     };
     void simulate(Runnable callback){
+        intro=new RoyalIntro(getContext().getString(R.string.startup_charge));
         meter=new StartupCharge();
         afterFull=callback;
     }
     void finishSimulation(){
-        if(meter!=null&&!painted){finishing=true;meter.complete();invalidate();}
+        if(meter!=null&&!painted){meter.complete();invalidate();}
     }
     void previewEffect(int effect){
         clock.preview(effect);invalidate();
@@ -101,11 +103,20 @@ final class LaunchView extends View implements PetTouch.Host {
     void followPower(){clock.real();invalidate();}
     void refresh(Executor worker){
         Context app=getContext().getApplicationContext();
+        if(meter!=null){
+            if(requested!=-1)return;
+            int id=ThemeCatalog.defaultNewTheme(Sapphire.INDEX);
+            requested=id;
+            worker.execute(()->{
+                Bitmap art=BatteryArt.portrait(app,id);
+                post(()->{if(requested==id){portrait=art;invalidate();}});
+            });
+            return;
+        }
         BatteryState state=BatteryState.read(app);
-        if(meter==null)ChargeCue.observe(app,state);
-        else clock.preview(ChargeCue.OFF);
+        ChargeCue.observe(app,state);
         int target=ThemeCatalog.resolve(app,ThemeCatalog.load(app),state.percent,state.charging);
-        display(worker,target,meter==null?state.percent:0,meter!=null||state.charging);
+        display(worker,target,state.percent,state.charging);
     }
     void display(Executor worker,int target,int pct,boolean active){
         Context app=getContext().getApplicationContext();
@@ -137,23 +148,39 @@ final class LaunchView extends View implements PetTouch.Host {
         super.onVisibilityAggregated(visible);
         if(!visible&&touch!=null)touch.cancel();
         this.visible=visible;removeCallbacks(checkViewport);
-        removeCallbacks(frame);
+        
         if(visible){clock.restart();invalidate();}
     }
     @Override protected void onDetachedFromWindow(){
         if(touch!=null)touch.cancel();removeCallbacks(clearFeedback);
-        visible=false;removeCallbacks(checkViewport);removeCallbacks(frame);
+        visible=false;removeCallbacks(checkViewport);
         requested=-1;
         super.onDetachedFromWindow();
     }
     @Override protected void onDraw(Canvas canvas){
-        removeCallbacks(frame);
+        
         if((portrait==null&&meter==null)||getWidth()==0||getHeight()==0)return;
         removeCallbacks(checkViewport);
         if(compact && visible && !getLocalVisibleRect(clip)){
             postDelayed(checkViewport,350);return;
         }
-        MascotMotion pose=clock.frame(meter==null?level:0);
+        if(meter!=null){
+            long now=android.os.SystemClock.uptimeMillis();
+            boolean animate=android.animation.ValueAnimator.areAnimatorsEnabled();
+            boolean eco=power!=null&&power.isPowerSaveMode();
+            int shown=meter.tick(now,animate);
+            intro.draw(canvas,getWidth(),getHeight(),portrait,shown,now,animate&&!eco);
+            if(shown==100&&!painted){
+                painted=true;
+                setContentDescription(getContext().getString(R.string.startup_charge)+" 100%");
+                postDelayed(()->{if(isAttachedToWindow())afterFull.run();},180);
+            }
+            if(visible&&!painted&&animate){
+                if(eco)postInvalidateDelayed(50);else postInvalidateOnAnimation();
+            }
+            return;
+        }
+        MascotMotion pose=clock.frame(level);
         float width=getWidth(),height=getHeight();
         canvas.save();
         if(compact){
@@ -167,29 +194,8 @@ final class LaunchView extends View implements PetTouch.Host {
             canvas.scale(1.16f,1.16f);
             canvas.translate(-side*.5f,-height*.54f);
         }
-        int shown=level;
-        if(meter!=null)shown=meter.tick(android.os.SystemClock.uptimeMillis(),android.animation.ValueAnimator.areAnimatorsEnabled());
-        if(portrait!=null)BatteryLockWallpaper.animate(canvas,portrait,theme,shown,charging,false,pose,clock.progress,width,height,season,position);
-        if(meter!=null){
-            android.graphics.Paint label=captionPaint;
-            label.setColor(0xfff4f6ff);
-            label.setTextAlign(android.graphics.Paint.Align.CENTER);
-            label.setTextSize(Math.min(width*.048f,height*.042f));
-            String caption=getContext().getString(R.string.startup_charge);
-            canvas.drawText(caption,width*.5f,height*.225f,label);
-            if(portrait==null)canvas.drawText(shown+"%",width*.5f,height*.55f,label);
-            if(shown==100&&!painted){
-                painted=true;
-                setContentDescription(caption+" 100%");
-                postDelayed(()->{if(isAttachedToWindow())afterFull.run();},180);
-            }
-        }
+        BatteryLockWallpaper.animate(canvas,portrait,theme,level,charging,false,pose,clock.progress,width,height,season,position);
         canvas.restore();
-        if((meter==null?pose!=null:!painted)&&isShown()&&getWindowVisibility()==VISIBLE){
-            // Avoid competing with consent and WebView startup. Accelerate the final charge.
-            int delay=meter==null||finishing?16:shown>=85?90:45;
-            if(meter!=null&&!finishing&&!android.animation.ValueAnimator.areAnimatorsEnabled())return;
-            if(visible)postOnAnimationDelayed(frame,delay);
-        }
+        if(visible&&pose!=null&&isShown()&&getWindowVisibility()==VISIBLE)postInvalidateOnAnimation();
     }
 }
