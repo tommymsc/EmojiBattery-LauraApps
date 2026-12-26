@@ -26,6 +26,26 @@ final class MotionReview {
         File dest=new File(context.getFilesDir(),"review");
         if(!dest.isDirectory()&&!dest.mkdirs())return;
         try{
+            // Exercise the same launch clock and artist as the production cover.
+            Bitmap launch=Bitmap.createBitmap(720,1440,Bitmap.Config.ARGB_8888);
+            Canvas viewport=new Canvas(launch);
+            Bitmap crown=BatteryArt.portrait(context,ThemeCatalog.defaultNewTheme(Sapphire.INDEX));
+            if(crown==null||PremiumPacks.pack(Sapphire.INDEX)!=3)throw new AssertionError("missing premium art");
+            StartupCharge charge=new StartupCharge();
+            RoyalIntro intro=new RoyalIntro(context.getString(R.string.startup_charge));
+            int last=-1;
+            for(int i=0;i<192;i++){
+                long at=i*1000L/60;
+                if(i==153)charge.complete();
+                int pct=charge.tick(at,true);
+                if(pct<last||pct>100||(pct==100&&i<153))throw new AssertionError("charge sequence");
+                last=pct;
+                intro.draw(viewport,720,1440,crown,pct,at,true);
+                try(FileOutputStream out=new FileOutputStream(new File(dest,"intro"+i+".jpg"))){
+                    launch.compress(Bitmap.CompressFormat.JPEG,94,out);
+                }
+            }
+            if(last!=100)throw new AssertionError("launch incomplete");
             // Exercise the actual articulated renderer without world translation or charge effects.
             Bitmap samples=Bitmap.createBitmap(1920,2880,Bitmap.Config.ARGB_8888);
             Canvas proof=new Canvas(samples);
