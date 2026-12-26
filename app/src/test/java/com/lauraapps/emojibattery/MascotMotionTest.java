@@ -38,6 +38,18 @@ public class MascotMotionTest {
             float[] xy=(float[])coords.get(joints);
             for(int t=0;t<660;t++){
                 joints.update(t/30f,1,t<330?0:1,Mood.PLAY);
+                // Verify eye and mouth regions remain rigid, including combined gestures.
+                int[] points=FaceArt.marks(id);
+                int first=-1;
+                for(int q=0;q<6;q+=2){
+                    int x=Math.round(points[q]*JointMotion.N/128f);
+                    int y=Math.round(points[q+1]*JointMotion.N/128f);
+                    int k=y*line+x*2;
+                    if(first<0){first=k;continue;}
+                    double actual=Math.hypot(xy[k]-xy[first],xy[k+1]-xy[first+1]);
+                    double expected=128.0/JointMotion.N*Math.hypot(x-first%line/2,y-first/line);
+                    assertEquals(expected,actual,.001);
+                }
                 for(int row=0;row<JointMotion.N;row++)for(int col=0;col<JointMotion.N;col++){
                     int a=row*line+col*2,b=a+2,c=a+line,d=c+2;
                     if(!(cross(xy,a,b,c)>0 && cross(xy,d,c,b)>0))
