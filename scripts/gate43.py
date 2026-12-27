@@ -56,7 +56,11 @@ def tap(key,tries=8):
             adb("shell","input","tap",str((a+c)//2),str((b+d)//2))
             time.sleep(1.2)
             return
-        adb("shell","input","swipe",str(width//2),str(int(.72*height)),str(width//2),str(int(.38*height)),"460")
+        # Returning from the editor requires its top action even after focus/IME scroll.
+        if key=="back_to_gallery":
+            adb("shell","input","swipe",str(width//7),str(int(.32*height)),str(width//7),str(int(.81*height)),"380")
+        else:
+            adb("shell","input","swipe",str(width//2),str(int(.72*height)),str(width//2),str(int(.38*height)),"460")
         time.sleep(1)
     raise AssertionError(key+" missing "+str([n.get('text') for n in tree.iter('node') if n.get('text')]))
 
