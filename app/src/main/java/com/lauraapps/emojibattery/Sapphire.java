@@ -6,7 +6,25 @@ import android.graphics.*;
  * joints sit behind the neck. Eyes close by occlusion, never by scaling. */
 final class Sapphire {
     static final int INDEX=79;
-    private final RectF full=new RectF(0,0,512,512);
+    private final java.util.IdentityHashMap<Path,Bitmap> layers=new java.util.IdentityHashMap<>();
+    private final java.util.IdentityHashMap<Path,RectF> areas=new java.util.IdentityHashMap<>();
+    private Bitmap source;
+    private void prepare(Bitmap art){
+        if(art==source)return;
+        source=art;layers.clear();areas.clear();
+        Paint cut=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+        BitmapShader texture=new BitmapShader(art,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
+        Matrix transform=new Matrix();transform.setScale(512f/art.getWidth(),512f/art.getHeight());
+        texture.setLocalMatrix(transform);cut.setShader(texture);
+        for(Path part:new Path[]{head,body,left,right,tail}){
+            RectF bounds=new RectF();part.computeBounds(bounds,true);
+            Rect area=new Rect();bounds.roundOut(area);area.inset(-1,-1);
+            Bitmap layer=Bitmap.createBitmap(area.width(),area.height(),Bitmap.Config.ARGB_8888);
+            Canvas offscreen=new Canvas(layer);offscreen.translate(-area.left,-area.top);
+            offscreen.drawPath(part,cut);
+            layers.put(part,layer);areas.put(part,new RectF(area));
+        }
+    }
     private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
     private final Path head=new Path(),left=new Path(),right=new Path(),tail=new Path(),body=new Path();
     private final Path lid=new Path(),edge=new Path();
@@ -42,7 +60,7 @@ final class Sapphire {
     private static float ease(float f){f=Math.min(1,Math.max(0,f));return f*f*(3-2*f);}
     private static float pulse(float t,float center,float span){return ease(1-Math.abs(t-center)/span);}
     private void piece(Canvas c,Bitmap art,Path part,float x,float y,float degrees){
-        c.save();c.rotate(degrees,x,y);c.clipPath(part);c.drawBitmap(art,null,full,brush);c.restore();
+        c.save();c.rotate(degrees,x,y);c.drawBitmap(layers.get(part),null,areas.get(part),brush);c.restore();
     }
     void spark(Canvas c,float x,float y,float size,float rotation){
         if(size<=.1f)return;
@@ -68,6 +86,7 @@ final class Sapphire {
         c.restore();
     }
     void draw(Canvas c,Bitmap art,float t,float energy,float hello,boolean sleeping){
+        prepare(art);
         float cycle=t%6.8f;
         float inhale=sin(t*2.34f+.23f*sin(t*1.17f))*energy;
         float peek=pulse(cycle,.87f,.75f)-.9f*pulse(cycle,3.74f,1.12f);
