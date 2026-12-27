@@ -229,7 +229,8 @@ assert locate("edit_selected_mascot")
 assert not visible("Next")
 tap("edit_selected_mascot","up")
 assert locate("back_to_gallery"), "Editor did not open"
-check_tools()
+assert not visible("Set battery wallpaper"), "Editor duplicates Home shortcuts"
+assert locate("battery_status"), "Editor should open directly on preview"
 snap("editor")
 def action_text(prefix):
     return next(n.get("text") for n in hierarchy().iter("node") if n.get("text","").startswith(prefix))
@@ -257,6 +258,7 @@ for end,expected in [(left+2,"Sweet dreams"),(right-2,"Fully charged!")]:
     snap("sleep" if end==left+2 else "full")
 print("PASS mood slider endpoints",flush=True)
 tap("REAL","up")
+assert not any(n.get("content-desc","").startswith("battery_preview_") for n in hierarchy().iter("node"))
 assert "✓" in seek("automatic_battery_mode","down")[0]
 tap("Mint","down")
 assert "✓" in seek("Mint","up")[0], "Palette did not apply"

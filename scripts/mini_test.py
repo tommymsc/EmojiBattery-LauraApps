@@ -72,6 +72,9 @@ try:
     adb("shell","appops","set",pkg,"SYSTEM_ALERT_WINDOW","allow")
     tap("Mini pet")
     snap("setup")
+    # Pick a non-default point so a reset to the top corner cannot pass.
+    tap("Tap a spot")
+    snap("placed")
     tap("Turn on mini pet")
     time.sleep(2)
     adb("shell","input","keyevent","KEYCODE_HOME")
@@ -99,6 +102,7 @@ try:
     def positions():
         return re.findall(r"shown (\d+,\d+)",adb("logcat","-d","-s","MiniPet:D"))
     points=positions()
+    assert points and int(points[0].split(",")[1])>0,points
     assert len(points)>=2 and points[-1]==points[0],points
     adb("shell","am","start","-W","-a","android.intent.action.MAIN","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
     time.sleep(8)
