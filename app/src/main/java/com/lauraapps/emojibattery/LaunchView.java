@@ -90,6 +90,7 @@ final class LaunchView extends View implements PetTouch.Host {
         if(visible)invalidate();
     };
     void simulate(Runnable callback){
+        if(!android.animation.ValueAnimator.areAnimatorsEnabled())setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         intro=new RoyalIntro(getContext().getString(R.string.startup_charge));
         meter=new StartupCharge();
         afterFull=callback;
