@@ -39,10 +39,11 @@ def snap(name):
 def back():
     adb("shell","input","keyevent","KEYCODE_BACK")
     time.sleep(1)
-def tap(key,tries=8):
+def tap(key,tries=8,exact=False):
     for _ in range(tries):
         tree=hierarchy()
         for n in tree.iter('node'):
+            if exact and n.get('text','')!=key:continue
             if not any(key.lower() in n.get(k,'').lower() for k in ('text','content-desc')):continue
             a,b,c,d=map(int,re.findall(r'-?\d+',n.get('bounds')))
             b=max(b,0);d=max(b,d)
@@ -88,7 +89,7 @@ try:
     check("Luna")
     tap("edit_selected_mascot")
     for _ in range(2):
-        tap("Jugar")
+        tap("Jugar",exact=True)
         tap("Saludar ·")
     snap("friend-editor")
     data=read("pet_friendship")
