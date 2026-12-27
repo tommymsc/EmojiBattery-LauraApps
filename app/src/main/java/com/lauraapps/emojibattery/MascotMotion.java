@@ -19,6 +19,7 @@ final class MascotMotion {
     final BatteryLockWallpaper.Sky sky=new BatteryLockWallpaper.Sky();
     final Atmosphere fx=new Atmosphere();
     private final boolean wings,streamers,wave,rest,swimmer;
+    final PetDynamics dynamics;
     private float localTime;
     private PetRig rig;
     private Sapphire sapphire;
@@ -51,6 +52,7 @@ final class MascotMotion {
     MascotMotion(int theme){
         int index=ThemeCatalog.newIndex(theme);
         id=FaceArt.index(theme);
+        dynamics=new PetDynamics(id);
         String name=index<0?"":ThemeCatalog.NEW_MASCOTS[index];
         wings=id==6||name.matches(".*(bat|dragon|fairy|phoenix|cupid).*");
         streamers=name.matches(".*(octopus|jellyfish|ghost|comet).*");
@@ -176,6 +178,10 @@ final class MascotMotion {
             }
         }
         respond(ms);
+        dynamics.frame(ms,localTime,mood,energy,response);
+        y-=dynamics.lift;
+        angle+=dynamics.tilt;
+        waveHand=Math.max(waveHand,dynamics.reach);
     }
     private static float jump(float f,float start,float duration){
         float u=Math.max(0,Math.min(1,(f-start)/duration));
@@ -183,7 +189,7 @@ final class MascotMotion {
     }
     void sample(long ms){
         seconds=ms*.001f;
-        localTime=seconds;
+        localTime=dynamics.limbTime=seconds;
         float f=(ms%period)/(float)period;
         float t=f*6.2831853f;
         float a=sin(t),b=sin(t*.5f)*sin(t*.5f),s=sin(2*t),q=sin(3*t);
@@ -237,7 +243,7 @@ final class MascotMotion {
         {
             canvas.save();
             canvas.translate(-dx,center-dy);canvas.scale(dx/128f,dy/128f);
-            rig.draw(canvas,paint,art,localTime,Math.max(energy,response),waveHand,mood);
+            rig.draw(canvas,paint,art,dynamics.limbTime,Math.max(energy,response),waveHand,mood);
             canvas.restore();
         }
         if(mood!=Mood.ASLEEP){
@@ -246,6 +252,7 @@ final class MascotMotion {
             JointMotion face=rig.skin;
             canvas.translate(face.faceX,face.faceY);canvas.rotate(face.faceAngle,face.neckX,face.neckY);
             if(liveFace==null)liveFace=new LiveFace(id);
+            liveFace.look(dynamics.gazeX,dynamics.gazeY);
             liveFace.draw(canvas,source,mood,localTime,action,response);
             if(mood==Mood.SAD){
                 for(int eye=0;eye<4;eye+=2){
@@ -350,7 +357,6 @@ final class PetRig {
         if(jelly){swim(c,p,art,time,energy);return;}
         float loop=(time+id*.37f)%7.9f;
         float wave=pulse(loop,1.45f,1.42f)+.72f*pulse(loop,5.6f,.99f);
-        float flap=s(time*8.1f+.48f*s(time*2.7f));
         float glide=.98f-.81f*pulse(loop,4.3f,1.46f);
         c.save();
         for(int i=0;i<joints.size();i++)c.clipOutPath(joints.get(i).cut);
@@ -361,11 +367,14 @@ final class PetRig {
             switch(j.type){
                 case PAW:
                     float hi=side<0?wave:pulse(loop,3.3f,1.16f);
+                    dy=-hand*(side<0?3:1.5f);
                     angle=-side*Math.min(27,4*s(time*3.3f)+hi*(16+18*s(time*12+side)) + hand*24)*(id==65?.52f:1);break;
                 case FOOT:
                     angle=side*(id==65?10*s(time*3.5f+side):13*pulse(loop,side<0?2.7f:3.18f,.35f));break;
                 case WING:
-                    angle=-side*(glide*flap*18+hand*12);
+                    float stroke=s(time*8.1f+.48f*s(time*2.7f)+.06f*side);
+                    angle=-side*(glide*stroke*18+hand*12);
+                    dy=glide*1.2f*s(time*8.1f-.6f);
                     scale=1;break;
                 case EAR:
                     angle=-side*(2+2*s(time*2+side)+pulse(loop,side<0?2.1f:2.34f,.7f)*(7+6*s(time*13+side))+hand*7);break;
@@ -619,6 +628,7 @@ final class JointMotion {
     void update(float time,float energy,float hand,Mood mood){
         System.arraycopy(base,0,xy,0,base.length);
         float t=time*(.94f+(id%11)*.013f);
+        PetDynamics.Style style=PetDynamics.styleOf(id);
         float cycle=(t+id*.59f)%9.6f,breath=sin(t*2.1f+id+.21f*sin(t*.89f));
         float look=pulse(cycle,1.6f,1.23f)-.82f*pulse(cycle,5.84f,1.62f);
         float talk=pulse(cycle,2.14f,.82f)+pulse(cycle,6.61f,.52f);
@@ -637,10 +647,12 @@ final class JointMotion {
                 case TIP:
                     float twitch=pulse(cycle,2.12f+b.lag,.55f)+.72f*pulse(cycle,7.19f+b.lag,.7f);
                     angle=sign*(3*sin(phase*2.07f)+twitch*(6+6*sin(phase*15))+4*hand);
+                    if(style==PetDynamics.Style.EAGER)angle+=sign*1.4f*sin(phase*8.4f);
                     ty=-1.25f*twitch;break;
                 case TAIL:
-                    angle=10*sin(t*3.2f+.75f*sin(t*1.6f))+5*look;
-                    ty=1.9f*sin(t*3.2f-1);break;
+                    float wag=style==PetDynamics.Style.EAGER?6.6f:style==PetDynamics.Style.SWIM?3.13f:3.2f;
+                    angle=(8+2*hand)*sin(t*wag+.75f*sin(t*1.6f))+5*look;
+                    ty=1.9f*sin(t*wag-1);break;
                 case ARM:
                     float hi=pulse(cycle,1.54f+b.lag,1.47f)+.6f*pulse(cycle,6.5f+b.lag*.32f,.92f);
                     angle=-sign*(3.3f*sin(phase*2.2f)+hi*(6+5*sin(phase*11.3f))+hand*4);
@@ -649,10 +661,10 @@ final class JointMotion {
                     float kick=pulse(cycle,2.9f+b.lag,.45f)+pulse(cycle,7.52f+b.lag,.44f);
                     angle=b.amount*(5.4f*sin(phase*3.5f)+10*kick);ty=-2.3f*kick;break;
                 case FLAP:
-                    float flap=sin(flight-b.lag);
+                    float flap=sin(flight-b.lag+.16f*hand);
                     angle=b.amount*(12*glide*flap+4*hand);break;
                 case FIN:
-                    angle=sign*10*sin(floatTime-b.lag);ty=1.86f*sin(floatTime-b.lag-.84f);break;
+                    angle=sign*(8+2*hand)*sin(floatTime-b.lag);ty=1.86f*sin(floatTime-b.lag-.84f);break;
                 case PROP:
                     angle=4.7f*sin(phase*2.35f)+3.2f*look;ty=-1.14f*breath;break;
                 case FROND:

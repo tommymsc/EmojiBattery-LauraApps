@@ -26,6 +26,7 @@ final class MiniArt extends View {
         lastActivity=now;
         signalUntil=now+1600;
         signal=kind==PetGesture.LOVE?"♥":kind==PetGesture.JUMP?"★":"✦";
+        pose.dynamics.look(0,-.65f,now);
         pose.trigger(kind,pose.direction<0?-1:1,now);
         nextGesture=now+6000+id*49;
         invalidate();

@@ -32,6 +32,7 @@ final class LaunchView extends View implements PetTouch.Host {
             if(committed!=null)committed.run();
         }
     }
+    @Override public void look(float x,float y){clock.look(x,y);}
     @Override public void react(PetGesture action,int side){
         boolean animated=clock.react(action,side);
         if(BuildConfig.DEBUG)android.util.Log.d("EmojiPlay","reaction "+action+" animated="+animated);

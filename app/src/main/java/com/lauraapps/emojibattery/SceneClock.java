@@ -34,6 +34,9 @@ final class SceneClock {
         charging=active;
     }
     void restart(){start=SystemClock.uptimeMillis();if(pose!=null)pose.action=null;}
+    void look(float x,float y){
+        if(!quiet&&pose!=null)pose.dynamics.look(x,y,SystemClock.uptimeMillis());
+    }
     boolean react(PetGesture action,int side){
         if(quiet||pose==null||!ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode()))return false;
         pose.trigger(action,side,SystemClock.uptimeMillis());

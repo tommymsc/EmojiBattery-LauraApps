@@ -12,6 +12,7 @@ public final class BatteryWallpaperService extends WallpaperService {
         private PetPosition position=PetPosition.CENTER;
         private final PetTouch touch=new PetTouch(BatteryWallpaperService.this,new PetTouch.Host(){
             @Override public void move(PetPosition p,boolean save){}
+            @Override public void look(float x,float y){clock.look(x,y);}
             @Override public void react(PetGesture action,int side){
                 if(visible&&ready&&!lastLock&&clock.react(action,side))paint();
             }

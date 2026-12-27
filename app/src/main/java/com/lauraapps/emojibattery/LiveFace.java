@@ -8,6 +8,17 @@ final class LiveFace {
     private final Path arc=new Path();
     private final Shader[] lids=new Shader[2];
     private final int id;
+    private float gazeX,gazeY;
+    void look(float x,float y){gazeX=x;gazeY=y;}
+    // Keep catchlights within visible eyes and under the eyelid, including winks.
+    private void glint(Canvas c,int side,float blink){
+        if((eyes&(1<<side))==0||blink>.58f)return;
+        int k=side*2;
+        float x=a[k]+r*(.24f*gazeX-.14f),y=a[k+1]+r*(.19f*gazeY-.18f);
+        ink.setStyle(Paint.Style.FILL);ink.setColor(Color.WHITE);
+        ink.setAlpha((int)(192*(1-blink/.58f)));
+        c.drawCircle(x,y,r*.145f,ink);
+    }
     private final int[] a;
     private final int eyes;
     private final float tilt,r;
@@ -95,8 +106,8 @@ final class LiveFace {
             ink.setStyle(Paint.Style.FILL);
             ink.setColor(coat);ink.setAlpha((int)(255*open));c.drawOval(-12,-7,12,6,ink);
             c.save();c.clipRect(-10,-9*open,10,8*open);
-            float shift=(float)Math.sin(3*t)*1.05f;
-            c.translate(shift,-1);
+            float shift=gazeX*2.45f+.32f*(float)Math.sin(3*t);
+            c.translate(shift,-1+1.75f*gazeY);
             ink.setColor(0xff38152e);c.drawOval(-7,-8,7,8,ink);
             ink.setColor(0xff993565);c.drawOval(-5,1,5,7,ink);
             ink.setColor(0xffff87b3);c.drawOval(-3,4,3,6.4f,ink);
@@ -107,10 +118,16 @@ final class LiveFace {
     void draw(Canvas c,Bitmap art,Mood mood,float t,PetGesture action,float response){
         if(mood==Mood.ASLEEP)return;
         if(mood!=Mood.YAWN&&mood!=Mood.SAD)peek(c,t,response);
-        float f=blink(t,id);
+        float eyeTime=t+.097f*(float)Math.sin(t*.89f+id);
+        float f=blink(eyeTime,id);
+        float other=blink(eyeTime-.016f,id);
         boolean wink=action==PetGesture.HELLO||action==PetGesture.STROKE;
-        eyelid(c,art,0,Math.max(f,wink?response:0));
-        eyelid(c,art,1,f);
+        float left=Math.max(f,wink?response:0);
+        if(mood!=Mood.SAD&&mood!=Mood.YAWN){
+            glint(c,0,left);glint(c,1,other);
+        }
+        eyelid(c,art,0,left);
+        eyelid(c,art,1,other);
         if(mood==Mood.SAD||mood==Mood.YAWN)return;
         float beat=(t+.11f*(id%5))%4.9f;
         float smile=Math.max(response,ease((beat-1.25f)/.42f)*ease((2.83f-beat)/.46f));
