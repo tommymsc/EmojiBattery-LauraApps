@@ -39,7 +39,7 @@ def snap(name):
 def back():
     adb("shell","input","keyevent","KEYCODE_BACK")
     time.sleep(1)
-def tap(key,tries=4):
+def tap(key,tries=4,up=False):
     for _ in range(tries):
         tree=hierarchy()
         for n in tree.iter('node'):
@@ -50,7 +50,7 @@ def tap(key,tries=4):
             adb("shell","input","tap",str((a+c)//2),str((b+d)//2))
             time.sleep(1.2)
             return
-        adb("shell","input","swipe",str(width//2),str(int(.72*height)),str(width//2),str(int(.38*height)),"460")
+        adb("shell","input","swipe",str(width//2),str(int((.34 if up else .72)*height)),str(width//2),str(int((.78 if up else .38)*height)),"460")
         time.sleep(1)
     raise AssertionError(key+" missing "+str([n.get('text') for n in tree.iter('node') if n.get('text')]))
 
@@ -88,7 +88,7 @@ try:
     snap("clock")
     back()
     exact("Playa")
-    tap("Halloween")
+    tap("Halloween",up=True)
     tap("Ahorro de energía")
     exact("Cancelar")
     tap("Horario de la mascota")
@@ -96,7 +96,7 @@ try:
     exact("Por horario")
     check("Playa")
     exact("Playa")
-    tap("Halloween")
+    tap("Halloween",up=True)
     tap("Ahorro de energía")
     exact("Guardar")
     time.sleep(2)
