@@ -386,4 +386,5 @@
     <string name="daily_back">Close</string>
 <string name="change_emoji">Change emoji</string>
 <string name="mini_title">Mini pet</string>
+<string name="pet_apply">Apply</string>
 </resources>

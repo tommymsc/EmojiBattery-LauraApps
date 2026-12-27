@@ -232,6 +232,20 @@ assert locate("back_to_gallery"), "Editor did not open"
 assert not visible("Set battery wallpaper"), "Editor duplicates Home shortcuts"
 assert locate("battery_status"), "Editor should open directly on preview"
 snap("editor")
+tap_label("Apply")
+for option in ("Set battery wallpaper","Lock screen","Home screen widget","Set up charging screensaver","Preview screensaver","Mini pet"):
+    assert visible(option),option
+snap("apply-options")
+tap_label("Lock screen")
+assert visible("Lock only")
+tap_label("Cancel")
+assert visible("Play") and visible("Move")
+tap_label("Apply")
+tap_label("Set battery wallpaper")
+assert visible("Live fill and percentage")
+tap_label("Cancel")
+assert visible("Apply") and locate("back_to_gallery")
+print("PASS editor apply options, lock and wallpaper dialogs, return to pet",flush=True)
 def action_text(prefix):
     return next(n.get("text") for n in hierarchy().iter("node") if n.get("text","").startswith(prefix))
 tap_label(action_text("Move"))
@@ -317,7 +331,7 @@ assert "Back to gallery" in seek("back_to_gallery","up")[0]
 tap("back_to_gallery","up")
 assert seek("edit_selected_mascot","up"), "Gallery did not reopen"
 assert adb("shell","pidof","com.lauraapps.EmojiBatteryDIYWidgets.preview43").strip(), "App stopped"
-print("PASS: gallery/editor navigation, automatic and fixed mode, preview level controls, return to gallery")
+print("PASS: gallery/editor navigation, automatic mode, preview slider, return to gallery")
 
 pkg="com.lauraapps.EmojiBatteryDIYWidgets.preview43"
 for use in (2,3,4):

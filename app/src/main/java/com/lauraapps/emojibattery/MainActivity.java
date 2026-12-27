@@ -594,14 +594,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             thumbnails.evictAll();BatteryWidgetProvider.applyToAll(this);
         });
         LinearLayout controls2=row();panel.addView(controls2,lp(-1,-2,7));
-        TextView play=action(getString(R.string.pet_play),true,0);
-        TextView move=action(getString(R.string.pet_move),false,0);
-        play.setMinHeight(dp(48));move.setMinHeight(dp(48));
-        play.setTextSize(14);move.setTextSize(14);
-        play.setGravity(Gravity.CENTER);move.setGravity(Gravity.CENTER);
-        controls2.addView(play,new LinearLayout.LayoutParams(0,-2,1));
-        LinearLayout.LayoutParams space=new LinearLayout.LayoutParams(0,-2,1);space.leftMargin=dp(6);
-        controls2.addView(move,space);
+        TextView play=petAction(controls2,R.string.pet_play,false);
+        TextView move=petAction(controls2,R.string.pet_move,false);
+        TextView apply=petAction(controls2,R.string.pet_apply,true);
+        apply.setOnClickListener(v->showApplyOptions());
         play.setOnClickListener(v->{
             if(move.isSelected()){heroArt.move(PetPosition.CENTER,true);return;}
             new AlertDialog.Builder(this).setTitle(R.string.pet_play)
@@ -614,6 +610,35 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             play.setText(editingPosition?R.string.pet_center:R.string.pet_play);
             move.setText(editingPosition?R.string.pet_done:R.string.pet_move);
         });
+    }
+    private TextView petAction(LinearLayout row,int title,boolean highlight){
+        TextView button=action(getString(title),highlight,0);
+        button.setText(title);
+        button.setMinHeight(dp(48));
+        button.setTextSize(14);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(3),dp(5),dp(3),dp(5));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
+        if(row.getChildCount()>0)params.setMarginStart(dp(6));
+        row.addView(button,params);
+        return button;
+    }
+    private void showApplyOptions(){
+        String[] choices={getString(R.string.set_lock_wallpaper),getString(R.string.lock_only),
+            getString(R.string.widget_menu),getString(R.string.open_dream_settings),
+            getString(R.string.dream_preview),getString(R.string.mini_title),getString(R.string.day_title)};
+        Runnable[] actions={()->confirmLockWallpaper(true),()->confirmLockWallpaper(false),
+            this::widgetOptions,this::dreamSetup,this::previewDream,this::openMini,this::openSchedule};
+        new AlertDialog.Builder(this).setTitle(R.string.apply_where)
+            .setItems(choices,(dialog,index)->{
+                dialog.dismiss();
+                transition(actions[index]);
+            }).setNegativeButton(android.R.string.cancel,null).show();
+    }
+    private void dreamSetup(){
+        new AlertDialog.Builder(this).setTitle(R.string.dream_name).setMessage(R.string.dream_guide)
+            .setPositiveButton(R.string.open_dream_settings,(dialog,which)->openDreamSettings())
+            .setNegativeButton(android.R.string.cancel,null).show();
     }
     private void drawScreenTools(){
         LinearLayout panel=col();
@@ -628,10 +653,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         tool(widgets,R.string.day_title,R.drawable.ic_dream_setup,0xff88ffda,v->openSchedule());
         tool(destinations,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper(true));
         tool(destinations,R.string.lock_only,R.drawable.ic_lock_art,0xFFA3EAFF,v->confirmLockWallpaper(false));
-        tool(savers,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
-            new AlertDialog.Builder(this).setTitle(R.string.dream_name).setMessage(R.string.dream_guide)
-                .setPositiveButton(R.string.open_dream_settings,(dialog,which)->openDreamSettings())
-                .setNegativeButton(android.R.string.cancel,null).show());
+        tool(savers,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->dreamSetup());
         tool(savers,R.string.dream_preview,R.drawable.ic_dream_play,0xFFE5C6FF,v->previewDream());
     }
     private void tool(LinearLayout panel,int label,int icon,int tint,View.OnClickListener listener){
