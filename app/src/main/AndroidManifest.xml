@@ -5,12 +5,20 @@
 <uses-permission android:name="com.google.android.gms.permission.AD_ID"/>
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove"/>
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="remove"/>
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
 <queries><intent><action android:name="android.service.wallpaper.WallpaperService"/></intent></queries>
 <application android:label="@string/app_name" android:icon="@drawable/ic_launcher" android:roundIcon="@drawable/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:supportsRtl="true">
 <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="${ADMOB_APP_ID}"/>
 <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.wallpaper" android:exported="false" android:grantUriPermissions="true">
 <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/wallpaper_paths"/>
 </provider>
+<activity android:name=".MiniActivity" android:exported="false"/>
+<service android:name=".MiniService" android:exported="false" android:foregroundServiceType="specialUse">
+    <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="User-enabled, non-interactive floating battery pet. Displays local charge while switching apps, hides on lock and stops from the app or notification."/>
+</service>
 <activity android:name=".WidgetActivity" android:exported="false"/>
         <activity android:name=".DayActivity" android:exported="false"/>
         <activity android:name=".ShareActivity" android:exported="false"/>

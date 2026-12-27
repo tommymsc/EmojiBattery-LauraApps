@@ -68,14 +68,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final Handler uiHandler=new Handler(Looper.getMainLooper());
     private volatile int galleryGeneration=0;
     private BatteryState liveBattery;
-    private View miniView;
     private int lastPeriod=-2;
-    private TextView scheduleButton,sceneButton;
+    private TextView sceneButton;
     private void refreshPeriod(){
         int next=DayPlan.read(this).current();
         if(lastPeriod==next)return;
         lastPeriod=next;
-        if(scheduleButton!=null)scheduleButton.setText(getString(R.string.day_title)+" · "+getString(DayPlan.title(next)));
         if(sceneButton!=null)sceneButton.setText(getString(R.string.scene_open)+" · "+sceneName(SeasonArt.selected(this)));
         requestedPreview="";
         if(cover==null){
@@ -88,7 +86,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     private final BroadcastReceiver live=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
-            if(miniView!=null)miniView.invalidate();
             if(DayPlan.time(intent)){refreshPeriod();updateDaily();return;}
             if(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())){
                 requestedPreview="";updatePreview();
@@ -339,10 +336,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 studio.launch(new Intent(this,StudioActivity.class).putExtra("theme",selection));
             });
             boolean spanish="es".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
-            TextView miniPet=action(spanish?"Mini mascota · Vista previa":"Mini pet · Preview",false,0);
+            TextView miniPet=action(getString(R.string.mini_title),false,0);
             miniPet.setMinHeight(dp(48));
             root.addView(miniPet,lp(-1,-2,8));
-            miniPet.setOnClickListener(v->previewMiniPet(spanish));
+            miniPet.setOnClickListener(v->openMini());
             TextView export=action(spanish?"Compartir diseño":"Share design",false,0);
             export.setMinHeight(dp(48));root.addView(export,lp(-1,-2,8));
             export.setOnClickListener(v->{
@@ -357,11 +354,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             chargeButton();seasonButton();drawCustomize();drawModeSelector();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);edit.setMinHeight(dp(48));root.addView(edit,lp(-1,-2,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
-            TextView premium=action(getString(R.string.premium_open),true,0);
-            premium.setBackground(gradient(new int[]{0xff482278,0xff7630a9,0xff3d247c},18,0xffffd57a));
-            premium.setTextColor(0xffffe89b);
-            premium.setOnClickListener(v->transition(this::collections));
-            root.addView(premium,lp(-1,50,9));
             dailyButton=action("",false,0);
             dailyButton.setBackground(gradient(new int[]{0xff154b69,0xff483279},17,0xff64fce1));
             dailyButton.setTextColor(0xffa4ffed);dailyButton.setTextSize(15);
@@ -458,6 +450,31 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             }
         }
     }
+    private void openMini(){
+        externalScreen=true;
+        startActivity(new Intent(this,MiniActivity.class));
+    }
+    private void primary(LinearLayout line,int label,int a,int b,int edge,Runnable task){
+        TextView tile=text(getString(label),16,WHITE,true);
+        tile.setMinHeight(dp(58));tile.setGravity(Gravity.CENTER);
+        tile.setBackground(gradient(new int[]{a,b},19,edge));
+        tile.setPadding(dp(5),dp(7),dp(5),dp(7));
+        tile.setFocusable(true);tile.setOnClickListener(v->task.run());
+        LinearLayout.LayoutParams part=new LinearLayout.LayoutParams(0,-1,1);
+        if(line.getChildCount()>0)part.leftMargin=dp(8);
+        line.addView(tile,part);
+    }
+    private void shortcuts(){
+        LinearLayout first=row(),second=row();
+        root.addView(first,lp(-1,-2,6));root.addView(second,lp(-1,-2,8));
+        primary(first,R.string.scene_open,0xff16628d,0xff3858bc,0xff70e9ff,()->transition(this::chooseSeason));
+        primary(first,R.string.change_emoji,0xffaa3376,0xff743db5,0xffffa3df,()->{
+            if(guideStep>=0)finishGuide();
+            browseAlbum(0);
+        });
+        primary(second,R.string.premium_open,0xff733967,0xff492481,0xffffcb69,()->transition(this::collections));
+        primary(second,R.string.mini_title,0xff196064,0xff38388b,0xff6ffed8,this::openMini);
+    }
     private void drawHeader(){
         LinearLayout top=row();
         root.addView(top,lp(-1,48,0));
@@ -471,6 +488,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         Button settings=guideAction(R.string.settings_menu,v->transition(this::settingsMenu));
         settings.setContentDescription("settings_menu");
         top.addView(settings);
+        if(!editing)shortcuts();
         root.addView(text(getString(R.string.apply_where),16,WHITE,true),lp(-1,-2,8));
         drawScreenTools();
         root.addView(text(getString(R.string.design_heading),17,0xffffdc89,true),lp(-1,-2,14));
@@ -624,6 +642,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         panel.addView(savers,lp(-1,-2,5));
         LinearLayout widgets=row();panel.addView(widgets,lp(-1,-2,5));
         tool(widgets,R.string.widget_tools,R.drawable.ic_widgets,0xffffd773,v->widgetOptions());
+        tool(widgets,R.string.day_title,R.drawable.ic_dream_setup,0xff88ffda,v->openSchedule());
         tool(destinations,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper(true));
         tool(destinations,R.string.lock_only,R.drawable.ic_lock_art,0xFFA3EAFF,v->confirmLockWallpaper(false));
         tool(savers,R.string.open_dream_settings,R.drawable.ic_dream_setup,0xFF8BE9FD,v->
@@ -1186,13 +1205,17 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 }).create();
         dialog.show();show.run();
     }
+    private void openSchedule(){
+        externalScreen=true;
+        studio.launch(new Intent(this,DayActivity.class).putExtra("theme",selection));
+    }
     private void seasonButton(){
         int id=SeasonArt.selected(this);
         TextView season=action(getString(R.string.scene_open)+" · "+sceneName(id),false,0);
-        sceneButton=season;
+        sceneButton=editing?season:null;
         season.setTextSize(15);season.setMinHeight(dp(48));
         season.setOnClickListener(v->transition(this::chooseSeason));
-        root.addView(season,lp(-1,-2,8));
+        if(editing)root.addView(season,lp(-1,-2,8));
         TextView hint=text(getString(id==0?R.string.classic_help:R.string.classic_edit),14,0xffbdf6ff,id!=0);
         if(id!=0){
             hint.setMinHeight(dp(48));hint.setFocusable(true);
@@ -1205,13 +1228,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         root.addView(hint,lp(-1,-2,6));
         lastPeriod=DayPlan.read(this).current();
-        scheduleButton=action(getString(R.string.day_title)+" · "+getString(DayPlan.title(lastPeriod)),false,0);
-        scheduleButton.setMinHeight(dp(48));scheduleButton.setTextSize(15);
-        root.addView(scheduleButton,lp(-1,-2,8));
-        scheduleButton.setOnClickListener(v->{
-            externalScreen=true;
-            studio.launch(new Intent(this,DayActivity.class).putExtra("theme",selection));
-        });
     }
     private final androidx.activity.result.ActivityResultLauncher<Intent> studio=registerForActivityResult(
         new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),r->{
@@ -1542,139 +1558,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             }catch(RuntimeException ignored){}
             prefs.edit().remove("requested_at").apply();
         }
-        Toast.makeText(this,R.string.manual_pin,Toast.LENGTH_LONG).show();
+        new AlertDialog.Builder(this).setTitle(R.string.widget_menu)
+            .setMessage(getString(R.string.manual_pin)+"\n\nEmoji Battery · "+new String[]{"1×1","2×2","4×1"}[size])
+            .setPositiveButton(android.R.string.ok,null).show();
     }
 
-    private void previewMiniPet(boolean es){
-        android.app.Dialog dialog=new android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar);
-        LinearLayout page=new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xff121432,0xff48296d,0xff123c62}));
-        FrameLayout field=new FrameLayout(this);
-        page.addView(field,new LinearLayout.LayoutParams(-1,0,1));
-        android.content.SharedPreferences positions=getSharedPreferences("mini_pet_preview",MODE_PRIVATE);
-        final int petTheme=selection;
-        final android.graphics.Bitmap portrait=BatteryArt.portrait(getApplicationContext(),petTheme);
-        final android.os.PowerManager power=getSystemService(android.os.PowerManager.class);
-        class Pet extends View {
-            final MascotMotion motion=new MascotMotion(petTheme);
-            final Mood.Timeline time=new Mood.Timeline();
-            final BatteryState initial=BatteryState.read(MainActivity.this);
-            final android.graphics.Paint ink=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
-            final android.graphics.RectF rect=new android.graphics.RectF();
-            final long start=android.os.SystemClock.uptimeMillis();
-            @Override protected void onDraw(android.graphics.Canvas c){
-                if(portrait==null)return;
-                float half=getWidth()*.42f;
-                BatteryState state=liveBattery==null?initial:liveBattery;
-                time.slot=lastPeriod;
-                c.save();c.translate(getWidth()*.5f,getHeight()*.5f);
-                if(!android.animation.ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode())){
-                    rect.set(-half,-half,half,half);
-                    c.drawBitmap(FaceArt.express(portrait,motion.id,
-                            DayPlan.mood(time.slot,state.percent,state.charging,false)),null,rect,ink);
-                }else{
-                    long now=android.os.SystemClock.uptimeMillis()-start;
-                    motion.perform(time,now,state.percent,state.charging);
-                    c.translate(motion.x*half/420f,motion.y*half/420f);
-                    c.rotate(motion.angle);
-                    ink.setColor(Color.WHITE);
-                    motion.draw(c,ink,portrait,half,half,0);
-                    if(isShown()&&getWindowVisibility()==VISIBLE)postInvalidateOnAnimation();
-                }
-                c.restore();
-            }
-            float xRatio=positions.getFloat("x",1f),yRatio=positions.getFloat("y",0f);
-            float startX,startY,downX,downY,oldX,oldY;
-            boolean moved;
-            Pet(){super(MainActivity.this);}
-            int rangeX(){return Math.max(0,field.getWidth()-getWidth());}
-            int rangeY(){return Math.max(0,field.getHeight()-getHeight());}
-            void place(){setX(xRatio*rangeX());setY(yRatio*rangeY());}
-            void dock(){xRatio=1f;yRatio=0f;place();}
-            @Override public boolean performClick(){
-                super.performClick();dock();
-                motion.trigger(PetGesture.HELLO,1,android.os.SystemClock.uptimeMillis()-start);
-                invalidate();return true;
-            }
-            @Override public boolean onTouchEvent(android.view.MotionEvent e){
-                switch(e.getActionMasked()){
-                    case android.view.MotionEvent.ACTION_DOWN:
-                        downX=e.getRawX();downY=e.getRawY();startX=getX();startY=getY();
-                        oldX=xRatio;oldY=yRatio;moved=false;return true;
-                    case android.view.MotionEvent.ACTION_MOVE:
-                    case android.view.MotionEvent.ACTION_UP:
-                        float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
-                        if(Math.hypot(dx,dy)>android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop())moved=true;
-                        if(moved){
-                            xRatio=Math.min(1f,Math.max(0f,(startX+dx)/Math.max(1,rangeX())));
-                            yRatio=Math.min(1f,Math.max(0f,(startY+dy)/Math.max(1,rangeY())));
-                            place();
-                        }
-                        if(e.getActionMasked()==android.view.MotionEvent.ACTION_UP){
-                            if(!moved)performClick();
-                            else if(rangeX()-getX()<dp(20)&&getY()<dp(20))dock();
-                        }
-                        return true;
-                    case android.view.MotionEvent.ACTION_CANCEL:
-                        xRatio=oldX;yRatio=oldY;place();return true;
-                    default:return true;
-                }
-            }
-        }
-        Pet pet=new Pet();
-        miniView=pet;
-        dialog.setOnDismissListener(d->{if(miniView==pet)miniView=null;});
-        pet.setContentDescription(es?"Mini mascota. Toca para volver a la esquina superior derecha":"Mini pet. Tap to return to the top right");
-        pet.setClickable(true);
-
-        field.addView(pet,new FrameLayout.LayoutParams(dp(48),dp(48)));
-        pet.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->pet.place());
-        field.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->pet.place());
-
-        LinearLayout panel=new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setPadding(dp(18),dp(8),dp(18),dp(14));
-        panel.setBackgroundColor(0xb8111230);
-        panel.addView(text(es?"Mini mascota · Vista previa":"Mini pet · Preview",19,Color.WHITE,true));
-        panel.addView(text(es?"Arrastra tu mascota. Tócala para volver junto a la batería. La posición solo se guarda en esta vista previa.":"Drag your pet. Tap it to return near the battery. Position is saved only in this preview.",14,0xffe5dcff,false));
-        LinearLayout buttons=new LinearLayout(this);
-        TextView cancel=action(es?"Cancelar":"Cancel",false,0);
-        TextView save=action(es?"Guardar":"Save",true,0);
-        for(TextView button:new TextView[]{cancel,save}){
-            button.setGravity(Gravity.CENTER);
-            button.setMinHeight(dp(48));
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,-2,1);
-            params.setMargins(dp(3),dp(8),dp(3),0);
-            buttons.addView(button,params);
-        }
-        cancel.setOnClickListener(v->dialog.dismiss());
-        save.setOnClickListener(v->{
-            positions.edit().putFloat("x",pet.xRatio).putFloat("y",pet.yRatio).apply();
-            dialog.dismiss();
-        });
-        panel.addView(buttons);
-        ScrollView controls=new ScrollView(this);
-        controls.addView(panel);
-        page.addView(controls,new LinearLayout.LayoutParams(-1,-2));
-        page.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
-            int height=b-t-v.getPaddingTop()-v.getPaddingBottom();
-            if(height<=0)return;
-            int target=panel.getMeasuredHeight()>height/2?height/2:-2;
-            if(controls.getLayoutParams().height!=target){
-                controls.getLayoutParams().height=target;
-                controls.requestLayout();
-            }
-        });
-        if(Build.VERSION.SDK_INT>=35){
-            page.setOnApplyWindowInsetsListener((v,insets)->{
-                android.graphics.Insets safe=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-                v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
-                return insets;
-            });
-        }
-        dialog.setContentView(page);
-        dialog.show();
-    }
 }

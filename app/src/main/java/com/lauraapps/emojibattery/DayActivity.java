@@ -82,7 +82,7 @@ public final class DayActivity extends androidx.activity.ComponentActivity {
         preview.setOutlineProvider(new ViewOutlineProvider(){
             @Override public void getOutline(View v,android.graphics.Outline outline){outline.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(14));}
         });
-        preview.setClipToOutline(true);stage.addView(preview,dp(100),dp(200));
+        preview.setClipToOutline(true);stage.addView(preview,dp(90),dp(180));
         LinearLayout info=box(false);stage.addView(info,new LinearLayout.LayoutParams(0,-2,1));
         caption=label("",18,true);details=label("",14,false);
         info.addView(caption,-1,-2);info.addView(details,-1,-2);
@@ -106,7 +106,9 @@ public final class DayActivity extends androidx.activity.ComponentActivity {
             caption.setText(getString(DayPlan.title(index))+" · "+moods[index]);
             details.setText(time(index)+" – "+time((index+1)%4)+"\n"+getString(SeasonArt.label(design.v[SCENE]))+"\n\n"+
                 (DayPlan.low(battery.percent)?tr("Low battery takes priority","Prioridad de batería baja"):
-                tr("Tap a period to preview it.","Toca una franja para verla.")));
+                tr("Preview. The next period sets the end time.","Vista previa. Termina al empezar la siguiente franja.")));
+            rows.addView(label(tr("Now · ","Ahora · ")+getString(DayPlan.title(plan.at(DayPlan.now())))+
+                tr("   ·   Tap a time or background to change it, then save.","   ·   Toca la hora o el fondo para cambiarlo y guarda."),14,true),-1,-2);
             LinearLayout headers=box(true);rows.addView(headers,-1,-2);
             for(String h:new String[]{tr("Period","Franja"),tr("Starts at","Inicio"),tr("Background","Fondo")}){
                 TextView t=label(h,14,true);t.setGravity(Gravity.CENTER);
@@ -124,6 +126,15 @@ public final class DayActivity extends androidx.activity.ComponentActivity {
             rows.addView(label(tr("Use 24-hour local time. Each period ends when the next starts. Power saving pauses movement.",
                     "Usa horas de 24 h. Cada franja termina cuando empieza la siguiente. El ahorro pausa el movimiento."),13,false),-1,-2);
         }else{
+            rows.addView(label(tr("With By time, the background and mood change automatically. Tap By time above and save to use these periods.",
+                    "Con Por horario, el fondo y el ánimo cambian solos. Toca Por horario arriba y guarda para usar estas franjas."),15,true),-1,-2);
+            for(int k=0;k<4;k++){
+                final int slot=k;
+                button(rows,getString(DayPlan.title(k))+"   "+time(k)+" – "+time((k+1)%4)+"   ·   "+
+                        getString(SeasonArt.label(SeasonArt.available(this,plan.backgrounds[k]))),false,()->{
+                    plan.enabled=true;index=slot;update();
+                });
+            }
             caption.setText(getString(SeasonArt.label(design.v[SCENE])));
             details.setText(tr("Your chosen background stays on all day. Switch to By time to schedule four scenes.",
                 "Tu fondo se mantiene todo el día. Elige Por horario para configurar cuatro escenas."));

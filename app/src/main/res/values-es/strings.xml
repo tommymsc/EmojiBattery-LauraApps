@@ -77,7 +77,7 @@
 <string name="wallpaper_caption">Emoji Battery en vivo</string>
 <string name="privacy_read">Leer política de privacidad</string>
 <string name="privacy_full_title">Emoji Battery — Política de privacidad</string>
-<string name="privacy_full_body">LauraApps. Los datos de batería y preferencias se procesan localmente. Google AdMob puede recopilar y compartir identificadores del dispositivo, dirección IP, ubicación aproximada, interacción con anuncios y diagnósticos para publicidad, medición y prevención de fraude. El SDK usa conexiones cifradas. Las preferencias publicitarias se gestionan desde la app cuando están disponibles. Las preferencias locales se eliminan al borrar los datos o desinstalar. Consulta https://policies.google.com/privacy y contacta a lauraarias206@gmail.com.</string>
+<string name="privacy_full_body">La mini mascota opcional usa el permiso para mostrarse sobre otras aplicaciones y un servicio en primer plano. Solo muestra la carga y el dibujo. Su posición y tamaño se guardan en el dispositivo. No lee la pantalla ni registra toques en otras apps. Se oculta al bloquear y se desactiva en Mini mascota.\n\nLauraApps. Los datos de batería y preferencias se procesan localmente. Google AdMob puede recopilar y compartir identificadores del dispositivo, dirección IP, ubicación aproximada, interacción con anuncios y diagnósticos para publicidad, medición y prevención de fraude. El SDK usa conexiones cifradas. Las preferencias publicitarias se gestionan desde la app cuando están disponibles. Las preferencias locales se eliminan al borrar los datos o desinstalar. Consulta https://policies.google.com/privacy y contacta a lauraarias206@gmail.com.</string>
 <string name="mode_heading">Cómo cambia tu mascota</string>
 <string name="mode_fixed">Mascota favorita</string>
 <string name="mode_auto">Automática según la batería</string>
@@ -383,4 +383,6 @@
     <string name="daily_later">Pendiente</string>
     <string name="daily_manual">Este fondo activa el modo manual. ¿Continuar?</string>
     <string name="daily_back">Cerrar</string>
+<string name="change_emoji">Cambiar emoji</string>
+<string name="mini_title">Mini mascota</string>
 </resources>

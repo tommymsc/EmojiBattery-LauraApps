@@ -78,7 +78,7 @@
 <string name="wallpaper_caption">Emoji Battery Live</string>
 <string name="privacy_read">Read privacy policy</string>
 <string name="privacy_full_title">Emoji Battery — Privacy Policy</string>
-<string name="privacy_full_body">LauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
+<string name="privacy_full_body">The optional mini pet uses display over other apps and a foreground service to show the battery and pet. Position and size stay on the device. It does not read screens or log touches in other apps. It hides on lock. Turn it off under Mini pet.\n\nLauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
 <string name="mode_heading">Choose how your buddy changes</string>
 <string name="mode_fixed">Favorite mascot</string>
 <string name="mode_auto">Automatic with battery</string>
@@ -384,4 +384,6 @@
     <string name="daily_later">Locked</string>
     <string name="daily_manual">Using this background switches to manual mode. Continue?</string>
     <string name="daily_back">Close</string>
+<string name="change_emoji">Change emoji</string>
+<string name="mini_title">Mini pet</string>
 </resources>

@@ -15,7 +15,19 @@ assert 'com.google.android.gms.permission.AD_ID' in manifest
 assert 'android.permission.SET_WALLPAPER' in manifest
 assert 'android.permission.BIND_DREAM_SERVICE' in manifest
 assert '.BatteryDreamService' in manifest
-assert 'MANAGE_EXTERNAL_STORAGE' not in manifest and 'SYSTEM_ALERT_WINDOW' not in manifest
+assert 'MANAGE_EXTERNAL_STORAGE' not in manifest
+android='{http://schemas.android.com/apk/res/android}'
+tree=ET.fromstring(manifest)
+requested=[n.get(android+'name') for n in tree.findall('uses-permission')]
+assert {p for p in requested if 'FOREGROUND_SERVICE' in p or 'SYSTEM_ALERT_WINDOW' in p}=={
+    'android.permission.SYSTEM_ALERT_WINDOW','android.permission.FOREGROUND_SERVICE','android.permission.FOREGROUND_SERVICE_SPECIAL_USE'}
+floating=[s for s in tree.findall('application/service') if s.get(android+'foregroundServiceType')]
+assert len(floating)==1 and floating[0].get(android+'name')=='.MiniService'
+assert floating[0].get(android+'exported')=='false' and floating[0].get(android+'foregroundServiceType')=='specialUse'
+mini=(app/'java/com/lauraapps/emojibattery/MiniService.java').read_text()
+for guard in ('Settings.canDrawOverlays','FLAG_NOT_TOUCHABLE','FLAG_NOT_FOCUSABLE','isKeyguardLocked','stopForeground','ACTION_SCREEN_OFF'):
+    assert guard in mini,guard
+assert 'AdsController' not in mini and 'WebView' not in mini
 gradle=(root/'app/build.gradle').read_text()
 assert re.search(r'targetSdk\s+36',gradle)
 assert re.search(r'versionCode\s+[1-9]\d*\b',gradle)
@@ -30,7 +42,7 @@ assert 'mode_heading' in sets[0] and 'mode_fixed' in sets[0] and 'mode_auto' in 
 assert 'android.permission.INTERNET' in manifest
 for forbidden in ('READ_CONTACTS','QUERY_ALL_PACKAGES',
                   'REQUEST_INSTALL_PACKAGES','POST_NOTIFICATIONS','READ_MEDIA_IMAGES',
-                  'BIND_ACCESSIBILITY_SERVICE','FOREGROUND_SERVICE',
+                  'BIND_ACCESSIBILITY_SERVICE',
                   'USE_FULL_SCREEN_INTENT','SCHEDULE_EXACT_ALARM'):
     assert forbidden not in manifest, 'Unexpected permission: '+forbidden
 assert 'android:permission="android.permission.BIND_DREAM_SERVICE"' in manifest
@@ -43,7 +55,7 @@ activity=(app/'java/com/lauraapps/emojibattery/MainActivity.java').read_text()
 assert 'R.string.privacy_full_body' in activity
 assert (root/'docs/privacy.html').is_file(), 'Missing public privacy page source'
 print('PASS: policy guards for SDK, permissions, privacy notice and exported services')
-print('PASS: 24 designs, bilingual resource parity, API 36 and no sensitive permissions')
+print('PASS: 24 designs, bilingual resource parity, API 36 and scoped floating service')
 
 import base64,hashlib
 from pathlib import Path

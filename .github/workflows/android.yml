@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [main, emoji-qa-43, mini-pets-position-preview, pet-articulation-44, pet-motion-45, premium-flight-46, live-faces-47]
+    branches: [main, emoji-qa-43, mini-pets-position-preview, pet-articulation-44, pet-motion-45, premium-flight-46, live-faces-47, mini-48]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -43,7 +43,9 @@ jobs:
           PERMISSIONS=$("${ANDROID_HOME}/build-tools/35.0.0/aapt" dump permissions "$APK")
           echo "$PERMISSIONS"
           echo "$PERMISSIONS" | grep -q "android.permission.SET_WALLPAPER"
-          if echo "$PERMISSIONS" | grep -E 'android.permission.(READ_CONTACTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|QUERY_ALL_PACKAGES|SYSTEM_ALERT_WINDOW|MANAGE_EXTERNAL_STORAGE)'; then
+          echo "$PERMISSIONS" | grep -q "android.permission.SYSTEM_ALERT_WINDOW"
+          echo "$PERMISSIONS" | grep -q "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+          if echo "$PERMISSIONS" | grep -E 'android.permission.(READ_CONTACTS|ACCESS_FINE_LOCATION|ACCESS_COARSE_LOCATION|QUERY_ALL_PACKAGES|MANAGE_EXTERNAL_STORAGE)'; then
             echo "::error::Unexpected packaged permission"
             exit 1
           fi
@@ -53,7 +55,7 @@ jobs:
           "${ANDROID_HOME}/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -E "package: name='com.lauraapps.EmojiBatteryDIYWidgets.preview43' versionCode='${{ steps.version.outputs.code }}'"
       - uses: actions/upload-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -117,7 +119,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: EmojiBattery-47-UNSIGNED-AAB-NOT-FOR-PLAY
+          name: EmojiBattery-48-UNSIGNED-AAB-NOT-FOR-PLAY
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
   screens:
@@ -128,7 +130,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -165,7 +167,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -200,7 +202,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -227,14 +229,14 @@ jobs:
         run: |
           tar -xf poses.tar files/review/rigs.jpg --wildcards 'files/review/pet*.jpg' 'files/review/intro*.jpg'
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update && sudo apt-get install -y ffmpeg; fi
-          ffmpeg -loglevel error -framerate 60 -i files/review/intro%d.jpg -pix_fmt yuv420p -c:v libx264 -crf 15 -preset veryfast -movflags +faststart Intro-47.mp4
-          ffmpeg -loglevel error -framerate 24 -i files/review/pet%d.jpg -pix_fmt yuv420p -c:v libx264 -crf 16 -preset veryfast -movflags +faststart EmojiBattery-47.mp4
+          ffmpeg -loglevel error -framerate 60 -i files/review/intro%d.jpg -pix_fmt yuv420p -c:v libx264 -crf 15 -preset veryfast -movflags +faststart Intro-48.mp4
+          ffmpeg -loglevel error -framerate 24 -i files/review/pet%d.jpg -pix_fmt yuv420p -c:v libx264 -crf 16 -preset veryfast -movflags +faststart EmojiBattery-48.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: pet-reel
           path: |
-            EmojiBattery-47.mp4
-            Intro-47.mp4
+            EmojiBattery-48.mp4
+            Intro-48.mp4
       - name: Save joint contact sheet
         uses: actions/upload-artifact@v4
         with:
@@ -258,7 +260,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -291,7 +293,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -326,7 +328,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -359,7 +361,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -392,7 +394,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -425,7 +427,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -458,7 +460,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -492,7 +494,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -538,7 +540,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
       - uses: actions/download-artifact@v4
         with:
           name: migration-fixture-42
@@ -576,7 +578,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: EmojiBattery-47-TEST
+          name: EmojiBattery-48-TEST
           path: app/build/outputs/apk/debug/
       - name: Enable KVM for Android emulator
         run: |
@@ -599,6 +601,40 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: emoji-interstitial-review
+          path: qa-*.png
+          if-no-files-found: warn
+          retention-days: 5
+
+  mini:
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: EmojiBattery-48-TEST
+          path: app/build/outputs/apk/debug/
+      - name: Enable KVM for Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Check floating mini pet, unlock and stop
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            python3 scripts/mini_test.py
+      - name: Capture UI for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mini-review
           path: qa-*.png
           if-no-files-found: warn
           retention-days: 5

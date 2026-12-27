@@ -81,9 +81,12 @@ public final class WidgetActivity extends androidx.activity.ComponentActivity {
         ScrollView scroll=new ScrollView(this);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout body=box(false);scroll.addView(body,-1,-2);
+        TextView steps=label(tr("1  Pick a size above     2  Check the preview     3  Add to Home",
+                "1  Elige el tamaño arriba     2  Revisa la vista previa     3  Añade al inicio"),14,true);
+        steps.setGravity(Gravity.CENTER);body.addView(steps,-1,-2);
         preview=new FrameLayout(this);
         preview.setBackground(shape(0xff6247aa,0xff177e97,24));
-        body.addView(preview,-1,dp(214));
+        body.addView(preview,-1,dp(188));
         settings=box(false);body.addView(settings,-1,-2);
         body.addView(label(getString(R.string.widget_no_motion),14,false),-1,-2);
         body.addView(label(getString(R.string.widget_size_tip),13,false),-1,-2);
@@ -108,9 +111,12 @@ public final class WidgetActivity extends androidx.activity.ComponentActivity {
         String[] names={"1×1","2×2","4×1"};
         for(int n=0;n<3;n++){
             final int k=n;
-            button(tabs,names[k],size==k,()->{size=k;update();});
+            button(tabs,names[k]+"\n"+(k==0?"Mini":k==1?tr("Square","Cuadrado"):tr("Wide","Ancho")),size==k,()->{size=k;update();});
         }
         WidgetDesign f=formats[size];
+        boolean placed=WidgetDesign.ids(this,size).length>0;
+        settings.addView(label(placed?tr("Already on Home. Update this size below.","Ya está en inicio. Actualiza este tamaño abajo."):
+            tr("Confirm the next prompt on your home screen.","Confirma la solicitud del teléfono al añadirlo."),14,true),-1,-2);
         if(live)settings.addView(label(getString(R.string.widget_hidden_help),14,true),-1,-2);
         TextView value=label("",16,true);
         String prefix=getString(R.string.widget_clear)+"   ";
