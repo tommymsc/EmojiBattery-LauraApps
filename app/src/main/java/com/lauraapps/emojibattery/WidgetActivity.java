@@ -42,7 +42,7 @@ public final class WidgetActivity extends androidx.activity.ComponentActivity {
         t.setGravity(Gravity.CENTER_VERTICAL);t.setPadding(dp(8),dp(5),dp(8),dp(5));return t;
     }
     private TextView button(LinearLayout parent,String name,boolean active,Runnable click){
-        TextView b=label(name,14,true);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(46));b.setSelected(active);
+        TextView b=label(name,14,true);b.setGravity(Gravity.CENTER);b.setMinHeight(dp(48));b.setSelected(active);
         b.setPadding(dp(4),dp(4),dp(4),dp(4));
         b.setBackground(active?shape(0xff146db8,0xff7343d9,16):shape(0xff323567,0xff302862,16));
         b.setOnClickListener(v->{click.run();});
@@ -143,8 +143,11 @@ public final class WidgetActivity extends androidx.activity.ComponentActivity {
             clock.setEnabled(!live);
             button(switches,(f.date?"✓  ":"○  ")+getString(R.string.widget_date),f.date,()->{f.date=!f.date;update();});
         }else if(!live)settings.addView(label(getString(R.string.widget_compact),14,false),-1,-2);
-        boolean installed=WidgetDesign.ids(this,size).length>0;
-        add.setText(getString(installed?R.string.widget_update_existing:R.string.button_add)+"  ·  "+names[size]);
+        TextView help=button(settings,getString(R.string.widget_help),false,()->
+            new android.app.AlertDialog.Builder(this).setTitle("Emoji Battery · "+names[size])
+                .setMessage(R.string.manual_pin).setPositiveButton(android.R.string.ok,null).show());
+        help.setTextColor(0xffa9f5ff);
+        add.setText(getString(placed?R.string.widget_update_existing:R.string.button_add)+"  ·  "+names[size]);
         show();
     }
     private void show(){

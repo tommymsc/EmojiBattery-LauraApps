@@ -6,8 +6,8 @@
 <string name="live_preview">YOUR BATTERY BUDDY</string><string name="choose_theme">Choose your mascot</string>
 <string name="theme_pink">Pip Axolotl</string><string name="theme_lavender">Mochi Dragon</string><string name="theme_mint">Lulu Frog</string><string name="theme_dark">Biscuit Pup</string><string name="theme_sun">Pingo Penguin</string><string name="theme_star">Nova Firefly</string>
 <string name="theme_peach2">Peach Axolotl</string><string name="theme_lavender2">Dream Dragon</string><string name="theme_mint2">Mint Frog</string><string name="theme_dog2">Rose Pup</string><string name="theme_penguin2">Ice Penguin</string><string name="theme_firefly2">Night Firefly</string>
-<string name="add_widget">Add widget to home screen</string><string name="widget_help">Long-press your home screen and choose Widgets if automatic pinning is unavailable.</string>
-<string name="pin_requested">Check your home screen to add the widget.</string><string name="manual_pin">Long-press your home screen, select Widgets, and find Emoji Battery.</string>
+<string name="add_widget">Add widget to home screen</string><string name="widget_help">How to add it manually</string>
+<string name="pin_requested">Check your home screen to add the widget.</string><string name="manual_pin">1. Hold an empty area on your home screen.\n2. Open Widgets and find Emoji Battery.\n3. Drag your chosen size to a free space.</string>
 <string name="charging">Charging</string><string name="battery_level">Battery level</string><string name="unknown">Battery unavailable</string><string name="style_saved">Mascot selected. Tap Add widget.</string>
 <string name="privacy_title">Private by design</string><string name="privacy_info">Battery data and designs are processed on your device. Google AdMob helps fund the app.</string>
 <string name="share">Share app</string><string name="share_message">Meet your battery buddies! Emoji Battery: DIY Widgets</string>
@@ -71,7 +71,7 @@
 <string name="dream_unavailable">Screensaver settings are unavailable on this device. You can still use the home-screen widgets.</string>
 <string name="wallpaper_confirm_title">Wallpaper preview</string>
 <string name="snapshot_level">Live fill and percentage</string>
-<string name="wallpaper_confirm_message">For live motion, tap Apply and choose your screens in Android. Turn live mode off for a still lock screen with periodic battery updates.</string>
+<string name="wallpaper_confirm_message">Tap Apply wallpaper and choose a screen in Android. Turn off live mode for a still image on the lock screen only.</string>
 <string name="apply_wallpaper">Apply wallpaper</string>
 <string name="wallpaper_applied">Lock screen updated. The percentage refreshes periodically.</string>
 <string name="wallpaper_failed">Could not set this wallpaper on your device. Your existing background was not intentionally changed.</string>
@@ -192,7 +192,7 @@
 <string name="battery_guide_short">Widget setup: tap here for help.</string>
 <string name="widget_update_existing">Update existing widget</string>
 <string name="widget_duplicate_notice">More than one widget is installed. To keep only one, long-press the extra widget on your home screen and select Remove. Android controls removal.</string>
-<string name="widget_pin_pending">A widget request is already pending. Confirm it on your home screen. If canceled, retry in one minute.</string>
+<string name="widget_pin_pending">Check for a pending request on Home. If you canceled, try again in 5 seconds.</string>
 <string name="search_mascots">Search this collection</string>
 <string name="gallery_result_count">Showing %1$d of %2$d designs</string>
 <string name="search_empty">No matching characters. Try another search or category.</string>
@@ -205,11 +205,11 @@
     <string name="exit_confirm">Exit</string>
     <string name="play_unavailable">Google Play could not open. Try again later.</string>
     <string name="guide_choose">1/3 · Choose a mascot</string>
-    <string name="guide_choose_tip">Tap a character below or use search to find your favorite.</string>
-    <string name="guide_preview">2/3 · Try different battery levels</string>
-    <string name="guide_preview_tip">Use Classic to edit colors. Try different charge levels below.</string>
-    <string name="guide_pin">3/3 · Set your wallpaper</string>
-    <string name="guide_pin_tip">Choose a wallpaper or open Widgets to add a card to your home screen.</string>
+    <string name="guide_choose_tip">Keep the pet shown or tap Change emoji to pick another.</string>
+    <string name="guide_preview">2/3 · Make it yours</string>
+    <string name="guide_preview_tip">Choose a background or tap Edit pet to play, move it or try colors.</string>
+    <string name="guide_pin">3/3 · Tap Apply</string>
+    <string name="guide_pin_tip">Pick a destination. For a widget, choose a size and confirm on Home.</string>
     <string name="guide_skip">Close guide</string>
     <string name="guide_previous">Previous</string>
     <string name="guide_done">Got it</string>
@@ -224,7 +224,7 @@
     <string name="lock_only">Lock screen</string>
     <string name="review_message">Would you like to share your experience with Emoji Battery? Your feedback helps us improve the app.</string>
     <string name="review_skip">Not now</string>
-<string name="lock_instructions">Choose Live for animation and select the lock screen if Android offers it. Lock only sets a still image with periodic battery updates.</string>
+<string name="lock_instructions">Lock only sets a still image with periodic battery updates. For animation, tap Live and choose lock screen if Android offers it.</string>
 <string name="system_picker">Use system</string>
 <string name="lock_destination">Choose Lock screen. This image is static.</string>
 <string name="lock_retry">Android did not confirm the change. Try the system picker and select Lock screen.</string>
@@ -392,4 +392,6 @@
 <string name="scene_dunes">Sunset dunes</string>
 <string name="scene_lavender">Lavender fields</string>
 <string name="mini_locked">Touches pass through. Open Mini pet to move it again.</string>
+<string name="home_edit">Edit pet</string>
+<string name="still_help">Only your lock screen will change. The image stays still and the battery updates periodically.</string>
 </resources>

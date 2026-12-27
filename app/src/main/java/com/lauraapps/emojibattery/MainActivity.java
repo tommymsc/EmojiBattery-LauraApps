@@ -116,7 +116,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         selection=ThemeCatalog.load(this);
         PetAlbum.migrate(this);
-        guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
+        guideStep=state==null?-1
                 :state.getInt("guideStep",-1);
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
         ads=new AdsController(this,this::revealGallery,state==null?getSharedPreferences("ads",0).getInt("visits",0):state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
@@ -322,6 +322,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             });
             screen.requestApplyInsets();
         }
+        if(!editing)previewValue=-1;
         heroArt=null;requestedPreview="";previewWorker.getQueue().clear();
         drawHeader();
         if(editing){
@@ -352,7 +353,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             });
             chargeButton();seasonButton();drawCustomize();
         }else{
-            TextView edit=action(getString(R.string.edit_selected),true,0);edit.setMinHeight(dp(48));root.addView(edit,lp(-1,-2,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
             dailyButton=action("",false,0);
             dailyButton.setBackground(gradient(new int[]{0xff154b69,0xff483279},17,0xff64fce1));
             dailyButton.setTextColor(0xffa4ffed);dailyButton.setTextSize(15);
@@ -387,7 +387,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private LinearLayout guide;
     private void finishGuide(){
         guideStep=-1;
-        getSharedPreferences("welcome",0).edit().putBoolean("done",true).apply();
+        if(scroll!=null)scroll.smoothScrollTo(0,0);
         if(guide!=null)renderGuide();
     }
     private Button guideAction(int label, View.OnClickListener listener){
@@ -454,7 +454,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     private void primary(LinearLayout line,int label,int a,int b,int edge,Runnable task){
         TextView tile=text(getString(label),16,WHITE,true);
-        tile.setMinHeight(dp(58));tile.setGravity(Gravity.CENTER);
+        tile.setMinHeight(dp(50));tile.setGravity(Gravity.CENTER);
         tile.setBackground(gradient(new int[]{a,b},19,edge));
         tile.setPadding(dp(5),dp(7),dp(5),dp(7));
         tile.setFocusable(true);tile.setOnClickListener(v->task.run());
@@ -473,6 +473,35 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         primary(second,R.string.premium_open,0xff733967,0xff492481,0xffffcb69,()->transition(this::collections));
         primary(second,R.string.mini_title,0xff196064,0xff38388b,0xff6ffed8,this::openMini);
     }
+    private String petName(){
+        int ni=ThemeCatalog.newIndex(selection),daily=DailyArt.pet(selection);
+        return getString(daily>=0?(daily==0?R.string.daily_blue:R.string.daily_gold)
+                :ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]);
+    }
+    private void homePreview(){
+        LinearLayout card=row(),info=col();
+        card.setPadding(dp(8),dp(8),dp(10),dp(8));
+        card.setBackground(gradient(new int[]{0xff312664,0xff1c285c},24,0xff8176c2));
+        root.addView(card,lp(-1,-2,6));
+        heroArt=new LaunchView(this,true);
+        int side=Math.max(108,Math.min(158,(getResources().getConfiguration().screenWidthDp-52)*45/100));
+        card.addView(heroArt,lp(side,side,0));
+        heroArt.setOnClickListener(v->showEditor());
+        LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
+        right.setMarginStart(dp(10));card.addView(info,right);
+        TextView title=text(petName(),17,WHITE,true);
+        title.setGravity(Gravity.CENTER);info.addView(title,lp(-1,-2,0));
+        heroStatus=text("",14,0xff95f6df,true);
+        heroStatus.setGravity(Gravity.CENTER);info.addView(heroStatus,lp(-1,-2,1));
+        Button apply=guideAction(R.string.pet_apply,v->showApplyOptions());
+        apply.setBackground(solid(0xffffda79,16));
+        apply.setTypeface(Typeface.DEFAULT_BOLD);apply.setTextSize(17);
+        info.addView(apply,lp(-1,-2,6));
+        Button edit=guideAction(R.string.home_edit,v->showEditor());
+        edit.setContentDescription("edit_selected_mascot");
+        edit.setBackground(solid(0xff38457b,16));edit.setTextColor(WHITE);
+        info.addView(edit,lp(-1,-2,4));
+    }
     private void drawHeader(){
         LinearLayout top=row();
         root.addView(top,lp(-1,48,0));
@@ -487,11 +516,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         settings.setContentDescription("settings_menu");
         top.addView(settings);
         if(editing)return;
+        guideControls();
+        homePreview();
         shortcuts();
         root.addView(text(getString(R.string.apply_where),16,WHITE,true),lp(-1,-2,8));
         drawScreenTools();
-        root.addView(text(getString(R.string.design_heading),17,0xffffdc89,true),lp(-1,-2,14));
-        guideControls();
+
     }
     private void settingsMenu(){
         String[] items={getString(R.string.language_button),getString(R.string.quick_guide),
@@ -727,7 +757,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         level.setText(R.string.snapshot_level);
         level.setChecked(true);
         if(liveDefault)content.addView(level,lp(-1,-2,6));
-        content.addView(text(getString(liveDefault?R.string.wallpaper_confirm_message:R.string.lock_instructions),14,0xFF433D5B,false),lp(-1,-2,4));
+        TextView explanation=text(getString(liveDefault?R.string.wallpaper_confirm_message:R.string.lock_instructions),14,0xFF433D5B,false);
+        content.addView(explanation,lp(-1,-2,4));
         ScrollView holder=new ScrollView(this);
         holder.addView(content);
         AlertDialog.Builder builder=new AlertDialog.Builder(this)
@@ -741,7 +772,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         dialog.setOnDismissListener(d->{refreshWallpaperPreview=null;wallpaperTicket++;image.setImageDrawable(null);wallpaperDialog=null;});
         dialog.show();
         refreshWallpaperPreview=()->{
-            if(!dialog.isShowing() || !level.isChecked())return;
+            if(!dialog.isShowing())return;
+            if(!level.isChecked()){
+                loadLockPreview(dialog,image,theme,BatteryState.read(this).percent,true);
+                return;
+            }
             BatteryState actual=BatteryState.read(this);
             int current=ThemeCatalog.resolve(this,selection,actual.percent,actual.charging);
             wallpaperTicket++;
@@ -751,6 +786,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             liveScene.display(wallpaperWorker,current,actual.percent,actual.charging);
         };
         level.setOnCheckedChangeListener((v,checked)->{
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setText(checked?R.string.apply_wallpaper:R.string.lock_solo);
+            explanation.setText(checked?R.string.wallpaper_confirm_message:R.string.still_help);
             if(checked)refreshWallpaperPreview.run();
             else{
                 liveScene.setVisibility(View.GONE);
@@ -1448,9 +1485,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         section.setPadding(dp(13),dp(13),dp(13),dp(13));
         section.setBackground(gradient(new int[]{0xFF282377,0xFF423390},20,0xFF8863DE));
         root.addView(section,lp(-1,-2,8));
-        int ni=ThemeCatalog.newIndex(selection);
-        int dailyPet=DailyArt.pet(selection);
-        selectionLabel=text(getString(dailyPet>=0?(dailyPet==0?R.string.daily_blue:R.string.daily_gold):ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]),19,WHITE,true);
+        selectionLabel=text(petName(),19,WHITE,true);
         selectionLabel.setContentDescription("selected_mascot_"+selection);
         section.addView(selectionLabel);
         TextView mode=text("✓  "+getString(R.string.mode_auto),14,0xff94ffda,true);
@@ -1508,6 +1543,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         String label=previewValue==-1?getString(R.string.battery_real_label)
              :previewValue==-2?getString(R.string.charging_label)
              :getString(R.string.preview_level);
+        if(!editing){
+            String charge=pct<0?getString(R.string.unknown):pct+"%";
+            heroStatus.setText(charge+" · "+getString(charging?R.string.charging:R.string.battery_real_label));
+            heroArt.setContentDescription(petName()+" · "+getString(R.string.edit_selected));
+            return;
+        }
         moodSeek.setProgress(Math.max(0,pct));
         moodCaption.setText(pct<0?"":getString(MOOD_NAMES[DayPlan.mood(lastPeriod,pct,charging,previewValue==-2).ordinal()]));
         heroStatus.setText(label+"   •   "+(pct<0?"--%":pct+"%")+(previewValue==-1&&charging?" · "+getString(R.string.charging):""));
@@ -1527,7 +1568,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         String requestKey="requested_at_"+size;
         long now=System.currentTimeMillis(),previous=prefs.getLong(requestKey,0);
         if(previous>0&&now>=previous&&now-previous<PIN_COOLDOWN_MS){
-            Toast.makeText(this,R.string.widget_pin_pending,Toast.LENGTH_LONG).show();return;
+            manualWidget(size,true);return;
         }
         if(am.isRequestPinAppWidgetSupported()){
             prefs.edit().putLong(requestKey,now).apply();
@@ -1539,8 +1580,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             }catch(RuntimeException ignored){}
             prefs.edit().remove(requestKey).apply();
         }
+        manualWidget(size,false);
+    }
+    private void manualWidget(int size,boolean pending){
+        String prefix=pending?getString(R.string.widget_pin_pending)+"\n\n":"";
         new AlertDialog.Builder(this).setTitle(R.string.widget_menu)
-            .setMessage(getString(R.string.manual_pin)+"\n\nEmoji Battery · "+new String[]{"1×1","2×2","4×1"}[size])
+            .setMessage(prefix+getString(R.string.manual_pin)+"\n\nEmoji Battery · "+new String[]{"1×1","2×2","4×1"}[size])
             .setPositiveButton(android.R.string.ok,null).show();
     }
 

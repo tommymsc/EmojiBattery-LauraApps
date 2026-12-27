@@ -66,6 +66,10 @@ def tap(key,direction="down"):
     time.sleep(1)
 
 adb("shell","am","force-stop","com.lauraapps.EmojiBatteryDIYWidgets.preview43")
+adb("shell","dumpsys","battery","unplug")
+adb("shell","dumpsys","battery","set","status","3")
+adb("shell","dumpsys","battery","set","level","17")
+cold_start=time.monotonic()
 adb("shell","am","start","-W","-n","com.lauraapps.EmojiBatteryDIYWidgets.preview43/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
 with open("qa-opening.png","wb") as shot:
     time.sleep(1)
@@ -82,6 +86,7 @@ else:
     print(ET.tostring(hierarchy(),encoding="unicode"))
     print(adb("logcat","-d","-t","300"))
     raise AssertionError("Initial gallery did not become ready")
+menu_ready=time.monotonic()
 events=adb("logcat","-d","-s","EmojiAds:D")
 assert "opening window closed" in events, events
 assert "app open request" not in events, events
@@ -105,22 +110,28 @@ def snap(name):
     with open("qa-"+name+".png","wb") as file:
         subprocess.run(["adb","exec-out","screencap","-p"],stdout=file,check=True,timeout=30)
 
-check_tools()
 snap("home")
 tap_label("Lock screen")
-assert not visible("Live fill and percentage")
 snap("direct-lock")
-assert visible("Live")
-adb("shell","dumpsys","battery","unplug")
-adb("shell","dumpsys","battery","set","status","3")
-adb("shell","dumpsys","battery","set","level","17")
-time.sleep(2)
 tap_label("Lock only")
 for _ in range(20):
     if "level=17" in adb("logcat","-d","-s","EmojiLock:D"):break
     time.sleep(1)
 else:raise AssertionError("Android did not confirm lock wallpaper")
+applied=time.monotonic()
+timing=f"Lock only, two taps, QA without ads. Cold launch {applied-cold_start:.2f}s, from menu {applied-menu_ready:.2f}s"
+print(timing,flush=True)
+with open("qa-timing.txt","w") as out:out.write(timing)
 print(adb("logcat","-d","-s","EmojiLock:D"),flush=True)
+check_tools()
+labels={n.get("text","") for n in hierarchy().iter("node")}
+assert {"Change background","Change emoji","✦  Premium emojis","Mini pet","Apply","Edit pet"} <= labels,labels
+tap_label("Apply")
+assert visible("Home screen widget")
+tap_label("Lock screen")
+assert not visible("Live fill and percentage")
+assert visible("Live") and visible("Lock only")
+tap_label("Cancel")
 adb("shell","input","keyevent","KEYCODE_SLEEP")
 time.sleep(2)
 adb("shell","input","keyevent","KEYCODE_WAKEUP")
@@ -182,6 +193,7 @@ finally:
     adb("shell","dumpsys","battery","reset")
 tap_label("Live fill and percentage")
 wait_render()
+assert visible("Lock only")
 snap("static-lock")
 adb("shell","input","keyevent","KEYCODE_BACK")
 time.sleep(1)

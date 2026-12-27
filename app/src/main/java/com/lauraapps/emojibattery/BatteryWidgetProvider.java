@@ -40,7 +40,12 @@ public class BatteryWidgetProvider extends AppWidgetProvider {
          &&!Intent.ACTION_POWER_DISCONNECTED.equals(a)&&!Intent.ACTION_BATTERY_LOW.equals(a)
          &&!Intent.ACTION_BATTERY_OKAY.equals(a))return;
     Context app=c.getApplicationContext();
-    if(AppWidgetManager.ACTION_APPWIDGET_ENABLED.equals(a))app.getSharedPreferences("widget_pin",0).edit().remove("requested_at").apply();
+    if(AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(a)){
+      for(int n=0;n<3;n++){
+        if(WidgetDesign.provider(app,n).equals(intent.getComponent())&&WidgetDesign.ids(app,n).length>0)
+          app.getSharedPreferences("widget_pin",0).edit().remove("requested_at_"+n).apply();
+      }
+    }
     syncMonitor(app);
     PendingResult result=goAsync();
     worker.execute(()->{try{refresh(app);}finally{if(result!=null)result.finish();}});
