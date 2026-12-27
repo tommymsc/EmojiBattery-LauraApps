@@ -111,7 +111,6 @@ final class FaceArt {
     static int[] marks(int id){return MARKS[id];}
     private static final LruCache<Integer,Bitmap> faces=new LruCache<>(5);
     static Bitmap express(Bitmap source,int id,Mood mood){
-        if(mood==Mood.PLAY)return source;
         int key=id*16+mood.ordinal();
         Bitmap result=faces.get(key);
         if(result!=null)return result;
@@ -123,6 +122,15 @@ final class FaceArt {
         p.setStrokeCap(Paint.Cap.ROUND);
         float angle=(float)Math.toDegrees(Math.atan2(a[3]-a[1],a[2]-a[0]));
         float span=(float)Math.hypot(a[2]-a[0],a[3]-a[1]);
+        if(mood==Mood.PLAY){
+            for(int i=0;i<=2;i+=2){
+                float x=a[i]+(i==0?-6:6),y=a[i+1]+9;
+                p.setShader(new RadialGradient(x,y,7,0xeaff5382,0x00ff5382,Shader.TileMode.CLAMP));
+                c.drawOval(x-7,y-4,x+7,y+4,p);p.setShader(null);
+                p.setColor(0xfaffffff);c.drawCircle(x-1,y-1,1.1f,p);c.drawCircle(x+2,y-1,.8f,p);
+            }
+            faces.put(key,result);return result;
+        }
         if(mood==Mood.CHARGE||mood==Mood.BRIGHT||mood==Mood.FULL){
             glow(c,p,a,span,angle,mood);
             faces.put(key,result);return result;

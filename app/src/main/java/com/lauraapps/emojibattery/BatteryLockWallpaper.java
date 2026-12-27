@@ -211,7 +211,7 @@ public final class BatteryLockWallpaper {
         c.restore();
         }
         DailyArt.effects(c,p,design,pose==null?0:pose.seconds);
-        art=FaceArt.express(art,FaceArt.index(theme),DayPlan.mood(design.slot,snapshot,charging,progress>=0));
+        if(pose==null)art=FaceArt.express(art,FaceArt.index(theme),DayPlan.mood(design.slot,snapshot,charging,progress>=0));
         if(!solo&&pose!=null)pose.chargeArt.draw(c,pose.effect,progress,false);
         float size=pose==null?(snapshot<0?590:520):(snapshot<0?524:474);
         size*=look[StudioDesign.SIZE]/100f;

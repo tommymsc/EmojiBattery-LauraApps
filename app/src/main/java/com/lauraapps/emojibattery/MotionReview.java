@@ -60,6 +60,17 @@ final class MotionReview {
                 Bitmap image=BatteryArt.portrait(context,theme);
                 MascotMotion pose=new MascotMotion(theme);
                 if(pose.id!=id||image==null)throw new AssertionError("wrong pet "+id);
+                // At a constant 67%, verify the actual renderer changes the face without any gesture.
+                if(FaceArt.express(image,id,Mood.PLAY)==image)throw new AssertionError("missing play portrait "+id);
+                if(id!=91){
+                    LiveFace face=new LiveFace(id);
+                    for(int step=0;step<2;step++){
+                        local.eraseColor(0);
+                        face.draw(scene,image,Mood.PLAY,step==0?0:1.86f,null,0);
+                        local.getPixels(step==0?before:after,0,120,0,0,120,120);
+                    }
+                    if(java.util.Arrays.equals(before,after))throw new AssertionError("static face "+id);
+                }
                 int best=0;
                 for(int k=0;k<4;k++){
                     local.eraseColor(0xff352853);

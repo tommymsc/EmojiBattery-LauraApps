@@ -1090,7 +1090,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     showEditor();
                 });
                 previewWorker.execute(()->{
-                    android.graphics.Bitmap art=BatteryArt.portrait(getApplicationContext(),theme);
+                    android.graphics.Bitmap base=BatteryArt.portrait(getApplicationContext(),theme);
+                    if(base==null)return;
+                    BatteryState state=BatteryState.read(getApplicationContext());
+                    android.graphics.Bitmap art=FaceArt.express(base,FaceArt.index(theme),
+                            DayPlan.mood(DayPlan.read(getApplicationContext()).current(),state.percent,state.charging,false));
                     uiHandler.post(()->{if(dialog.isShowing())icon.setImageBitmap(art);});
                 });
             }
@@ -1368,7 +1372,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 final int level=battery.percent;
                 final boolean charging=battery.charging;
                 final int theme=chosen?ThemeCatalog.resolve(this,shownTheme,level,charging):shownTheme;
-                final String thumbKey=SeasonArt.selected(this)+":"+theme+":"+level+":"+charging;
+                LaunchView selectedPreview=null;
+                if(chosen){
+                    selectedPreview=new LaunchView(this,true);
+                    selectedPreview.display(previewWorker,theme,level,charging);
+                }else{
+                final String thumbKey=lastPeriod+":"+SeasonArt.selected(this)+":"+theme+":"+level+":"+charging;
                 android.graphics.Bitmap hit=thumbnails.get(thumbKey);
                 if(hit!=null)image.setImageBitmap(hit);
                 else renderWorker.execute(()->{
@@ -1379,6 +1388,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                         if(!isFinishing()&&!isDestroyed()&&generation==galleryGeneration)image.setImageBitmap(bmp);
                     });
                 });
+                }
                 int tier=PetAlbum.rarity(catalogIndex);
                 LinearLayout tags=row();
                 TextView tierLabel=text((PetAlbum.seen(this,catalogIndex)?"✓  ":"")+getString(PetAlbum.LABELS[tier]),12,PetAlbum.COLORS[tier],true);
@@ -1386,7 +1396,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 tags.addView(tierLabel,new LinearLayout.LayoutParams(0,-1,1));
                 tags.addView(heart(catalogIndex),lp(48,48,0));
                 item.addView(tags,lp(-1,48,0));
-                item.addView(image,lp(-1,111,0));
+                item.addView(chosen?selectedPreview:image,lp(-1,111,0));
                 TextView label=text(getString(catalogIndex<ThemeCatalog.COUNT?names[catalogIndex]:newNames[catalogIndex-ThemeCatalog.COUNT])+(chosen?"  ✓":""),11,WHITE,true);
                 label.setMaxLines(2);label.setEllipsize(android.text.TextUtils.TruncateAt.END);label.setGravity(Gravity.CENTER);
                 item.addView(label,lp(-1,32,0));
@@ -1546,20 +1556,23 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         class Pet extends View {
             final MascotMotion motion=new MascotMotion(petTheme);
             final Mood.Timeline time=new Mood.Timeline();
+            final BatteryState initial=BatteryState.read(MainActivity.this);
             final android.graphics.Paint ink=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
             final android.graphics.RectF rect=new android.graphics.RectF();
             final long start=android.os.SystemClock.uptimeMillis();
             @Override protected void onDraw(android.graphics.Canvas c){
                 if(portrait==null)return;
                 float half=getWidth()*.42f;
+                BatteryState state=liveBattery==null?initial:liveBattery;
+                time.slot=lastPeriod;
                 c.save();c.translate(getWidth()*.5f,getHeight()*.5f);
                 if(!android.animation.ValueAnimator.areAnimatorsEnabled()||(power!=null&&power.isPowerSaveMode())){
                     rect.set(-half,-half,half,half);
-                    c.drawBitmap(portrait,null,rect,ink);
+                    c.drawBitmap(FaceArt.express(portrait,motion.id,
+                            DayPlan.mood(time.slot,state.percent,state.charging,false)),null,rect,ink);
                 }else{
-                    BatteryState state=liveBattery;
                     long now=android.os.SystemClock.uptimeMillis()-start;
-                    motion.perform(time,now,state==null?65:state.percent,state!=null&&state.charging);
+                    motion.perform(time,now,state.percent,state.charging);
                     c.translate(motion.x*half/420f,motion.y*half/420f);
                     c.rotate(motion.angle);
                     ink.setColor(Color.WHITE);

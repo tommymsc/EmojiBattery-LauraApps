@@ -22,6 +22,16 @@ final class MascotMotion {
     private float localTime;
     private PetRig rig;
     private Sapphire sapphire;
+    private LiveFace liveFace;
+    private Bitmap original,expressive;
+    private Mood drawnMood;
+    private Bitmap expression(Bitmap source){
+        if(original!=source||drawnMood!=mood){
+            original=source;drawnMood=mood;
+            expressive=FaceArt.express(source,id,mood);
+        }
+        return expressive;
+    }
     private boolean planted(){return id<39||id==52||id==56||id==82||id==83||id==84||id==86||id==88||id==90||id==91||id>=94;}
     private void settle(){
         // Keep a grounded stance between gestures. Flight and swimming keep their lift.
@@ -213,6 +223,8 @@ final class MascotMotion {
     }
     private static float sin(float x){return (float)Math.sin(x);}
     void draw(android.graphics.Canvas canvas,android.graphics.Paint paint,android.graphics.Bitmap art,float dx,float dy,float center){
+        Bitmap source=art;
+        art=expression(source);
         if(id==91){
             if(sapphire==null)sapphire=new Sapphire();
             canvas.save();canvas.translate(-dx,center-dy);canvas.scale(dx/256f,dy/256f);
@@ -228,11 +240,13 @@ final class MascotMotion {
             rig.draw(canvas,paint,art,localTime,Math.max(energy,response),waveHand,mood);
             canvas.restore();
         }
-        if(mood==Mood.SAD||mood==Mood.YAWN||mood==Mood.BRIGHT||mood==Mood.FULL||mood==Mood.CHARGE){
+        if(mood!=Mood.ASLEEP){
             int[] a=FaceArt.marks(id);
             canvas.save();canvas.translate(-dx,center-dy);canvas.scale(dx/64,dy/64);
             JointMotion face=rig.skin;
             canvas.translate(face.faceX,face.faceY);canvas.rotate(face.faceAngle,face.neckX,face.neckY);
+            if(liveFace==null)liveFace=new LiveFace(id);
+            liveFace.draw(canvas,source,mood,localTime,action,response);
             if(mood==Mood.SAD){
                 for(int eye=0;eye<4;eye+=2){
                     float f=(seconds*.69f+eye*.24f)%1;
