@@ -124,8 +124,8 @@ print(timing,flush=True)
 with open("qa-timing.txt","w") as out:out.write(timing)
 print(adb("logcat","-d","-s","EmojiLock:D"),flush=True)
 check_tools()
-labels={n.get("text","") for n in hierarchy().iter("node")}
-assert {"Change background","Change emoji","✦  Premium emojis","Mini pet","Apply","Edit pet"} <= labels,labels
+labels={" ".join(n.get("text","").split()) for n in hierarchy().iter("node")}
+assert {"Change background","Change emoji","✦ Premium emojis","Mini pet","Apply","Edit pet"} <= labels,labels
 tap_label("Apply")
 assert visible("Home screen widget")
 tap_label("Lock screen")
