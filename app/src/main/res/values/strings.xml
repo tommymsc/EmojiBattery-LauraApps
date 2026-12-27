@@ -81,9 +81,9 @@
 <string name="privacy_full_body">The optional mini pet uses display over other apps and a foreground service to show the battery and pet. Position and size stay on the device. It does not read screens or log touches in other apps. It hides on lock. Turn it off under Mini pet.\n\nLauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
 
 
-<string name="mode_auto">Automatic with battery</string>
+<string name="mode_auto">Expression follows the battery</string>
 
-<string name="mode_auto_desc">Slide to preview. Your emoji is saved for the current battery range or charging state.</string>
+<string name="mode_auto_desc">Slide to see your emoji react. Tap REAL to return.</string>
 <string name="mode_now_active">Active mode</string>
 <string name="palette_title">Classic background color</string>
 <string name="palette_0">Berry</string>
@@ -387,4 +387,8 @@
 <string name="change_emoji">Change emoji</string>
 <string name="mini_title">Mini pet</string>
 <string name="pet_apply">Apply</string>
+<string name="scene_falls">Tropical waterfall</string>
+<string name="scene_lake">Alpine lake</string>
+<string name="scene_dunes">Sunset dunes</string>
+<string name="scene_lavender">Lavender fields</string>
 </resources>

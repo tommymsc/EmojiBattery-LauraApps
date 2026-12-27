@@ -20,6 +20,7 @@ final class Weather {
         c.save();c.scale(1,h/2000f);
         p.setStyle(Paint.Style.FILL);
         switch(id){
+        case 15:
         case 7:
             for(int i=0;i<86;i++){
                 float x=i*337%1000,y=i*171%2000,z=2+1.68f*sin(i+t*2);
@@ -104,21 +105,43 @@ final class Weather {
             }
             break;
         case 13:
-            for(int i=0;i<12;i++){
-                float x=wrap(187*i+t*(14+i*2),1580)-290,y=210+i*157+19*sin(.65*t+i);
-                p.setColor(i%2==0?0x79ffeeff:0x75fff4ec);
-                path.rewind();
-                path.moveTo(x-180,y);path.cubicTo(x-184,y-72,x-120,y-97,x-81,y-75);
-                path.cubicTo(x-67,y-200,x+92,y-158,x+95,y-63);
-                path.cubicTo(x+164,y-94,x+194,y-29,x+180,y);
-                path.quadTo(x,y+40,x-180,y);c.drawPath(path,p);
-                spark(c,p,x+44,y-177,3+2*sin(t+i),0xffffffe3);
+            for(int i=0;i<32;i++){
+                float x=wrap(187*i+t*(8+i%12),1040)-20,y=210+i*53+19*sin(.65*t+i);
+                spark(c,p,x,y,1.7f+1.4f*sin(t+i),0xaafff4df);
+            }
+            break;
+        case 16: // Mist above the plunge pool
+            for(int i=0;i<64;i++){
+                float u=wrap(t*.46f+i*.147f,1);
+                float x=590+(i*79%480-240)*(1+u*.7f)+u*30*sin(i+t);
+                p.setColor(0xffdcffff);p.setAlpha((int)(80*(1-u)));
+                c.drawCircle(x,1270-u*(80+i%8*22),2+u*7,p);
+            }
+            break;
+        case 17: // Reflected sunlight
+            for(int i=0;i<72;i++){
+                float x=i*337%1000,y=1090+i*167%890+4*sin(i+t);
+                p.setColor(0xfffff7cf);p.setAlpha((int)(65+65*sin(t*2.6+i)));
+                p.setStrokeWidth(1+i%3);c.drawLine(x,y,x+4+i%22,y,p);
+            }
+            break;
+        case 18:
+            for(int i=0;i<76;i++){
+                float x=wrap(i*293+t*(45+i%27),1050)-25,y=970+i*379%1020+10*sin(i+t);
+                p.setColor(0x7fffd59a);p.setStrokeWidth(1+i%2);
+                c.drawLine(x,y,x+3+i%7,y-1,p);
+            }
+            break;
+        case 19:
+            for(int i=0;i<38;i++){
+                float x=wrap(i*251+t*(9+i%14),1060)-30,y=1040+i*157%960+42*sin(t+i);
+                spark(c,p,x,y,2+1.5f*sin(t*1.4+i),0xbffff1ab);
             }
             break;
         case 14:
             for(int i=0;i<64;i++){
-                float u=wrap(i*.37f+t*.58f,1),x=497+(i*137%610-305)*u;
-                float y=520-4*u*(1-u)*(115+i%9*41)+140*u*u;
+                float u=wrap(i*.37f+t*.58f,1),x=445+(i*137%610-305)*u;
+                float y=695-4*u*(1-u)*(115+i%9*41)+140*u*u;
                 spark(c,p,x,y,1+(1-u)*(3+i%6),i%2==0?0xffffcc35:0xffff5105);
             }
             for(int i=0;i<68;i++){

@@ -36,9 +36,9 @@ source=(app/'java/com/lauraapps/emojibattery/BatteryArt.java').read_text()
 assert 'ThemeCatalog.species(t)' in source
 catalog=(app/'java/com/lauraapps/emojibattery/ThemeCatalog.java').read_text()
 assert 'COUNT=24' in catalog and 'SPECIES=12' in catalog
-assert 'auto_mode' in catalog and 'automaticTheme' in catalog
+assert 'return clamp(selected);' in catalog and 'automaticTheme' not in catalog
 assert 'mode_fixed' not in sets[0] and 'mode_auto' in sets[0] and 'preview_levels' not in sets[0]
-assert 'battery_pet_' in catalog and 'setAuto(' not in catalog
+assert 'battery_pet_' not in catalog and 'setAuto(' not in catalog
 # Protect the minimal-permissions design and the in-app privacy notice.
 assert 'android.permission.INTERNET' in manifest
 for forbidden in ('READ_CONTACTS','QUERY_ALL_PACKAGES',
@@ -136,6 +136,6 @@ assert "com.lauraapps.EmojiBatteryDIYWidgets" in (root/'.github/workflows/androi
 assert "androidx.fragment:fragment:1.8.9" in gradle
 assert 'android.enableR8.fullMode=true' in (root/'gradle.properties').read_text()
 
-for name in ('snow','haunt','hearts'):
+for name in ('snow', 'haunt', 'hearts', 'reef', 'sakura', 'galaxy', 'rain', 'aurora', 'beach', 'forest', 'neon', 'clouds', 'volcano', 'dream', 'falls', 'lake', 'dunes', 'lavender'):
     art=(app/'assets'/'scenes'/(name+'.webp')).read_bytes()
     assert art[:4]==b'RIFF' and art[8:12]==b'WEBP'

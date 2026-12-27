@@ -67,7 +67,7 @@ try:
         subprocess.run(["adb","exec-out","run-as",pkg,"tar","cf","-","files/worlds"],stdout=output,check=True,timeout=180)
     import tarfile
     with tarfile.open('worlds.tar') as data:
-        assert len([n for n in data if n.name.endswith('.jpg')])==194
+        assert len([n for n in data if n.name.endswith('.jpg')])==291
     tap('edit_selected_mascot')
     tap('Change background')
     time.sleep(2)
@@ -80,7 +80,7 @@ try:
     tap('Save')
     time.sleep(2)
     assert 'name="season" value="7"' in adb('shell','run-as',pkg,'cat','shared_prefs/style.xml')
-    print('PASS 13 dynamic layers, 8 stills, gallery and editor')
+    print('PASS 18 dynamic layers, 12 stills, gallery and editor')
 finally:
     snap("end")
     print(adb('logcat','-d','-s','AndroidRuntime:E')[-1200:])

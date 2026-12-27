@@ -48,7 +48,7 @@ final class DayPlan {
         for(int i=0;i<4;i++){
             plan.starts[i]=prefs.getInt("starts"+i,plan.starts[i]);
             int id=prefs.getInt("periodScene"+i,plan.backgrounds[i]);
-            if(id>=0&&id<=SeasonArt.LAST)plan.backgrounds[i]=id;
+            if(id>=0&&id<=SeasonArt.LAST&&id!=SeasonArt.DREAM)plan.backgrounds[i]=id;
         }
         return plan.valid()?plan:new DayPlan();
     }

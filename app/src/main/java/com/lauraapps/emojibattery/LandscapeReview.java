@@ -27,17 +27,17 @@ final class LandscapeReview {
                 }
                 if(java.util.Arrays.equals(pixels[0],pixels[1]))throw new AssertionError("Frozen "+id);
             }
-            for(int group=0;group<2;group++){
+            for(int group=0;group<3;group++){
                 Bitmap[] backgrounds=new Bitmap[4];
                 MascotMotion[] pets=new MascotMotion[4];
                 Mood.Timeline[] clock=new Mood.Timeline[4];
                 for(int i=0;i<4;i++){
-                    backgrounds[i]=SeasonArt.load(ctx,7+group*4+i);
+                    backgrounds[i]=SeasonArt.load(ctx,(group==2?16+i:7+group*4+i));
                     pets[i]=new MascotMotion(0);clock[i]=new Mood.Timeline();
                 }
                 for(int n=-1;n<96;n++){
                     for(int i=0;i<4;i++){
-                        if(SeasonArt.identify(backgrounds[i])!=7+group*4+i)throw new AssertionError("Eviction");
+                        if(SeasonArt.identify(backgrounds[i])!=(group==2?16+i:7+group*4+i))throw new AssertionError("Eviction");
                         board.save();board.translate(i%2*360,i/2*720);board.clipRect(0,0,360,720);
                         pets[i].perform(clock[i],n*50L,48,false,ChargeCue.OFF,-1);
                         pets[i].seconds=n*.05f;

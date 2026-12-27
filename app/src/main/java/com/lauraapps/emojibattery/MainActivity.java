@@ -96,11 +96,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             BatteryState before=liveBattery;
             liveBattery=BatteryState.fromIntent(intent);
             ChargeCue.observe(context,liveBattery);
-            int current=ThemeCatalog.resolve(context,selection,liveBattery.percent,liveBattery.charging);
-            if(current!=selection){
-                selection=current;
-                if(editing&&heroArt!=null&&cover==null)refreshChoice();
-            }
             if(before==null || liveBattery.plugged!=before.plugged || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
                 if(cover!=null)cover.refresh(wallpaperWorker);
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
@@ -119,7 +114,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(BuildConfig.DEBUG && new java.io.File(getFilesDir(),"render.flag").delete()){
             new Thread(()->MotionReview.render(getApplicationContext()),"review").start();
         }
-        ThemeCatalog.migrate(this);
         selection=ThemeCatalog.load(this);
         PetAlbum.migrate(this);
         guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
@@ -1249,7 +1243,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         body.addView(text(getString(R.string.scene_tip),14,MUTED,false),lp(-1,-2,6));
         AlertDialog dialog=displayPanel(body);
         int current=SeasonArt.selected(this);
-        for(int rowIndex=0;rowIndex<SeasonArt.LAST/2;rowIndex++){
+        for(int rowIndex=0;rowIndex<SeasonArt.OPTIONS/2;rowIndex++){
             LinearLayout strip=row();
             body.addView(strip,lp(-1,-2,12));
             for(int column=0;column<2;column++){

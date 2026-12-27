@@ -230,7 +230,7 @@ public final class StudioActivity extends androidx.activity.ComponentActivity {
                 });
             }
             if(DailyRewards.read(this).has(4))button(controls,getString(R.string.daily_sky),d.v[SCENE]==SeasonArt.DREAM,()->choose(SCENE,SeasonArt.DREAM));
-            for(int i=0;i<SeasonArt.LAST;i+=2){
+            for(int i=0;i<SeasonArt.OPTIONS;i+=2){
                 LinearLayout line=box(true);controls.addView(line,-1,-2);
                 for(int k=i;k<i+2;k++){int id=SeasonArt.option(k);button(line,getString(SeasonArt.label(id)),d.v[SCENE]==id,()->choose(SCENE,id));}
             }

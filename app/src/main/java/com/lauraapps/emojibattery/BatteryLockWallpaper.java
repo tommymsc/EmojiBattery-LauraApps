@@ -25,6 +25,10 @@ public final class BatteryLockWallpaper {
         halo(c,p,900,cy+360,810,0x883794fc);
         halo(c,p,430,cy+310,510,0xa4050626);
         java.util.Random stars=new java.util.Random(37);
+        for(int i=0;i<24;i++){
+            float x=stars.nextFloat()*1000,y=stars.nextFloat()*height;
+            halo(c,p,x,y,16+stars.nextFloat()*94,(accent&0xffffff)|0x39000000);
+        }
         for(int i=0;i<95;i++){
             float x=stars.nextFloat()*1000,y=stars.nextFloat()*height;
             p.setColor(0x47ffffff);
@@ -136,7 +140,11 @@ public final class BatteryLockWallpaper {
             float left=design.offset(pw-1000,true),top=design.offset(ph-height,false);
             c.drawBitmap(season,null,new RectF(left,top,left+pw,top+ph),p);
         }else if(season!=null){
-            c.drawBitmap(season,null,new RectF(0,0,1000,height),p);
+            float scale=Math.max(1000f/season.getWidth(),height/season.getHeight());
+            float dx=(scale*season.getWidth()-1000)/2,dy=(scale*season.getHeight()-height)/2;
+            p.setFilterBitmap(true);
+            c.drawBitmap(season,null,new RectF(-dx,-dy,1000+dx,height+dy),p);
+            p.setColor(0x23071426);c.drawRect(0,0,1000,height,p);
             halo(c,p,490,cy,410,(accent&0xffffff)|0x43000000);
             if(pose!=null)pose.fx.paint(c,p,height,look[StudioDesign.SCENE]==SeasonArt.DREAM?7:SeasonArt.identify(season),pose.seconds);
         }else{

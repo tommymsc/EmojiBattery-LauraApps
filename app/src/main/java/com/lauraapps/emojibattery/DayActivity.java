@@ -160,10 +160,10 @@ public final class DayActivity extends androidx.activity.ComponentActivity {
         },plan.starts[i]/60,plan.starts[i]%60,true).show();
     }
     private void pick(int i){
-        int count=SeasonArt.LAST+(SeasonArt.available(this,SeasonArt.PHOTO)==SeasonArt.PHOTO?1:0);
+        int count=SeasonArt.OPTIONS+(SeasonArt.available(this,SeasonArt.PHOTO)==SeasonArt.PHOTO?1:0);
         String[] labels=new String[count];int[] ids=new int[count];int checked=0;
         for(int k=0;k<count;k++){
-            ids[k]=k==SeasonArt.LAST?SeasonArt.PHOTO:SeasonArt.option(k);
+            ids[k]=k==SeasonArt.OPTIONS?SeasonArt.PHOTO:SeasonArt.option(k);
             labels[k]=getString(SeasonArt.label(ids[k]));
             if(ids[k]==plan.backgrounds[i])checked=k;
         }

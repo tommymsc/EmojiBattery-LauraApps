@@ -80,9 +80,9 @@
 <string name="privacy_full_body">La mini mascota opcional usa el permiso para mostrarse sobre otras aplicaciones y un servicio en primer plano. Solo muestra la carga y el dibujo. Su posición y tamaño se guardan en el dispositivo. No lee la pantalla ni registra toques en otras apps. Se oculta al bloquear y se desactiva en Mini mascota.\n\nLauraApps. Los datos de batería y preferencias se procesan localmente. Google AdMob puede recopilar y compartir identificadores del dispositivo, dirección IP, ubicación aproximada, interacción con anuncios y diagnósticos para publicidad, medición y prevención de fraude. El SDK usa conexiones cifradas. Las preferencias publicitarias se gestionan desde la app cuando están disponibles. Las preferencias locales se eliminan al borrar los datos o desinstalar. Consulta https://policies.google.com/privacy y contacta a lauraarias206@gmail.com.</string>
 
 
-<string name="mode_auto">Automática según la batería</string>
+<string name="mode_auto">Expresión automática según la batería</string>
 
-<string name="mode_auto_desc">Desliza para probar. Tu emoji se guarda para el nivel real de batería o para la carga.</string>
+<string name="mode_auto_desc">Desliza para ver cómo reacciona tu emoji. Toca REAL para volver.</string>
 <string name="mode_now_active">Modo activo</string>
 <string name="palette_title">Color del fondo clásico</string>
 <string name="palette_0">Fresa</string>
@@ -386,4 +386,8 @@
 <string name="change_emoji">Cambiar emoji</string>
 <string name="mini_title">Mini mascota</string>
 <string name="pet_apply">Aplicar</string>
+<string name="scene_falls">Cascada tropical</string>
+<string name="scene_lake">Lago alpino</string>
+<string name="scene_dunes">Dunas al atardecer</string>
+<string name="scene_lavender">Campos de lavanda</string>
 </resources>
