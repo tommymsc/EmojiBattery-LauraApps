@@ -78,7 +78,7 @@
 <string name="wallpaper_caption">Emoji Battery Live</string>
 <string name="privacy_read">Read privacy policy</string>
 <string name="privacy_full_title">Emoji Battery — Privacy Policy</string>
-<string name="privacy_full_body">The optional mini pet uses display over other apps and a foreground service to show the battery and pet. Position and size stay on the device. It does not read screens or log touches in other apps. It hides on lock. Turn it off under Mini pet.\n\nLauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
+<string name="privacy_full_body">The optional mini pet uses display over other apps and a foreground service to show the battery and pet. In interactive mode it responds to taps and drags within its own small window. Position, opacity and size stay on the device. It does not read screens or log touches in other apps. It hides on lock. Turn it off under Mini pet.\n\nLauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
 
 
 <string name="mode_auto">Expression follows the battery</string>
@@ -391,4 +391,5 @@
 <string name="scene_lake">Alpine lake</string>
 <string name="scene_dunes">Sunset dunes</string>
 <string name="scene_lavender">Lavender fields</string>
+<string name="mini_locked">Touches pass through. Open Mini pet to move it again.</string>
 </resources>

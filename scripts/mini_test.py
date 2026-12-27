@@ -1,4 +1,4 @@
-"""Exercise gallery/editor navigation, real preview and both battery modes."""
+"""Verify the floating pet under direct interaction and pass-through mode."""
 import re
 import subprocess
 import time
@@ -62,7 +62,15 @@ def tap(key,tries=4):
 
 def present():
     return "EmojiBatteryMini" in adb("shell","dumpsys","window","windows")
+def log():
+    return re.sub(r"MiniPet *:", "MiniPet:", adb("logcat","-d","-s","MiniPet:D"))
+def center():
+    return re.findall(r"center (\d+),(\d+)",log())[-1]
+timeout=adb("shell","settings","get","system","screen_off_timeout").strip()
 try:
+    adb("shell","settings","put","system","screen_off_timeout","180000")
+    adb("shell","dumpsys","battery","unplug")
+    adb("shell","dumpsys","battery","set","level","55")
     start()
     snap("shortcuts")
     tap("Mini pet")
@@ -80,6 +88,23 @@ try:
     adb("shell","input","keyevent","KEYCODE_HOME")
     time.sleep(2)
     snap("home")
+    cx,cy=center()
+    adb("shell","input","tap",cx,cy)
+    time.sleep(.6)
+    assert "MiniPet: tap" in log(),log()
+    snap("love")
+    adb("shell","input","swipe",cx,cy,str(width//4),str(height//3),"620")
+    time.sleep(1)
+    saved=re.findall(r"dragged (\d+,\d+)",log())[-1]
+    assert saved!=re.findall(r"shown (\d+,\d+)",log())[0],log()
+    adb("shell","dumpsys","battery","set","ac","1")
+    adb("shell","dumpsys","battery","set","status","2")
+    time.sleep(2)
+    assert "MiniPet: plugged" in log(),log()
+    adb("shell","dumpsys","battery","set","level","100")
+    time.sleep(2)
+    assert "MiniPet: full" in log(),log()
+    print("PASS tap, drag, charger and full battery",flush=True)
     assert present()
     adb("shell","am","start","-W","-a","android.settings.SETTINGS")
     time.sleep(2)
@@ -103,7 +128,21 @@ try:
         return re.findall(r"shown (\d+,\d+)",adb("logcat","-d","-s","MiniPet:D"))
     points=positions()
     assert points and int(points[0].split(",")[1])>0,points
-    assert len(points)>=2 and points[-1]==points[0],points
+    assert len(points)>=2 and points[-1]==saved,points
+    for _ in range(55):
+        if "MiniPet: sleep" in log():break
+        time.sleep(1)
+    assert "MiniPet: sleep" in log(),log()
+    snap("asleep")
+    cx,cy=center()
+    adb("shell","input","tap",cx,cy)
+    time.sleep(1)
+    assert "MiniPet: awake" in log(),log()
+    adb("shell","input","swipe",cx,cy,cx,cy,"1100")
+    time.sleep(1)
+    assert "interactive=false" in log(),log()
+    assert present()
+    print("PASS idle sleep, wake and touch-through",flush=True)
     adb("shell","am","start","-W","-a","android.intent.action.MAIN","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
     time.sleep(8)
     if not any(n.get("text")=="Turn off mini pet" for n in hierarchy().iter("node")):tap("Mini pet")
@@ -112,5 +151,7 @@ try:
     assert not present()
     print("PASS mini, permission, Home, Settings, sleep, restored position and stop",points)
 finally:
+    adb("shell","dumpsys","battery","reset")
+    adb("shell","settings","put","system","screen_off_timeout",timeout)
     snap("last")
     print(adb("logcat","-d","-s","MiniPet:D","AndroidRuntime:E")[-2300:])

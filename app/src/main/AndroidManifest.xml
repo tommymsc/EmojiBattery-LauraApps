@@ -17,7 +17,7 @@
 <activity android:name=".MiniActivity" android:exported="false"/>
 <service android:name=".MiniService" android:exported="false" android:foregroundServiceType="specialUse">
     <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-        android:value="User-enabled, non-interactive floating battery pet. Displays local charge while switching apps, hides on lock and stops from the app or notification."/>
+        android:value="User-enabled floating battery pet with optional tap and drag inside its own window. Displays local charge while switching apps, hides on lock and stops from the app or notification."/>
 </service>
 <activity android:name=".WidgetActivity" android:exported="false"/>
         <activity android:name=".DayActivity" android:exported="false"/>

@@ -12,6 +12,57 @@ public final class MiniService extends Service {
     static final String STORE="mini_pet_preview",CHANNEL="floating_pet";
     static boolean running;
     private WindowManager wm;
+    private WindowManager.LayoutParams layout;
+    private int maxX,maxY;
+    private boolean dragging;
+    private float downX,downY;
+    private int originX,originY;
+    private int slop;
+    private static java.lang.ref.WeakReference<MiniService> live=new java.lang.ref.WeakReference<>(null);
+    private static int editors;
+    static void editor(boolean visible){
+        editors=Math.max(0,editors+(visible?1:-1));
+        MiniService instance=live.get();
+        if(instance!=null){
+            if(editors>0)instance.hide();
+            else instance.refresh();
+        }
+    }
+    private boolean touch(View v,MotionEvent e){
+        if(v!=pet||layout==null)return false;
+        int event=e.getActionMasked();
+        if(event==MotionEvent.ACTION_DOWN){
+            downX=e.getRawX();downY=e.getRawY();
+            originX=layout.x;originY=layout.y;dragging=false;
+            return true;
+        }
+        if(event==MotionEvent.ACTION_CANCEL){
+            dragging=false;refresh();return true;
+        }
+        if(event!=MotionEvent.ACTION_MOVE&&event!=MotionEvent.ACTION_UP)return true;
+        float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
+        if(!dragging&&dx*dx+dy*dy>slop*slop)dragging=true;
+        if(dragging){
+            layout.x=Math.max(0,Math.min(maxX,originX+Math.round(dx)));
+            layout.y=Math.max(0,Math.min(maxY,originY+Math.round(dy)));
+            try{wm.updateViewLayout(v,layout);}
+            catch(IllegalArgumentException|WindowManager.BadTokenException lost){hide();return true;}
+            if(event==MotionEvent.ACTION_UP){
+                dragging=false;
+                prefs.edit().putFloat("x",layout.x/(float)Math.max(1,maxX))
+                    .putFloat("y",layout.y/(float)Math.max(1,maxY)).apply();
+                pet.react(PetGesture.HELLO);
+                if(BuildConfig.DEBUG)android.util.Log.d("MiniPet","dragged "+layout.x+","+layout.y);
+            }
+        }else if(event==MotionEvent.ACTION_UP){
+            if(e.getEventTime()-e.getDownTime()>=800){
+                prefs.edit().putBoolean("interactive",false).apply();
+                refresh();
+                android.widget.Toast.makeText(AppLanguage.wrap(this),R.string.mini_locked,android.widget.Toast.LENGTH_LONG).show();
+            }else v.performClick();
+        }
+        return true;
+    }
     private MiniArt pet;
     private SharedPreferences prefs;
     private boolean registered,adVisible;
@@ -64,7 +115,7 @@ public final class MiniService extends Service {
     };
     @Override public IBinder onBind(Intent intent){return null;}
     @Override public void onCreate(){
-        super.onCreate();getApplication().registerActivityLifecycleCallbacks(lifecycle);wm=getSystemService(WindowManager.class);prefs=getSharedPreferences(STORE,0);
+        super.onCreate();live=new java.lang.ref.WeakReference<>(this);slop=ViewConfiguration.get(this).getScaledTouchSlop();getApplication().registerActivityLifecycleCallbacks(lifecycle);wm=getSystemService(WindowManager.class);prefs=getSharedPreferences(STORE,0);
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if((intent!=null&&"stop".equals(intent.getAction()))||!Settings.canDrawOverlays(this)
@@ -103,15 +154,17 @@ public final class MiniService extends Service {
         prefs.edit().putBoolean("enabled",false).apply();running=false;hide();stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
     }
     private void hide(){
+        dragging=false;layout=null;
         if(pet!=null){try{wm.removeViewImmediate(pet);}catch(IllegalArgumentException ignored){}pet=null;}
     }
-    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);refresh();}
+    @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);dragging=false;refresh();}
     private void refresh(){
-        if(!running||adVisible)return;
+        if(!running||adVisible||editors>0)return;
         if(!Settings.canDrawOverlays(this)){finishPet();return;}
         if(!getSystemService(PowerManager.class).isInteractive()||getSystemService(KeyguardManager.class).isKeyguardLocked()){
             hide();return;
         }
+        if(dragging&&pet!=null){pet.update();return;}
         int w,h;
         if(Build.VERSION.SDK_INT>=30){
             WindowMetrics m=wm.getCurrentWindowMetrics();
@@ -122,25 +175,45 @@ public final class MiniService extends Service {
             w=metrics.widthPixels;h=metrics.heightPixels;
         }
         int size=Math.round(prefs.getInt("size",52)*getResources().getDisplayMetrics().density);
+        boolean interactive=prefs.getBoolean("interactive",false);
         WindowManager.LayoutParams params=new WindowManager.LayoutParams(size,size*11/10,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|(interactive?0:WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE),
             PixelFormat.TRANSLUCENT);
         params.gravity=Gravity.TOP|Gravity.START;
-        params.x=Math.round(Math.max(0,w-params.width)*prefs.getFloat("x",1f));
-        params.y=Math.round(Math.max(0,h-params.height)*prefs.getFloat("y",0f));
-        params.alpha=.78f;
+        maxX=Math.max(0,w-params.width);maxY=Math.max(0,h-params.height);
+        params.x=Math.round(maxX*prefs.getFloat("x",1f));
+        params.y=Math.round(maxY*prefs.getFloat("y",0f));
+        params.alpha=Math.min(interactive?1f:.78f,prefs.getInt("opacity",78)/100f);
+        layout=params;
         params.setTitle("EmojiBatteryMini");
         try{
-            if(pet==null){pet=new MiniArt(this);wm.addView(pet,params);}
+            if(pet==null){
+                pet=new MiniArt(this);
+                pet.setOnTouchListener(this::touch);
+                pet.setOnClickListener(v->{
+                    if(BuildConfig.DEBUG)android.util.Log.d("MiniPet","tap");
+                    pet.react(PetGesture.LOVE);
+                });
+                wm.addView(pet,params);
+                pet.react(PetGesture.HELLO);
+            }
             else{pet.update();wm.updateViewLayout(pet,params);}
-            if(BuildConfig.DEBUG)android.util.Log.d("MiniPet","shown "+params.x+","+params.y);
+            if(BuildConfig.DEBUG){
+                android.util.Log.d("MiniPet","shown "+params.x+","+params.y+" interactive="+interactive);
+                MiniArt current=pet;
+                current.postDelayed(()->{
+                    if(current!=pet)return;
+                    int[] loc=new int[2];current.getLocationOnScreen(loc);
+                    android.util.Log.d("MiniPet","center "+(loc[0]+current.getWidth()/2)+","+(loc[1]+current.getHeight()/2));
+                },350);
+            }
         }catch(RuntimeException unavailable){
             android.util.Log.w("MiniPet","Cannot attach floating pet",unavailable);finishPet();
         }
     }
     @Override public void onDestroy(){
-        ui.removeCallbacksAndMessages(null);
+        live.clear();ui.removeCallbacksAndMessages(null);
         running=false;hide();
         if(registered){getSystemService(android.hardware.display.DisplayManager.class).unregisterDisplayListener(displays);unregisterReceiver(events);getSharedPreferences("style",0).unregisterOnSharedPreferenceChangeListener(changed);}
         getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
