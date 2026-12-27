@@ -206,10 +206,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     @Override protected void onStop(){
         if(ads!=null)ads.background(userLeaving && !isChangingConfigurations() && !isFinishing());
         userLeaving=false;
+        Friendship.store(this).unregisterOnSharedPreferenceChangeListener(profileChanges);
         super.onStop();
     }
     @Override protected void onStart(){
         super.onStart();
+        Friendship.store(this).registerOnSharedPreferenceChangeListener(profileChanges);
         if(ads!=null)ads.returning();
     }
     @Override protected void onResume(){
@@ -240,6 +242,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         super.onPause();
     }
     @Override protected void onDestroy(){
+        if(profileDialog!=null)profileDialog.dismiss();
         if(dailyDialog!=null)dailyDialog.dismiss();
         if(ratingDialog!=null)ratingDialog.dismiss();
         if(exitDialog!=null)exitDialog.dismiss();
@@ -295,6 +298,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             getWindow().setStatusBarColor(0xFF111A53);
             getWindow().setNavigationBarColor(0xFF10163F);
         }
+        profileName=null;friendButton=null;selectionLabel=null;
         cards.clear();
         gallery=null;filters=null;galleryCount=null;
         scroll=new ScrollView(this);
@@ -478,7 +482,83 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         primary(second,R.string.premium_open,0xff733967,0xff492481,0xffffcb69,()->transition(this::collections));
         primary(second,R.string.mini_title,0xff196064,0xff38388b,0xff6ffed8,this::openMini);
     }
+    private TextView profileName,friendButton;
+    private AlertDialog profileDialog;
+    private final android.content.SharedPreferences.OnSharedPreferenceChangeListener profileChanges=
+        (prefs,key)->refreshFriendship();
     private String petName(){
+        String nickname=Friendship.read(this,selection).name;
+        return nickname.isEmpty()?originalName():nickname;
+    }
+    private void refreshFriendship(){
+        if(friendButton==null)return;
+        Friendship state=Friendship.read(this,selection);
+        String name=state.name.isEmpty()?originalName():state.name;
+        if(profileName!=null)profileName.setText(getString(R.string.friend_edit,name));
+        if(editing&&selectionLabel!=null)selectionLabel.setText(name);
+        if(!editing&&heroArt!=null)heroArt.setContentDescription(name+" · "+getString(R.string.edit_selected));
+        boolean earned=state.last==DailyRewards.today();
+        String caption=getString(earned?R.string.friend_today:R.string.friend_count,state.days);
+        friendButton.setText(editing?getString(R.string.friend_edit,name)+"   "+caption:caption);
+        friendButton.setContentDescription(name+" · "+caption+" · "+getString(R.string.friend_title));
+    }
+    private void friendshipControl(LinearLayout parent){
+        friendButton=text("",13,0xffffbcd9,true);
+        friendButton.setGravity(Gravity.CENTER);
+        friendButton.setSingleLine();friendButton.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if(editing){
+            friendButton.setFocusable(true);
+            friendButton.setOnClickListener(v->openProfile());
+            friendButton.setBackground(solid(0x55201358,15));
+            parent.addView(friendButton,lp(-1,48,7));
+        }else parent.addView(friendButton,lp(-1,-2,1));
+        refreshFriendship();
+    }
+    private void openProfile(){
+        if(profileDialog!=null)return;
+        int pet=selection;
+        Friendship state=Friendship.read(this,pet);
+        LinearLayout body=col();
+        body.addView(text(getString(R.string.friend_title),21,WHITE,true));
+        TextView label=text(getString(R.string.friend_name),14,0xffa6f6eb,true);
+        body.addView(label,lp(-1,-2,16));
+        android.widget.EditText field=new android.widget.EditText(this);
+        field.setId(View.generateViewId());label.setLabelFor(field.getId());
+        field.setSingleLine();field.setInputType(android.text.InputType.TYPE_CLASS_TEXT|
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
+        field.setHint(originalName());field.setHintTextColor(0xff665e81);field.setTextColor(0xff22184f);
+        field.setBackground(solid(0xfff1edff,14));field.setPadding(dp(12),dp(9),dp(12),dp(9));
+        field.setText(state.name);field.setSelection(field.length());
+        body.addView(field,lp(-1,50,5));
+        body.addView(text(getString(R.string.friend_reset),13,MUTED,false),lp(-1,-2,5));
+        int[] ranks={R.string.friend_start,R.string.friend_1,R.string.friend_2,R.string.friend_3,R.string.friend_4,R.string.friend_5};
+        TextView rank=text(getString(ranks[state.level()]),18,0xffffdd82,true);
+        body.addView(rank,lp(-1,-2,18));
+        LinearLayout hearts=row();body.addView(hearts,lp(-1,-2,3));
+        for(int i=1;i<=5;i++){
+            TextView heart=text(i<=state.level()?"♥":"♡",28,i<=state.level()?0xffff86b9:0xffb6b1df,true);
+            heart.setGravity(Gravity.CENTER);heart.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            hearts.addView(heart,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        body.addView(text(getString(R.string.friend_progress,state.days,state.level()),15,WHITE,true),lp(-1,-2,5));
+        if(state.remaining()>0)body.addView(text(getString(R.string.friend_next,state.remaining()),14,MUTED,false),lp(-1,-2,3));
+        body.addView(text(getString(state.last==DailyRewards.today()?R.string.friend_done:R.string.friend_invite),15,0xffa6f6eb,true),lp(-1,-2,12));
+        body.addView(text(getString(R.string.friend_rules),14,WHITE,false),lp(-1,-2,5));
+        Button save=guideAction(R.string.fx_save,v->{
+            Friendship.rename(this,pet,field.getText().toString());
+            profileDialog.dismiss();
+        });
+        save.setBackground(solid(0xffffda79,16));body.addView(save,lp(-1,-2,16));
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        field.setOnEditorActionListener((v,action,event)->{
+            if(action!=android.view.inputmethod.EditorInfo.IME_ACTION_DONE)return false;
+            save.performClick();return true;
+        });
+        profileDialog=displayPanel(body);
+        profileDialog.setOnDismissListener(d->profileDialog=null);
+    }
+    private String originalName(){
         int ni=ThemeCatalog.newIndex(selection),daily=DailyArt.pet(selection);
         return getString(daily>=0?(daily==0?R.string.daily_blue:R.string.daily_gold)
                 :ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]);
@@ -494,8 +574,14 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         heroArt.setOnClickListener(v->showEditor());
         LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-2,1);
         right.setMarginStart(dp(10));card.addView(info,right);
-        TextView title=text(petName(),17,WHITE,true);
-        title.setGravity(Gravity.CENTER);info.addView(title,lp(-1,-2,0));
+        LinearLayout profile=col();
+        profile.setMinimumHeight(dp(48));profile.setGravity(Gravity.CENTER);
+        profile.setOnClickListener(v->openProfile());
+        profile.setFocusable(true);info.addView(profile,lp(-1,-2,0));
+        profileName=text("",17,WHITE,true);profileName.setGravity(Gravity.CENTER);
+        profileName.setSingleLine();profileName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        profile.addView(profileName,lp(-1,-2,0));
+        friendshipControl(profile);
         heroStatus=text("",14,0xff95f6df,true);
         heroStatus.setGravity(Gravity.CENTER);info.addView(heroStatus,lp(-1,-2,1));
         Button apply=guideAction(R.string.pet_apply,v->showApplyOptions());
@@ -627,6 +713,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         TextView move=petAction(controls2,R.string.pet_move,false);
         TextView apply=petAction(controls2,R.string.pet_apply,true);
         apply.setOnClickListener(v->showApplyOptions());
+        friendshipControl(panel);
         play.setOnClickListener(v->{
             if(move.isSelected()){heroArt.move(PetPosition.CENTER,true);return;}
             new AlertDialog.Builder(this).setTitle(R.string.pet_play)
@@ -898,6 +985,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private int dailyFocus;
     private long dailyDate;
     private void updateDaily(){
+        refreshFriendship();
         long today=DailyRewards.today();
         DailyRewards state=DailyRewards.read(this);
         if(dailyButton!=null)dailyButton.setText((state.ready(today)?"✦  ":"✓  ")+getString(R.string.daily_title)+"   "+state.count+" / 7    ›");

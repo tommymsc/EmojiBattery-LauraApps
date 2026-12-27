@@ -67,7 +67,7 @@ public final class MiniActivity extends Activity {
             }
             return true;
         });
-        pet.setOnClickListener(v->pet.react(PetGesture.LOVE));
+        pet.setOnClickListener(v->pet.petTap());
         pet.setOnTouchListener(new View.OnTouchListener(){
             float left,up,sx,sy;boolean moved;
             public boolean onTouch(View v,MotionEvent e){

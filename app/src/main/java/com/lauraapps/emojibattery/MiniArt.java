@@ -21,6 +21,10 @@ final class MiniArt extends View {
     private String signal="",percent="";
     private boolean sleeping;
     private long time(){return SystemClock.uptimeMillis()-start;}
+    void petTap(){
+        Friendship.interact(getContext(),theme);
+        react(PetGesture.LOVE);
+    }
     void react(PetGesture kind){
         long now=time();
         lastActivity=now;

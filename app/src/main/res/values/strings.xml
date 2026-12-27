@@ -78,7 +78,7 @@
 <string name="wallpaper_caption">Emoji Battery Live</string>
 <string name="privacy_read">Read privacy policy</string>
 <string name="privacy_full_title">Emoji Battery — Privacy Policy</string>
-<string name="privacy_full_body">The optional mini pet uses display over other apps and a foreground service to show the battery and pet. In interactive mode it responds to taps and drags within its own small window. Position, opacity and size stay on the device. It does not read screens or log touches in other apps. It hides on lock. Turn it off under Mini pet.\n\nLauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
+<string name="privacy_full_body">Pet names and friendship progress are stored only on this device. The optional mini pet uses display over other apps and a foreground service to show the battery and pet. In interactive mode it responds to taps and drags within its own small window. Position, opacity and size stay on the device. It does not read screens or log touches in other apps. It hides on lock. Turn it off under Mini pet.\n\nLauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
 
 
 <string name="mode_auto">Expression follows the battery</string>
@@ -394,4 +394,22 @@
 <string name="mini_locked">Touches pass through. Open Mini pet to move it again.</string>
 <string name="home_edit">Edit pet</string>
 <string name="still_help">Only your lock screen will change. The image stays still and the battery updates periodically.</string>
+<string name="friend_edit">%1$s  ✎</string>
+<string name="friend_today">♥ %1$d   ·   Today ✓</string>
+<string name="friend_count">♡ %1$d   ·   Friendship</string>
+<string name="friend_title">Name and friendship</string>
+<string name="friend_name">Pet name</string>
+<string name="friend_reset">Clear the field and save to restore the original name.</string>
+<string name="friend_start">Just met</string>
+<string name="friend_1">New friends</string>
+<string name="friend_2">Playmates</string>
+<string name="friend_3">Close friends</string>
+<string name="friend_4">Best friends</string>
+<string name="friend_5">Inseparable</string>
+<string name="friend_progress">Hearts · %1$d     Level %2$d/5</string>
+<string name="friend_next">Hearts to the next level · %1$d</string>
+<string name="friend_done">You earned a heart today!</string>
+<string name="friend_invite">Open Edit pet and tap your buddy.</string>
+<string name="friend_earned">♥ +1   A new day together!</string>
+<string name="friend_rules">Earn one heart per day by playing with this pet. Each pet keeps its own progress, even if you take a break.</string>
 </resources>

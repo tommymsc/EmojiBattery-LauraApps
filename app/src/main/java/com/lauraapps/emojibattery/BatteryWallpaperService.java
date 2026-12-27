@@ -14,7 +14,10 @@ public final class BatteryWallpaperService extends WallpaperService {
             @Override public void move(PetPosition p,boolean save){}
             @Override public void look(float x,float y){clock.look(x,y);}
             @Override public void react(PetGesture action,int side){
-                if(visible&&ready&&!lastLock&&clock.react(action,side))paint();
+                if(visible&&ready&&!lastLock){
+                    Friendship.interact(BatteryWallpaperService.this,lastTheme);
+                    if(clock.react(action,side))paint();
+                }
             }
         });
         @Override public void onCreate(SurfaceHolder holder){

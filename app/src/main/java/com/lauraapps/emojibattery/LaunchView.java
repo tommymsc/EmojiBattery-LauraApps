@@ -34,10 +34,11 @@ final class LaunchView extends View implements PetTouch.Host {
     }
     @Override public void look(float x,float y){clock.look(x,y);}
     @Override public void react(PetGesture action,int side){
+        boolean earned=Friendship.interact(getContext(),theme>=0?theme:requested);
         boolean animated=clock.react(action,side);
         if(BuildConfig.DEBUG)android.util.Log.d("EmojiPlay","reaction "+action+" animated="+animated);
         if(feedback!=null){
-            feedback.setText(LABELS[action.ordinal()]);removeCallbacks(clearFeedback);
+            feedback.setText(earned?getContext().getString(R.string.friend_earned):getContext().getString(LABELS[action.ordinal()]));removeCallbacks(clearFeedback);
             postDelayed(clearFeedback,action.duration);
         }else if(!animated){
             android.widget.Toast.makeText(getContext(),LABELS[action.ordinal()],android.widget.Toast.LENGTH_SHORT).show();

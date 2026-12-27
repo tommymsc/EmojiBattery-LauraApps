@@ -194,7 +194,7 @@ public final class MiniService extends Service {
                 pet.setOnTouchListener(this::touch);
                 pet.setOnClickListener(v->{
                     if(BuildConfig.DEBUG)android.util.Log.d("MiniPet","tap");
-                    pet.react(PetGesture.LOVE);
+                    pet.petTap();
                 });
                 wm.addView(pet,params);
                 pet.react(PetGesture.HELLO);

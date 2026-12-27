@@ -77,7 +77,7 @@
 <string name="wallpaper_caption">Emoji Battery en vivo</string>
 <string name="privacy_read">Leer política de privacidad</string>
 <string name="privacy_full_title">Emoji Battery — Política de privacidad</string>
-<string name="privacy_full_body">La mini mascota opcional usa el permiso para mostrarse sobre otras aplicaciones y un servicio en primer plano. En modo interactivo responde a toques y arrastres dentro de su pequeña ventana. La posición, la opacidad y el tamaño se guardan en el dispositivo. No lee la pantalla ni registra toques en otras apps. Se oculta al bloquear y se desactiva en Mini mascota.\n\nLauraApps. Los datos de batería y preferencias se procesan localmente. Google AdMob puede recopilar y compartir identificadores del dispositivo, dirección IP, ubicación aproximada, interacción con anuncios y diagnósticos para publicidad, medición y prevención de fraude. El SDK usa conexiones cifradas. Las preferencias publicitarias se gestionan desde la app cuando están disponibles. Las preferencias locales se eliminan al borrar los datos o desinstalar. Consulta https://policies.google.com/privacy y contacta a lauraarias206@gmail.com.</string>
+<string name="privacy_full_body">El nombre y el progreso de amistad de cada mascota se guardan solo en este dispositivo. La mini mascota opcional usa el permiso para mostrarse sobre otras aplicaciones y un servicio en primer plano. En modo interactivo responde a toques y arrastres dentro de su pequeña ventana. La posición, la opacidad y el tamaño se guardan en el dispositivo. No lee la pantalla ni registra toques en otras apps. Se oculta al bloquear y se desactiva en Mini mascota.\n\nLauraApps. Los datos de batería y preferencias se procesan localmente. Google AdMob puede recopilar y compartir identificadores del dispositivo, dirección IP, ubicación aproximada, interacción con anuncios y diagnósticos para publicidad, medición y prevención de fraude. El SDK usa conexiones cifradas. Las preferencias publicitarias se gestionan desde la app cuando están disponibles. Las preferencias locales se eliminan al borrar los datos o desinstalar. Consulta https://policies.google.com/privacy y contacta a lauraarias206@gmail.com.</string>
 
 
 <string name="mode_auto">Expresión automática según la batería</string>
@@ -393,4 +393,22 @@
 <string name="mini_locked">Toques libres. Para volver a moverla, abre Mini mascota.</string>
 <string name="home_edit">Editar mascota</string>
 <string name="still_help">Solo cambiará el bloqueo. La imagen será fija y el nivel de batería se actualizará periódicamente.</string>
+<string name="friend_edit">%1$s  ✎</string>
+<string name="friend_today">♥ %1$d   ·   Hoy ✓</string>
+<string name="friend_count">♡ %1$d   ·   Amistad</string>
+<string name="friend_title">Nombre y amistad</string>
+<string name="friend_name">Nombre de tu mascota</string>
+<string name="friend_reset">Borra el nombre y guarda para recuperar el original.</string>
+<string name="friend_start">Recién conocidos</string>
+<string name="friend_1">Nuevos amigos</string>
+<string name="friend_2">Compañeros de juego</string>
+<string name="friend_3">Grandes amigos</string>
+<string name="friend_4">Mejores amigos</string>
+<string name="friend_5">Inseparables</string>
+<string name="friend_progress">Corazones · %1$d     Nivel %2$d/5</string>
+<string name="friend_next">Corazones para subir de nivel · %1$d</string>
+<string name="friend_done">¡Hoy ganaste un corazón!</string>
+<string name="friend_invite">Entra en Editar mascota y toca a tu mascota.</string>
+<string name="friend_earned">♥ +1   ¡Otro día juntos!</string>
+<string name="friend_rules">Ganas un corazón al día al jugar con esta mascota. Cada una conserva su progreso aunque pases días sin jugar.</string>
 </resources>
