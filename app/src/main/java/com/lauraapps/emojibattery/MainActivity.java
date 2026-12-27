@@ -46,7 +46,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final Handler searchHandler=new Handler(Looper.getMainLooper());
     private final Runnable searchRefresh=this::refreshSearchResults;
     private void refreshSearchResults(){if(!editing&&gallery!=null){galleryLimit=16;renderGallery();}}
-    private static final long PIN_COOLDOWN_MS=60000L;
+    private static final long PIN_COOLDOWN_MS=5000L;
     private LinearLayout modePanel,levelControls;
     private final android.util.LruCache<String,android.graphics.Bitmap> thumbnails=new android.util.LruCache<String,android.graphics.Bitmap>(8*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
 
@@ -1544,19 +1544,20 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             return;
         }
         android.content.SharedPreferences prefs=getSharedPreferences("widget_pin",0);
-        long now=System.currentTimeMillis(),previous=prefs.getLong("requested_at",0);
+        String requestKey="requested_at_"+size;
+        long now=System.currentTimeMillis(),previous=prefs.getLong(requestKey,0);
         if(previous>0&&now>=previous&&now-previous<PIN_COOLDOWN_MS){
             Toast.makeText(this,R.string.widget_pin_pending,Toast.LENGTH_LONG).show();return;
         }
         if(am.isRequestPinAppWidgetSupported()){
-            prefs.edit().putLong("requested_at",now).apply();
+            prefs.edit().putLong(requestKey,now).apply();
             try{
                 externalScreen=true;
                 if(am.requestPinAppWidget(provider,null,null)){
                     Toast.makeText(this,R.string.pin_requested,Toast.LENGTH_LONG).show();return;
                 }
             }catch(RuntimeException ignored){}
-            prefs.edit().remove("requested_at").apply();
+            prefs.edit().remove(requestKey).apply();
         }
         new AlertDialog.Builder(this).setTitle(R.string.widget_menu)
             .setMessage(getString(R.string.manual_pin)+"\n\nEmoji Battery · "+new String[]{"1×1","2×2","4×1"}[size])

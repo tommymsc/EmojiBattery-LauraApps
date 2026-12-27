@@ -29,10 +29,37 @@ public final class MiniService extends Service {
         public void onActivityDestroyed(Activity a){}
     };
     private final SharedPreferences.OnSharedPreferenceChangeListener changed=(p,k)->refresh();
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private int retries;
+    private final Runnable afterUnlock=new Runnable(){
+        public void run(){
+            if(!running)return;
+            refresh();
+            if(pet==null&&running&&++retries<8)ui.postDelayed(this,650);
+        }
+    };
+    private final android.hardware.display.DisplayManager.DisplayListener displays=new android.hardware.display.DisplayManager.DisplayListener(){
+        @Override public void onDisplayAdded(int id){}
+        @Override public void onDisplayRemoved(int id){}
+        @Override public void onDisplayChanged(int id){
+            if(id!=Display.DEFAULT_DISPLAY||pet!=null)return;
+            Display screen=getSystemService(android.hardware.display.DisplayManager.class).getDisplay(id);
+            if(screen!=null&&screen.getState()==Display.STATE_ON){
+                ui.removeCallbacks(afterUnlock);retries=0;ui.postDelayed(afterUnlock,350);
+            }
+        }
+    };
     private final BroadcastReceiver events=new BroadcastReceiver(){
         public void onReceive(Context c,Intent i){
-            if(Intent.ACTION_SCREEN_OFF.equals(i.getAction()))hide();
-            else refresh();
+            String action=i.getAction();
+            if(BuildConfig.DEBUG)android.util.Log.d("MiniPet","event "+action+" locked="+getSystemService(KeyguardManager.class).isKeyguardLocked());
+            if(Intent.ACTION_SCREEN_OFF.equals(action)){
+                ui.removeCallbacks(afterUnlock);hide();
+            }else if(Intent.ACTION_USER_PRESENT.equals(action)||Intent.ACTION_SCREEN_ON.equals(action)){
+                ui.removeCallbacks(afterUnlock);retries=0;
+                // Keyguard can still be reported locked during the unlock transition.
+                ui.postDelayed(afterUnlock,180);
+            }else refresh();
         }
     };
     @Override public IBinder onBind(Intent intent){return null;}
@@ -67,6 +94,7 @@ public final class MiniService extends Service {
             f.addAction(Intent.ACTION_USER_PRESENT);f.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
             androidx.core.content.ContextCompat.registerReceiver(this,events,f,androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
             getSharedPreferences("style",0).registerOnSharedPreferenceChangeListener(changed);
+            getSystemService(android.hardware.display.DisplayManager.class).registerDisplayListener(displays,ui);
             registered=true;
         }
         refresh();return START_STICKY;
@@ -107,11 +135,14 @@ public final class MiniService extends Service {
             if(pet==null){pet=new MiniArt(this);wm.addView(pet,params);}
             else{pet.update();wm.updateViewLayout(pet,params);}
             if(BuildConfig.DEBUG)android.util.Log.d("MiniPet","shown "+params.x+","+params.y);
-        }catch(RuntimeException unavailable){finishPet();}
+        }catch(RuntimeException unavailable){
+            android.util.Log.w("MiniPet","Cannot attach floating pet",unavailable);finishPet();
+        }
     }
     @Override public void onDestroy(){
+        ui.removeCallbacksAndMessages(null);
         running=false;hide();
-        if(registered){unregisterReceiver(events);getSharedPreferences("style",0).unregisterOnSharedPreferenceChangeListener(changed);}
+        if(registered){getSystemService(android.hardware.display.DisplayManager.class).unregisterDisplayListener(displays);unregisterReceiver(events);getSharedPreferences("style",0).unregisterOnSharedPreferenceChangeListener(changed);}
         getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
         super.onDestroy();
     }

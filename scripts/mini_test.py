@@ -76,13 +76,18 @@ try:
     time.sleep(2)
     assert present()
     snap("other")
+    adb("shell","input","keyevent","KEYCODE_HOME")
+    time.sleep(2)
     adb("shell","input","keyevent","KEYCODE_SLEEP")
     time.sleep(2)
     assert not present()
     adb("shell","input","keyevent","KEYCODE_WAKEUP")
     time.sleep(1)
     adb("shell","wm","dismiss-keyguard")
-    time.sleep(3)
+    for _ in range(10):
+        time.sleep(1)
+        if present():break
+    print(adb("shell","dumpsys","activity","services",pkg)[-1600:])
     snap("unlock")
     assert present()
     def positions():
@@ -91,7 +96,7 @@ try:
     assert len(points)>=2 and points[-1]==points[0],points
     adb("shell","am","start","-W","-a","android.intent.action.MAIN","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
     time.sleep(8)
-    tap("Mini pet")
+    if not any(n.get("text")=="Turn off mini pet" for n in hierarchy().iter("node")):tap("Mini pet")
     tap("Turn off mini pet")
     time.sleep(2)
     assert not present()

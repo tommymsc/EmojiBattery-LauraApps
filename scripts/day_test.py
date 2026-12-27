@@ -55,7 +55,10 @@ def tap(key,tries=4):
     raise AssertionError(key+" missing "+str([n.get('text') for n in tree.iter('node') if n.get('text')]))
 
 def check(label):
-    tree=hierarchy()
+    for _ in range(4):
+        tree=hierarchy()
+        if any(label in n.get("text","") for n in tree.iter("node")):return
+        time.sleep(1)
     assert any(label in n.get('text','') for n in tree.iter('node')),str([n.get('text') for n in tree.iter('node')])
 def prefs():
     return adb('shell','run-as',pkg,'cat','shared_prefs/style.xml')
