@@ -48,7 +48,7 @@ final class DailyRewards {
         switch(i){
             case 0:return p.getBoolean("mintSky",false)&&SeasonArt.selected(c)==0;
             case 1:return p.getBoolean("fireflies",false);
-            case 2:case 6:return !ThemeCatalog.isAuto(c)&&DailyArt.pet(ThemeCatalog.load(c))==(i==2?0:1);
+            case 2:case 6:return DailyArt.pet(ThemeCatalog.load(c))==(i==2?0:1);
             case 3:return p.getInt("albumFrame",0)==17&&p.getInt("studio6",1)==1&&p.getInt("studio7",0)==0;
             case 4:return SeasonArt.selected(c)==SeasonArt.DREAM;
             case 5:return p.getBoolean("happyDance",false);
@@ -68,7 +68,7 @@ final class DailyRewards {
             switch(i){
                 case 0:e.putBoolean("mintSky",!on).putInt("season",0).putBoolean("useSchedule",false);break;
                 case 1:e.putBoolean("fireflies",!on);break;
-                case 2:case 6:e.putInt("theme",i==2?2004:2010).putBoolean("auto_mode",false);break;
+                case 2:case 6:ThemeCatalog.save(c,i==2?2004:2010);return;
                 case 3:e.putInt("albumFrame",on?0:17).putInt("studio6",1).putInt("studio7",0);break;
                 case 4:e.putInt("season",on?0:SeasonArt.DREAM).putBoolean("useSchedule",false);break;
                 case 5:e.putBoolean("happyDance",!on);break;

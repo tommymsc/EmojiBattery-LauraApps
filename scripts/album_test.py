@@ -71,7 +71,7 @@ try:
     seed("language",'<map><string name="tag">es</string></map>')
     seed("packs",'<map><boolean name="owned_0" value="true"/></map>')
     start()
-    tap("Colecciones premium")
+    tap("Emojis premium")
     check("Desbloqueado")
     snap("packs")
     tap("Murciélago Violeta")

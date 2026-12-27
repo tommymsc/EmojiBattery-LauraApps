@@ -42,6 +42,12 @@ def back():
 def tap(key,tries=4):
     for _ in range(tries):
         tree=hierarchy()
+        if any(n.get("text","").replace("’","'") in ("Quickstep isn't responding","Pixel Launcher isn't responding") for n in tree.iter("node")):
+            close=next(n for n in tree.iter("node") if n.get("resource-id")=="android:id/aerr_close")
+            a,b,c,d=map(int,re.findall(r'-?\d+',close.get('bounds')))
+            adb("shell","input","tap",str((a+c)//2),str((b+d)//2))
+            time.sleep(2)
+            continue
         for n in tree.iter('node'):
             if not any(key.lower() in n.get(k,'').lower() for k in ('text','content-desc')):continue
             a,b,c,d=map(int,re.findall(r'-?\d+',n.get('bounds')))

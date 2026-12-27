@@ -37,7 +37,8 @@ assert 'ThemeCatalog.species(t)' in source
 catalog=(app/'java/com/lauraapps/emojibattery/ThemeCatalog.java').read_text()
 assert 'COUNT=24' in catalog and 'SPECIES=12' in catalog
 assert 'auto_mode' in catalog and 'automaticTheme' in catalog
-assert 'mode_heading' in sets[0] and 'mode_fixed' in sets[0] and 'mode_auto' in sets[0]
+assert 'mode_fixed' not in sets[0] and 'mode_auto' in sets[0] and 'preview_levels' not in sets[0]
+assert 'battery_pet_' in catalog and 'setAuto(' not in catalog
 # Protect the minimal-permissions design and the in-app privacy notice.
 assert 'android.permission.INTERNET' in manifest
 for forbidden in ('READ_CONTACTS','QUERY_ALL_PACKAGES',

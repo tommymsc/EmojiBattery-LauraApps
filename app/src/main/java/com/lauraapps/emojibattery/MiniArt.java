@@ -35,10 +35,10 @@ final class MiniArt extends View {
         c.save();c.scale(side,1);
         boolean tentacle=id==60||id==61;
         boolean fin=id==59||id==62||id==63||id==64;
-        boolean wing=id==6||id==49||id==50||id==85||id==91||id==93;
-        boolean leaf=id>=39&&id<=45||id==80;
+        boolean wing=id==5||id==6||id==49||id==50||id==51||id==84||id==85||id==89||id==91||id==93;
+        boolean leaf=id==11||id>=39&&id<=45||id==80;
         int color=tentacle?0xffff8acb:fin?0xff7de5ff:wing?0xff82baff:leaf?0xff8be699:
-                id==8||id==12||id==88?0xffffbddb:0xfffff3ed;
+                id==8||id==12||id==88?0xffffbddb:id==1||id==9||id==24||id==35?0xff574770:0xfffff3ed;
         p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
         curve.rewind();curve.moveTo(18,4+bob);
         if(tentacle)curve.cubicTo(38,3,36,30,24,22);
@@ -46,14 +46,31 @@ final class MiniArt extends View {
         p.setStrokeWidth(10);p.setColor(0xff452950);c.drawPath(curve,p);
         p.setStrokeWidth(7);p.setColor(color);c.drawPath(curve,p);
         p.setStyle(Paint.Style.FILL);
-        if(!tentacle){
-            c.translate(22,12);c.rotate(wing||fin||leaf?36:10);
-            float h=wing||fin||leaf?9:6;
+        if(tentacle){
+            p.setColor(0xffffdaed);
+            c.drawCircle(30,16,1.35f,p);c.drawCircle(28,21,1.2f,p);c.drawCircle(24,22,1,p);
+        }else if(wing||fin||leaf){
+            c.translate(24,10);
+            curve.rewind();curve.moveTo(1,-6);
+            if(wing){
+                curve.cubicTo(-9,-5,-10,9,-6,6);curve.quadTo(-4,13,-1,7);
+                curve.quadTo(6,13,5,0);
+            }else if(fin){
+                curve.quadTo(-6,-3,-8,10);curve.quadTo(6,7,5,-2);
+            }else{
+                curve.cubicTo(-8,-5,-8,4,-4,11);curve.cubicTo(5,6,8,-3,1,-6);
+            }
+            curve.close();p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.ROUND);
+            p.setStrokeWidth(2.8f);p.setColor(0xff452950);c.drawPath(curve,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawPath(curve,p);
+            p.setColor(0x99552358);p.setStrokeWidth(1.2f);c.drawLine(1,-2,-3,5,p);
+        }else{
+            c.translate(22,12);c.rotate(10);
+            float h=6;
             p.setColor(0xff452950);c.drawOval(-7,-h,7,h,p);
             p.setColor(color);c.drawOval(-5.5f,-h+1.4f,5.5f,h-1.4f,p);
             p.setStrokeWidth(1.2f);p.setColor(0x99552358);
-            if(h==6){c.drawLine(-2,2,-2,4,p);c.drawLine(1,2,1,4,p);}
-            else c.drawLine(0,-4,0,5,p);
+            c.drawLine(-2,2,-2,4,p);c.drawLine(1,2,1,4,p);
             p.setColor(0xddffffff);c.drawOval(-4,-4,0,-1,p);
         }
         c.restore();
@@ -76,7 +93,7 @@ final class MiniArt extends View {
         p.setStyle(Paint.Style.FILL);
         p.setColor(battery.charging?0xff23fadd:battery.percent<=15?0xffff516b:0xff93fa85);
         c.drawRoundRect(-24,30,-24+.48f*Math.max(0,battery.percent),33,1,1,p);
-        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(17);p.setFakeBoldText(true);
+        p.setTextAlign(Paint.Align.CENTER);p.setTextSize(battery.percent==100?14:17);p.setFakeBoldText(true);
         c.drawText(battery.percent<0?"–":battery.percent+"%",0,27,p);
         p.setFakeBoldText(false);
         grip(c,-1,bob);grip(c,1,bob);

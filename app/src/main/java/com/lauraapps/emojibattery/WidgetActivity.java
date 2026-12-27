@@ -76,13 +76,13 @@ public final class WidgetActivity extends androidx.activity.ComponentActivity {
         TextView title=label(getString(R.string.widget_menu),16,true);title.setGravity(Gravity.CENTER);
         bar.addView(title,new LinearLayout.LayoutParams(0,-2,1.65f));
 
-        button(bar,tr("Save","Guardar"),true,()->finishDesign(false));
+        button(bar,tr("Save","Guardar"),false,()->finishDesign(false));
         tabs=box(true);root.addView(tabs,-1,-2);
         ScrollView scroll=new ScrollView(this);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout body=box(false);scroll.addView(body,-1,-2);
-        TextView steps=label(tr("1  Pick a size above     2  Check the preview     3  Add to Home",
-                "1  Elige el tamaño arriba     2  Revisa la vista previa     3  Añade al inicio"),14,true);
+        TextView steps=label(tr("Choose a size and preview it here.",
+                "Elige un tamaño y revisa cómo se verá."),14,true);
         steps.setGravity(Gravity.CENTER);body.addView(steps,-1,-2);
         preview=new FrameLayout(this);
         preview.setBackground(shape(0xff6247aa,0xff177e97,24));
@@ -111,12 +111,12 @@ public final class WidgetActivity extends androidx.activity.ComponentActivity {
         String[] names={"1×1","2×2","4×1"};
         for(int n=0;n<3;n++){
             final int k=n;
-            button(tabs,names[k]+"\n"+(k==0?"Mini":k==1?tr("Square","Cuadrado"):tr("Wide","Ancho")),size==k,()->{size=k;update();});
+            button(tabs,(size==k?"✓  ":"")+names[k]+"\n"+(k==0?"Mini":k==1?tr("Square","Cuadrado"):tr("Wide","Ancho")),size==k,()->{size=k;update();});
         }
         WidgetDesign f=formats[size];
         boolean placed=WidgetDesign.ids(this,size).length>0;
-        settings.addView(label(placed?tr("Already on Home. Update this size below.","Ya está en inicio. Actualiza este tamaño abajo."):
-            tr("Confirm the next prompt on your home screen.","Confirma la solicitud del teléfono al añadirlo."),14,true),-1,-2);
+        settings.addView(label(placed?tr("Update this size on Home without adding another widget.","Actualiza este tamaño en tu pantalla de inicio sin duplicarlo."):
+            tr("Tap Add, then confirm placement on your home screen.","Pulsa Añadir y confirma dónde colocarlo en tu pantalla de inicio."),14,true),-1,-2);
         if(live)settings.addView(label(getString(R.string.widget_hidden_help),14,true),-1,-2);
         TextView value=label("",16,true);
         String prefix=getString(R.string.widget_clear)+"   ";

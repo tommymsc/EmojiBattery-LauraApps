@@ -108,7 +108,7 @@ try:
     check("Halloween")
     check("Prioridad de batería baja")
     snap("low")
-    exact("Manual")
+    exact("Todo el día")
     exact("Guardar")
     time.sleep(1)
     assert 'name="useSchedule" value="false"' in prefs(),prefs()

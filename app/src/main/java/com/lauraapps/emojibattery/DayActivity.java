@@ -96,7 +96,7 @@ public final class DayActivity extends androidx.activity.ComponentActivity {
     }
     private void update(){
         modes.removeAllViews();rows.removeAllViews();
-        button(modes,"Manual",!plan.enabled,()->{plan.enabled=false;update();});
+        button(modes,tr("All day","Todo el día"),!plan.enabled,()->{plan.enabled=false;update();});
         button(modes,tr("By time","Por horario"),plan.enabled,()->{plan.enabled=true;index=plan.at(DayPlan.now());update();});
         StudioDesign design=StudioDesign.read(this);
         if(plan.enabled){
@@ -107,8 +107,8 @@ public final class DayActivity extends androidx.activity.ComponentActivity {
             details.setText(time(index)+" – "+time((index+1)%4)+"\n"+getString(SeasonArt.label(design.v[SCENE]))+"\n\n"+
                 (DayPlan.low(battery.percent)?tr("Low battery takes priority","Prioridad de batería baja"):
                 tr("Preview. The next period sets the end time.","Vista previa. Termina al empezar la siguiente franja.")));
-            rows.addView(label(tr("Now · ","Ahora · ")+getString(DayPlan.title(plan.at(DayPlan.now())))+
-                tr("   ·   Tap a time or background to change it, then save.","   ·   Toca la hora o el fondo para cambiarlo y guarda."),14,true),-1,-2);
+            rows.addView(label(tr("Current period · ","Franja actual · ")+getString(DayPlan.title(plan.at(DayPlan.now())))+
+                tr("\nTap a time or background, then tap Save.","\nToca una hora o un fondo. Al terminar, pulsa Guardar."),14,true),-1,-2);
             LinearLayout headers=box(true);rows.addView(headers,-1,-2);
             for(String h:new String[]{tr("Period","Franja"),tr("Starts at","Inicio"),tr("Background","Fondo")}){
                 TextView t=label(h,14,true);t.setGravity(Gravity.CENTER);
@@ -118,16 +118,16 @@ public final class DayActivity extends androidx.activity.ComponentActivity {
                 final int i=k;
                 LinearLayout row=box(true);rows.addView(row,-1,-2);
                 button(row,getString(DayPlan.title(i)),i==index,()->{index=i;update();});
-                button(row,time(i),false,()->editTime(i));
+                button(row,time(i),i==index,()->editTime(i));
                 button(row,getString(SeasonArt.label(SeasonArt.available(this,plan.backgrounds[i]))),false,()->pick(i));
             }
             button(rows,(plan.eco?"✓  ":"○  ")+tr("Save power · still scenes","Ahorro de energía · fondos estáticos"),plan.eco,
                     ()->{plan.eco=!plan.eco;update();});
-            rows.addView(label(tr("Use 24-hour local time. Each period ends when the next starts. Power saving pauses movement.",
-                    "Usa horas de 24 h. Cada franja termina cuando empieza la siguiente. El ahorro pausa el movimiento."),13,false),-1,-2);
+            rows.addView(label(tr("24-hour local time. Power saving pauses animations.",
+                    "Horario de 24 horas. El ahorro pausa las animaciones."),13,false),-1,-2);
         }else{
-            rows.addView(label(tr("With By time, the background and mood change automatically. Tap By time above and save to use these periods.",
-                    "Con Por horario, el fondo y el ánimo cambian solos. Toca Por horario arriba y guarda para usar estas franjas."),15,true),-1,-2);
+            rows.addView(label(tr("Tap a period to start editing your schedule. Save to apply all four periods.",
+                    "Toca una franja para activar el horario y editarla. Pulsa Guardar para aplicar las cuatro."),15,true),-1,-2);
             for(int k=0;k<4;k++){
                 final int slot=k;
                 button(rows,getString(DayPlan.title(k))+"   "+time(k)+" – "+time((k+1)%4)+"   ·   "+

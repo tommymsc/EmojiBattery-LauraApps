@@ -256,17 +256,11 @@ for end,expected in [(left+2,"Sweet dreams"),(right-2,"Fully charged!")]:
     assert visible(expected),expected
     snap("sleep" if end==left+2 else "full")
 print("PASS mood slider endpoints",flush=True)
-tap("automatic_battery_mode")
-assert "✓" in seek("automatic_battery_mode")[0], "Automatic mode did not activate"
-tap("fixed_battery_mode","up")
-assert "✓" in seek("fixed_battery_mode","up")[0], "Fixed mode did not activate"
-tap("Mint","up")
+tap("REAL","up")
+assert "✓" in seek("automatic_battery_mode","down")[0]
+tap("Mint","down")
 assert "✓" in seek("Mint","up")[0], "Palette did not apply"
-assert seek("battery_preview_15","down"), "Unexpected widget prompt"
-tap("battery_preview_15","down")
-assert locate("battery_preview_15"), "Preview controls disappeared"
-tap("battery_preview_100")
-tap("battery_preview_-1")
+assert not locate("fixed_battery_mode") and not locate("battery_preview_15")
 # Return to live battery and verify actual Android broadcasts, not just simulated buttons.
 try:
     adb("shell","dumpsys","battery","unplug")
@@ -292,7 +286,7 @@ try:
 finally:
     adb("shell","dumpsys","battery","reset")
 # Capture selected theme then switch language while the editor is open.
-seek("battery_preview_15","down")
+seek("automatic_battery_mode","down")
 selected=[n.get("content-desc","") for n in hierarchy().iter("node") if n.get("content-desc","").startswith("selected_mascot_")]
 # The selected title may be just above the visible preview controls.
 if not selected:

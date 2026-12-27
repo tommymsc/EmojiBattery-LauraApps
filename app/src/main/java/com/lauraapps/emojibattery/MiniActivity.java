@@ -48,11 +48,19 @@ public final class MiniActivity extends Activity {
             new int[]{0xff304694,0xff662d85,0xff123c62}));
         page.addView(field,new LinearLayout.LayoutParams(-1,0,1));
         TextView hint=new TextView(this);hint.setGravity(Gravity.CENTER);hint.setTextColor(0xffdfdcff);
-        hint.setText(tr("Drag your pet to choose a spot","Arrastra a tu mascota para colocarla"));
+        hint.setText(tr("Tap a spot or drag your pet","Toca un lugar o arrastra la mascota"));
         field.addView(hint,-1,-1);
         pet=new MiniArt(this);field.addView(pet,dp(size),dp(size)*11/10);
         field.addOnLayoutChangeListener((v,l,t,r,d,ol,ot,or,od)->place());
         pet.addOnLayoutChangeListener((v,l,t,r,d,ol,ot,or,od)->place());
+        field.setOnTouchListener((v,e)->{
+            if(e.getActionMasked()==MotionEvent.ACTION_UP){
+                x=clamp((e.getX()-pet.getWidth()/2f)/Math.max(1,field.getWidth()-pet.getWidth()));
+                y=clamp((e.getY()-pet.getHeight()/2f)/Math.max(1,field.getHeight()-pet.getHeight()));
+                place();v.performClick();
+            }
+            return true;
+        });
         pet.setOnTouchListener(new View.OnTouchListener(){
             float left,up;
             public boolean onTouch(View v,MotionEvent e){
@@ -70,7 +78,7 @@ public final class MiniActivity extends Activity {
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);scroll.addView(panel,-1,-2);
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1.1f));
         LinearLayout tools=new LinearLayout(this);panel.addView(tools,-1,-2);
-        line(tools,tr("By battery","Junto a batería"),14,0xff364983,()->{x=1;y=0;place();});
+        line(tools,tr("Top right","Arriba derecha"),14,0xff364983,()->{x=1;y=0;place();});
         sizeButton=line(tools,tr("Size","Tamaño")+" · "+size,14,0xff513986,cycleSize());
         status=line(panel,"",14,0,null);
         enable=line(panel,"",16,0xff6943ca,this::activate);
@@ -78,8 +86,8 @@ public final class MiniActivity extends Activity {
             prefs.edit().putBoolean("enabled",false).apply();
             stopService(new Intent(this,MiniService.class));handler.postDelayed(this::sync,180);
         });
-        line(panel,tr("Shows a small live battery over other apps after unlock. It does not read your screen or intercept taps. Move it here anytime. Android may hide it on protected screens.",
-            "Muestra su propia batería sobre otras apps al desbloquear. No lee la pantalla ni intercepta toques. Puedes moverla aquí. Android puede ocultarla en pantallas protegidas."),14,0,null);
+        line(panel,tr("Your pet hugs its own battery below the status bar. It returns to the saved position after unlock. It does not read your screen or intercept taps. Move it here anytime. Android may hide it on protected screens.",
+            "Abraza su propia batería debajo de la barra de estado. Al desbloquear vuelve al lugar guardado. No lee la pantalla ni intercepta toques. Puedes moverla aquí. Android puede ocultarla en pantallas protegidas."),14,0,null);
         setContentView(page);
     }
     private Runnable cycleSize(){

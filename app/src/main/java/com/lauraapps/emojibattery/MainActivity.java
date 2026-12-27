@@ -47,7 +47,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final Runnable searchRefresh=this::refreshSearchResults;
     private void refreshSearchResults(){if(!editing&&gallery!=null){galleryLimit=16;renderGallery();}}
     private static final long PIN_COOLDOWN_MS=5000L;
-    private LinearLayout modePanel,levelControls;
     private final android.util.LruCache<String,android.graphics.Bitmap> thumbnails=new android.util.LruCache<String,android.graphics.Bitmap>(8*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
 
     private String requestedPreview="";
@@ -97,6 +96,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             BatteryState before=liveBattery;
             liveBattery=BatteryState.fromIntent(intent);
             ChargeCue.observe(context,liveBattery);
+            int current=ThemeCatalog.resolve(context,selection,liveBattery.percent,liveBattery.charging);
+            if(current!=selection){
+                selection=current;
+                if(editing&&heroArt!=null&&cover==null)refreshChoice();
+            }
             if(before==null || liveBattery.plugged!=before.plugged || liveBattery.percent!=before.percent || liveBattery.charging!=before.charging){
                 if(cover!=null)cover.refresh(wallpaperWorker);
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
@@ -115,6 +119,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(BuildConfig.DEBUG && new java.io.File(getFilesDir(),"render.flag").delete()){
             new Thread(()->MotionReview.render(getApplicationContext()),"review").start();
         }
+        ThemeCatalog.migrate(this);
         selection=ThemeCatalog.load(this);
         PetAlbum.migrate(this);
         guideStep=state==null?(getSharedPreferences("welcome",0).getBoolean("done",false)?-1:0)
@@ -351,7 +356,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     .putExtra("theme",ThemeCatalog.resolve(this,selection,level,plugged))
                     .putExtra("level",level).putExtra("charging",plugged));
             });
-            chargeButton();seasonButton();drawCustomize();drawModeSelector();
+            chargeButton();seasonButton();drawCustomize();
         }else{
             TextView edit=action(getString(R.string.edit_selected),true,0);edit.setMinHeight(dp(48));root.addView(edit,lp(-1,-2,8));edit.setContentDescription("edit_selected_mascot");edit.setOnClickListener(v->showEditor());
             dailyButton=action("",false,0);
@@ -359,7 +364,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             dailyButton.setTextColor(0xffa4ffed);dailyButton.setTextSize(15);
             dailyButton.setOnClickListener(v->openDaily());
             root.addView(dailyButton,lp(-1,50,8));updateDaily();
-            seasonButton();
             chargeButton();
             drawGallery();
         }
@@ -488,11 +492,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         Button settings=guideAction(R.string.settings_menu,v->transition(this::settingsMenu));
         settings.setContentDescription("settings_menu");
         top.addView(settings);
-        if(!editing)shortcuts();
+        if(editing)return;
+        shortcuts();
         root.addView(text(getString(R.string.apply_where),16,WHITE,true),lp(-1,-2,8));
         drawScreenTools();
         root.addView(text(getString(R.string.design_heading),17,0xffffdc89,true),lp(-1,-2,14));
-        if(!editing)guideControls();
+        guideControls();
     }
     private void settingsMenu(){
         String[] items={getString(R.string.language_button),getString(R.string.quick_guide),
@@ -565,17 +570,22 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         controls.addView(moodSeek,new LinearLayout.LayoutParams(0,-1,1));
         moodSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(android.widget.SeekBar bar,int value,boolean user){
-                if(user){previewValue=value;refreshLevels();updatePreview();}
+                if(user){previewValue=value;updatePreview();}
             }
             public void onStartTrackingTouch(android.widget.SeekBar bar){}
             public void onStopTrackingTouch(android.widget.SeekBar bar){}
         });
         TextView real=text(getString(R.string.preview_real),12,WHITE,true);
-        real.setGravity(Gravity.CENTER);
+        real.setGravity(Gravity.CENTER);real.setContentDescription(getString(R.string.preview_real));
         real.setBackground(solid(0xff362477,14));
-        real.setOnClickListener(v->{previewValue=-1;refreshLevels();updatePreview();});
+        real.setOnClickListener(v->{previewValue=-1;updatePreview();});
+        TextView power=text("⚡",17,WHITE,true);
+        power.setGravity(Gravity.CENTER);
+        power.setContentDescription(getString(R.string.preview_charging));
+        power.setOnClickListener(v->{previewValue=-2;requestedPreview="";updatePreview();});
+        controls.addView(power,lp(48,48,0));
         controls.addView(real,lp(62,48,0));
-        TextView hint=text(getString(R.string.m_drag),12,WHITE,false);
+        TextView hint=text(getString(R.string.mode_auto_desc),12,WHITE,false);
         hint.setGravity(Gravity.CENTER);panel.addView(hint);
         TextView response=text(getString(R.string.pet_help),14,0xffacf6ff,true);
         response.setGravity(Gravity.CENTER);response.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -605,42 +615,15 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             move.setText(editingPosition?R.string.pet_done:R.string.pet_move);
         });
     }
-    private void drawModeSelector(){
-        LinearLayout panel=col();
-        panel.setPadding(dp(14),dp(13),dp(14),dp(15));
-        panel.setBackground(gradient(new int[]{0xFF243578,0xFF543B9C},20,0xFF89B5FF));
-        modePanel=panel;
-        root.addView(panel,lp(-1,-2,8));
-        fillModes();
-    }
-    private void fillModes(){
-        LinearLayout panel=modePanel;panel.removeAllViews();
-        panel.addView(text(getString(R.string.mode_heading),18,WHITE,true));
-        boolean auto=ThemeCatalog.isAuto(this);
-        TextView favorite=action((auto?"○  ":"✓  ")+getString(R.string.mode_fixed),!auto,0);
-        favorite.setContentDescription("fixed_battery_mode");favorite.setOnClickListener(v->setMascotMode(false));
-        panel.addView(favorite,lp(-1,50,12));
-        TextView automatic=action((auto?"✓  ":"○  ")+getString(R.string.mode_auto),auto,0);
-        automatic.setContentDescription("automatic_battery_mode");automatic.setOnClickListener(v->setMascotMode(true));
-        panel.addView(automatic,lp(-1,50,9));
-        panel.addView(text(getString(auto?R.string.mode_auto_desc:R.string.mode_fixed_desc),
-            12,0xFFEBE5FF,false),lp(-1,-2,11));
-    }
-    private void setMascotMode(boolean auto){
-        if(ThemeCatalog.isAuto(this)==auto)return;
-        ThemeCatalog.setAuto(this,auto);
-        BatteryWidgetProvider.refreshAsync(this);
-        fillModes();updatePreview();
-    }
     private void drawScreenTools(){
         LinearLayout panel=col();
         panel.setPadding(dp(6),dp(4),dp(6),dp(4));
         panel.setBackground(gradient(new int[]{0xFF35367A,0xFF242356},22,0xFF786CD2));
         root.addView(panel,lp(-1,-2,4));
         LinearLayout destinations=row(),savers=row();
-        panel.addView(destinations,lp(-1,-2,0));
+        LinearLayout widgets=row();panel.addView(widgets,lp(-1,-2,0));
+        panel.addView(destinations,lp(-1,-2,5));
         panel.addView(savers,lp(-1,-2,5));
-        LinearLayout widgets=row();panel.addView(widgets,lp(-1,-2,5));
         tool(widgets,R.string.widget_tools,R.drawable.ic_widgets,0xffffd773,v->widgetOptions());
         tool(widgets,R.string.day_title,R.drawable.ic_dream_setup,0xff88ffda,v->openSchedule());
         tool(destinations,R.string.set_lock_wallpaper,R.drawable.ic_lock_art,0xFFFFDC89,v->confirmLockWallpaper(true));
@@ -1107,7 +1090,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     dialog.dismiss();
                     recordDesign(ThemeCatalog.COUNT+index);
                     selection=theme;
-                    ThemeCatalog.setAuto(this,false);
                     ThemeCatalog.save(this,selection);
                     BatteryWidgetProvider.applyToAll(this);
                     showEditor();
@@ -1427,7 +1409,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     recordDesign(catalogIndex);
                     selection=shownTheme;
                     ThemeCatalog.save(this,selection);
-                    ThemeCatalog.setAuto(this,false);
                     BatteryWidgetProvider.applyToAll(this);
                     showEditor();
                 });
@@ -1456,6 +1437,9 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         selectionLabel=text(getString(dailyPet>=0?(dailyPet==0?R.string.daily_blue:R.string.daily_gold):ni>=0?newNames[ni]:names[selection%ThemeCatalog.SPECIES]),19,WHITE,true);
         selectionLabel.setContentDescription("selected_mascot_"+selection);
         section.addView(selectionLabel);
+        TextView mode=text("✓  "+getString(R.string.mode_auto),14,0xff94ffda,true);
+        mode.setContentDescription("automatic_battery_mode");
+        section.addView(mode,lp(-1,-2,4));
         if(SeasonArt.selected(this)==0){
         section.addView(text(getString(R.string.palette_title),16,WHITE,true),lp(-1,-2,12));
         LinearLayout colors=row();
@@ -1471,8 +1455,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 getSharedPreferences("style",0).edit().putBoolean("mintSky",false).apply();
                 requestedPreview="";selection=ThemeCatalog.withPalette(selection,index);
                 ThemeCatalog.save(this,selection);
-                ThemeCatalog.setAuto(this,false);
-                fillModes();
                 colorSelection(colors);
                 selectionLabel.setContentDescription("selected_mascot_"+selection);
                 BatteryWidgetProvider.applyToAll(this);
@@ -1481,14 +1463,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         colorSelection(colors);
         }
-        TextView instruction=text(getString(R.string.preview_levels),13,MUTED,false);
-        section.addView(instruction,lp(-1,-2,6));
-        LinearLayout switches=row();levelControls=switches;
-        section.addView(switches,lp(-1,48,8));
-        level(switches,getString(R.string.preview_real),-1);
-        level(switches,"15%",15);level(switches,"40%",40);
-        level(switches,"70%",70);level(switches,"100%",100);
-        level(switches,"⚡",-2);
     }
     private void colorSelection(LinearLayout colors){
         for(int i=0;i<colors.getChildCount();i++){
@@ -1501,16 +1475,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             swatch.setBackground(new android.graphics.drawable.InsetDrawable(tile,dp(2),dp(5),dp(2),dp(5)));
         }
     }
-    private void level(LinearLayout items,String caption,int percent){
-        TextView chip=text(caption,11,previewValue==percent?WHITE:0xFFE1D8FF,true);
-        chip.setGravity(Gravity.CENTER);
-        chip.setBackground(previewValue==percent?gradient(new int[]{0xFF06B6EF,0xFF9165EF},13,0xFFA2E6FF):solid(0xFF352A73,13));
-        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);
-        p.rightMargin=dp(3);
-        items.addView(chip,p);
-        chip.setSelected(previewValue==percent);chip.setFocusable(true);chip.setContentDescription("battery_preview_"+percent);chip.setTag(percent);chip.setOnClickListener(v->{if(percent==-2||percent==100)requestedPreview="";previewValue=percent;refreshLevels();updatePreview();});
-    }
-    private void refreshLevels(){if(levelControls==null)return;for(int i=0;i<levelControls.getChildCount();i++){TextView chip=(TextView)levelControls.getChildAt(i);boolean active=((Integer)chip.getTag())==previewValue;chip.setSelected(active);chip.setTextColor(active?WHITE:0xFFE1D8FF);chip.setBackground(active?gradient(new int[]{0xFF06B6EF,0xFF9165EF},13,0xFFA2E6FF):solid(0xFF352A73,13));}}
     private void updatePreview(){
         if(heroArt==null)return;
         BatteryState actual=liveBattery!=null?liveBattery:BatteryState.read(this);

@@ -39,12 +39,34 @@ public final class ThemeCatalog {
   public static final int[] BODY={0xFFFFE1A8,0xFFC6A0FA,0xFFB5E58A,0xFFFFCAA1,0xFF7CBDF7,0xFFB9A3E9,0xFFFFF3F3,0xFFFFC98B,0xFFB7F6E0,0xFFCAB8F5,0xFFFFE2A5,0xFF98D4F9,0xFFF4CCD7,0xFFBBA8FB,0xFF8DE0AC,0xFFF9B894,0xFF77B6E4,0xFFA68CE6,0xFFF5CEBB,0xFFEED4A1,0xFFAFE7D8,0xFFD9BEFF,0xFFFFD38F,0xFF8FC8F3};
   public static final int[] SECONDARY={0xFFFF95C5,0xFFF5A9EB,0xFF69C15B,0xFFB97A58,0xFFFFFFFF,0xFF5EE7F4,0xFFE987B0,0xFFE0A65A,0xFF62CDAD,0xFFB1A5F4,0xFFE2BB8A,0xFFA4E8FF,0xFFF097BE,0xFFD9A3EC,0xFF6BC49B,0xFFD7A17A,0xFFFFFFFF,0xFF6ED9F1,0xFFE9A1B0,0xFFBA905E,0xFF6ECCB4,0xFFC5A0ED,0xFFFFD86D,0xFF8FC2EE};
   public static int clamp(int v){return DailyArt.pet(v)>=0||newIndex(v)>=0?v:Math.max(0,Math.min(TOTAL-1,v));}
-  public static int load(Context c){return clamp(c.getSharedPreferences("style",0).getInt("theme",0));}
-  public static void save(Context c,int v){c.getSharedPreferences("style",0).edit().putInt("theme",clamp(v)).apply();}
-  public static boolean isAuto(Context c){return c.getSharedPreferences("style",0).getBoolean("auto_mode",false);}
-  public static void setAuto(Context c,boolean enabled){c.getSharedPreferences("style",0).edit().putBoolean("auto_mode",enabled).apply();}
-  public static int resolve(Context c,int fixedTheme,int level,boolean charging){
-    return isAuto(c)&&level>=0?BatteryMath.automaticTheme(level,charging,fixedTheme):clamp(fixedTheme);
+  private static String slot(BatteryState state){
+    return "battery_pet_"+BatteryMath.automaticTheme(state.percent,state.charging,0);
+  }
+  static void migrate(Context c){
+    android.content.SharedPreferences p=c.getSharedPreferences("style",0);
+    if(p.contains("battery_slots"))return;
+    android.content.SharedPreferences.Editor e=p.edit();
+    if(p.contains("theme")&&!p.getBoolean("auto_mode",false)){
+      BatteryState state=BatteryState.read(c);
+      if(state.percent<0)return;
+      e.putInt(slot(state),clamp(p.getInt("theme",0)));
+    }
+    e.remove("auto_mode").putBoolean("battery_slots",true).apply();
+  }
+  public static int load(Context c){
+    BatteryState state=BatteryState.read(c);
+    return resolve(c,c.getSharedPreferences("style",0).getInt("theme",0),state.percent,state.charging);
+  }
+  public static void save(Context c,int v){
+    BatteryState state=BatteryState.read(c);
+    android.content.SharedPreferences.Editor e=c.getSharedPreferences("style",0).edit().putInt("theme",clamp(v));
+    if(state.percent>=0)e.putInt(slot(state),clamp(v));
+    e.apply();
+  }
+  public static int resolve(Context c,int fallback,int level,boolean charging){
+    if(level<0)return clamp(fallback);
+    int preset=BatteryMath.automaticTheme(level,charging,0);
+    return clamp(c.getSharedPreferences("style",0).getInt("battery_pet_"+preset,preset));
   }
   public static int species(int theme){return new int[]{8,6,7,3,5,11,0,9,2,1,4,10}[(newIndex(theme)>=0?6:clamp(theme))%SPECIES];}
 }

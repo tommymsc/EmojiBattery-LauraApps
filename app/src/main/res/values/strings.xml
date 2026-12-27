@@ -11,7 +11,7 @@
 <string name="charging">Charging</string><string name="battery_level">Battery level</string><string name="unknown">Battery unavailable</string><string name="style_saved">Mascot selected. Tap Add widget.</string>
 <string name="privacy_title">Private by design</string><string name="privacy_info">Battery data and designs are processed on your device. Google AdMob helps fund the app.</string>
 <string name="share">Share app</string><string name="share_message">Meet your battery buddies! Emoji Battery: DIY Widgets</string>
-<string name="preview_levels">Try different battery levels</string><string name="preview_hint">Preview only: your real widget always shows your device battery.</string>
+<string name="preview_hint">Preview only: your real widget always shows your device battery.</string>
 <string name="preview_real">REAL</string><string name="preview_charging">CHARGING</string><string name="preview_percentage">Preview: %1$d%%</string>
 <string name="mascot_0">Pip Axolotl</string>
 <string name="mascot_1">Mochi Dragon</string>
@@ -79,11 +79,11 @@
 <string name="privacy_read">Read privacy policy</string>
 <string name="privacy_full_title">Emoji Battery — Privacy Policy</string>
 <string name="privacy_full_body">The optional mini pet uses display over other apps and a foreground service to show the battery and pet. Position and size stay on the device. It does not read screens or log touches in other apps. It hides on lock. Turn it off under Mini pet.\n\nLauraApps. Battery information and design preferences are processed locally. Google AdMob may collect and share device identifiers, IP address, approximate location, ad interactions and diagnostics for advertising, measurement and fraud prevention. The SDK uses encrypted connections. Ad privacy preferences are available in the app when required. Local preferences can be removed by clearing app data or uninstalling. See https://policies.google.com/privacy and contact lauraarias206@gmail.com.</string>
-<string name="mode_heading">Choose how your buddy changes</string>
-<string name="mode_fixed">Favorite mascot</string>
+
+
 <string name="mode_auto">Automatic with battery</string>
-<string name="mode_fixed_desc">Keep your chosen mascot; the battery colors and level react in real time while the app is open.</string>
-<string name="mode_auto_desc">Changes mascots when battery levels shift. Widgets refresh on the schedule controlled by Android and on power events.</string>
+
+<string name="mode_auto_desc">Slide to preview. Your emoji is saved for the current battery range or charging state.</string>
 <string name="mode_now_active">Active mode</string>
 <string name="palette_title">Classic background color</string>
 <string name="palette_0">Berry</string>
@@ -231,7 +231,7 @@
 <string name="lock_live">Live</string>
 <string name="lock_solo">Lock only</string>
 <string name="lock_once">Wallpaper applied. Android did not allow periodic updates.</string>
-    <string name="premium_open">✦  Premium collections</string>
+    <string name="premium_open">✦  Premium emojis</string>
     <string name="premium_title">Choose your collection</string>
     <string name="premium_intro">Watch one ad to unlock all 3 characters in a collection on this device.</string>
     <string name="premium_watch">Watch ad · Unlock 3</string>

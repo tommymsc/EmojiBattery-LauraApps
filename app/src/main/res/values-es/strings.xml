@@ -10,7 +10,7 @@
 <string name="charging">Cargando</string><string name="battery_level">Nivel de batería</string><string name="unknown">Batería no disponible</string><string name="style_saved">Mascota elegida. Toca Agregar widget.</string>
 <string name="privacy_title">Privacidad desde el diseño</string><string name="privacy_info">El nivel de batería y los diseños se procesan en el teléfono. Usamos Google AdMob para financiar la app.</string>
 <string name="share">Compartir app</string><string name="share_message">¡Conoce a tus mascotas de batería! Emoji Battery: DIY Widgets</string>
-<string name="preview_levels">Prueba distintos niveles de batería</string><string name="preview_hint">Solo vista previa: el widget real siempre muestra la batería de tu dispositivo.</string>
+<string name="preview_hint">Solo vista previa: el widget real siempre muestra la batería de tu dispositivo.</string>
 <string name="preview_real">REAL</string><string name="preview_charging">CARGANDO</string><string name="preview_percentage">Vista previa: %1$d%%</string>
 <string name="mascot_0">Pip Ajolote</string>
 <string name="mascot_1">Mochi Dragón</string>
@@ -78,11 +78,11 @@
 <string name="privacy_read">Leer política de privacidad</string>
 <string name="privacy_full_title">Emoji Battery — Política de privacidad</string>
 <string name="privacy_full_body">La mini mascota opcional usa el permiso para mostrarse sobre otras aplicaciones y un servicio en primer plano. Solo muestra la carga y el dibujo. Su posición y tamaño se guardan en el dispositivo. No lee la pantalla ni registra toques en otras apps. Se oculta al bloquear y se desactiva en Mini mascota.\n\nLauraApps. Los datos de batería y preferencias se procesan localmente. Google AdMob puede recopilar y compartir identificadores del dispositivo, dirección IP, ubicación aproximada, interacción con anuncios y diagnósticos para publicidad, medición y prevención de fraude. El SDK usa conexiones cifradas. Las preferencias publicitarias se gestionan desde la app cuando están disponibles. Las preferencias locales se eliminan al borrar los datos o desinstalar. Consulta https://policies.google.com/privacy y contacta a lauraarias206@gmail.com.</string>
-<string name="mode_heading">Cómo cambia tu mascota</string>
-<string name="mode_fixed">Mascota favorita</string>
+
+
 <string name="mode_auto">Automática según la batería</string>
-<string name="mode_fixed_desc">Conserva tu mascota; el nivel y los colores reaccionan a la batería mientras la app está abierta.</string>
-<string name="mode_auto_desc">Cambia de mascota según la batería. Los widgets se actualizan en intervalos programados por Android y eventos de carga.</string>
+
+<string name="mode_auto_desc">Desliza para probar. Tu emoji se guarda para el nivel real de batería o para la carga.</string>
 <string name="mode_now_active">Modo activo</string>
 <string name="palette_title">Color del fondo clásico</string>
 <string name="palette_0">Fresa</string>
@@ -230,7 +230,7 @@
 <string name="lock_live">En vivo</string>
 <string name="lock_solo">Solo bloqueo</string>
 <string name="lock_once">Fondo aplicado. Android no permitió las actualizaciones periódicas.</string>
-    <string name="premium_open">✦  Colecciones premium</string>
+    <string name="premium_open">✦  Emojis premium</string>
     <string name="premium_title">Elige tu colección</string>
     <string name="premium_intro">Mira un anuncio para desbloquear los 3 personajes de una colección en este dispositivo.</string>
     <string name="premium_watch">Ver anuncio · Desbloquear 3</string>
