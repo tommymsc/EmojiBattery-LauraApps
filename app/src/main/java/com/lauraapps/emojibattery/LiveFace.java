@@ -23,7 +23,7 @@ final class LiveFace {
         switch(id){
             case 2:case 20:case 21:case 25:case 34:case 37:case 38:case 47:case 50:
             case 51:case 53:case 55:case 56:case 59:case 61:case 81:return 1;
-            case 3:case 11:case 12:case 13:case 14:case 15:case 17:case 18:case 19:
+            case 7:case 12:case 13:case 14:case 15:case 17:case 18:case 19:
             case 26:case 27:case 28:case 29:case 30:case 32:case 33:case 39:case 40:
             case 41:case 42:case 43:case 44:case 45:case 46:case 49:case 52:case 54:
             case 57:case 60:case 62:case 65:case 66:case 67:case 69:case 70:case 71:
@@ -78,8 +78,35 @@ final class LiveFace {
         arc.quadTo(0,edge+r*.37f,r*.79f,edge-r*.09f);c.drawPath(arc,ink);
         c.restore();
     }
+    // Some originals are drawn mid-laugh. Let them look up, then smile again.
+    private void peek(Canvas c,float t,float response){
+        int coat;
+        switch(id){
+            case 0:case 3:case 5:coat=0xfffffbef;break;
+            case 8:coat=0xffffd9e6;break;
+            case 11:coat=0xffffe572;break;
+            default:return;
+        }
+        float beat=t%5.3f;
+        float open=Math.max(response,ease((beat-.42f)/.19f)*ease((2.48f-beat)/.21f));
+        if(open<=0)return;
+        for(int i=0;i<=2;i+=2){
+            c.save();c.translate(a[i],a[i+1]);c.rotate(tilt);
+            ink.setStyle(Paint.Style.FILL);
+            ink.setColor(coat);ink.setAlpha((int)(255*open));c.drawOval(-12,-7,12,6,ink);
+            c.save();c.clipRect(-10,-9*open,10,8*open);
+            float shift=(float)Math.sin(3*t)*1.05f;
+            c.translate(shift,-1);
+            ink.setColor(0xff38152e);c.drawOval(-7,-8,7,8,ink);
+            ink.setColor(0xff993565);c.drawOval(-5,1,5,7,ink);
+            ink.setColor(0xffff87b3);c.drawOval(-3,4,3,6.4f,ink);
+            ink.setColor(Color.WHITE);c.drawCircle(-2.4f,-3.5f,2.9f,ink);c.drawCircle(3,1,1.25f,ink);
+            c.restore();c.restore();
+        }
+    }
     void draw(Canvas c,Bitmap art,Mood mood,float t,PetGesture action,float response){
         if(mood==Mood.ASLEEP)return;
+        if(mood!=Mood.YAWN&&mood!=Mood.SAD)peek(c,t,response);
         float f=blink(t,id);
         boolean wink=action==PetGesture.HELLO||action==PetGesture.STROKE;
         eyelid(c,art,0,Math.max(f,wink?response:0));

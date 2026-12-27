@@ -70,12 +70,19 @@ try:
         adb("shell","dumpsys","battery","set","status","3")
         adb("shell","dumpsys","battery","set","level","58")
         time.sleep(2)
+        # Observe a stationary battery through the real Android receiver and LaunchView.
+        adb("shell","dumpsys","battery","set","level","67")
+        time.sleep(.55)
+        for i in range(6):
+            snap("face-real-"+str(i))
+            time.sleep(.28)
+        assert len({open("qa-face-real-"+str(i)+".png","rb").read() for i in range(6)})>=3
         initial=adb("logcat","-d","-s","EmojiCharge:D")
         adb("shell","dumpsys","battery","set","ac","1")
         adb("shell","dumpsys","battery","set","status","2")
         time.sleep(.65)
         snap("plugged")
-        for level in [59,60,99,100]:
+        for level in [68,69,99,100]:
             adb("shell","dumpsys","battery","set","level",str(level))
             time.sleep(.50)
         snap("complete")

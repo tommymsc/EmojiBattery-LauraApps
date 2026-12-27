@@ -275,9 +275,9 @@
 <string name="m_bright">Full of energy!</string>
 <string name="m_full">Fully charged!</string>
 <string name="m_charge">Recharging</string>
-<string name="m_drag">Slide to preview moods. Tap REAL to go back.</string>
+<string name="m_drag">In REAL mode, expressions follow your battery. Slide to try other levels.</string>
 <string name="pet_drag">Drag within the frame. Release to save.</string>
-<string name="pet_help">Tap or pet your buddy</string>
+<string name="pet_help">Tap or pet your buddy to see a reaction</string>
 <string name="pet_hi">Hello!</string>
 <string name="pet_jump">What a jump!</string>
 <string name="pet_laugh">That tickles!</string>

@@ -217,6 +217,12 @@ jobs:
           script: |
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             python3 scripts/check_season_motion.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-faces
+          path: qa-face-real-*.png
+          if-no-files-found: error
       - name: Assemble motion reel from emulator output
         run: |
           tar -xf poses.tar files/review/rigs.jpg --wildcards 'files/review/pet*.jpg' 'files/review/intro*.jpg'

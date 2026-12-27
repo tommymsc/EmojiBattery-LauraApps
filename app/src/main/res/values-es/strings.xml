@@ -223,7 +223,7 @@
     <string name="lock_only">Pantalla de bloqueo</string>
     <string name="review_message">¿Quieres compartir tu experiencia con Emoji Battery? Tu opinión nos ayuda a mejorar la aplicación.</string>
     <string name="review_skip">Ahora no</string>
-<string name="lock_instructions">Elige En vivo para ver movimiento y selecciona el bloqueo si Android lo permite. Solo bloqueo usa una imagen fija y actualiza la batería periódicamente.</string>
+<string name="lock_instructions">Para ver los gestos, elige En vivo y selecciona el bloqueo si Android lo permite. Solo bloqueo muestra una imagen fija que se actualiza periódicamente.</string>
 <string name="system_picker">Usar sistema</string>
 <string name="lock_destination">Elige Bloqueo. Esta imagen es fija.</string>
 <string name="lock_retry">Android no confirmó el cambio. Prueba con el selector del sistema y elige Pantalla de bloqueo.</string>
@@ -274,9 +274,9 @@
 <string name="m_bright">¡Con toda la energía!</string>
 <string name="m_full">¡Carga completa!</string>
 <string name="m_charge">Recuperando energía</string>
-<string name="m_drag">Desliza para probar emociones. Pulsa REAL para volver.</string>
+<string name="m_drag">En REAL, las expresiones cambian con tu batería. Desliza para probar otros niveles.</string>
 <string name="pet_drag">Arrastra la mascota dentro del marco. Se guarda al soltar.</string>
-<string name="pet_help">Toca o acaricia a tu mascota</string>
+<string name="pet_help">Toca o acaricia a tu mascota para ver cómo reacciona</string>
 <string name="pet_hi">¡Hola!</string>
 <string name="pet_jump">¡Qué salto!</string>
 <string name="pet_laugh">¡Me haces cosquillas!</string>

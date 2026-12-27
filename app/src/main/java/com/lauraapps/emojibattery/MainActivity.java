@@ -68,6 +68,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final Handler uiHandler=new Handler(Looper.getMainLooper());
     private volatile int galleryGeneration=0;
     private BatteryState liveBattery;
+    private View miniView;
     private int lastPeriod=-2;
     private TextView scheduleButton,sceneButton;
     private void refreshPeriod(){
@@ -87,9 +88,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     }
     private final BroadcastReceiver live=new BroadcastReceiver(){
         @Override public void onReceive(Context context,Intent intent){
+            if(miniView!=null)miniView.invalidate();
             if(DayPlan.time(intent)){refreshPeriod();updateDaily();return;}
             if(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())){
-                requestedPreview="";updatePreview();if(refreshDream!=null)refreshDream.run();
+                requestedPreview="";updatePreview();
+                if(!editing&&gallery!=null&&cover==null)renderGallery();
+                if(refreshDream!=null)refreshDream.run();
                 if(refreshWallpaperPreview!=null)refreshWallpaperPreview.run();
                 return;
             }
@@ -1620,6 +1624,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             }
         }
         Pet pet=new Pet();
+        miniView=pet;
+        dialog.setOnDismissListener(d->{if(miniView==pet)miniView=null;});
         pet.setContentDescription(es?"Mini mascota. Toca para volver a la esquina superior derecha":"Mini pet. Tap to return to the top right");
         pet.setClickable(true);
 
