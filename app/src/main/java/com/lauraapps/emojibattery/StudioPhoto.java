@@ -12,6 +12,7 @@ final class StudioPhoto {
     static File file(Context c,String name){
         return name!=null&&name.matches("photo-?[0-9]+[.]jpg")?new File(directory(c),name):null;
     }
+    static synchronized void release(){last="";cached=null;}
     static synchronized Bitmap load(Context c,String name){
         if(last.equals(name))return cached;
         File f=file(c,name);

@@ -101,7 +101,16 @@ def sample(version,scene):
     stats[name+"-hidden"]=frames(name+"-hidden")
     print(stats,flush=True)
     assert stats[name]>1
-    if version==43:assert stats[name+"-hidden"]<5
+    if version==43:
+        assert stats[name+"-hidden"]<5
+        adb("shell","am","send-trim-memory",pkg,"BACKGROUND")
+        adb("shell","am","start","-W","-a","android.intent.action.MAIN","-f","0x10200000","-n",pkg+"/com.lauraapps.emojibattery.MainActivity","--ez","qa_skip_ads","true")
+        time.sleep(4)
+        adb("shell","dumpsys","gfxinfo",pkg,"reset")
+        time.sleep(3)
+        stats[name+"-resumed"]=frames(name+"-resumed")
+        assert stats[name+"-resumed"]>1,stats
+        print("PASS trim and resume",stats,flush=True)
     adb("shell","am","force-stop",pkg)
 try:
     adb("shell","settings","put","system","screen_brightness_mode","0")

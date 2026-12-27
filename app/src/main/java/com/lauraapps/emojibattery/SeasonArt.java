@@ -39,6 +39,7 @@ final class SeasonArt {
         Integer id=ids.get(image);
         return id==null?0:id;
     }
+    static void release(){cache.evictAll();}
     static Bitmap current(Context context){return load(context,selected(context));}
     static synchronized Bitmap load(Context context,int id){
         if(id==PHOTO)return StudioPhoto.load(context,context.getSharedPreferences("style",0).getString("portraitFile",""));

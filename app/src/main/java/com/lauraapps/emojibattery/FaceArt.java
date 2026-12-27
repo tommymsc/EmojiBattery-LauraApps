@@ -110,6 +110,7 @@ final class FaceArt {
     }
     static int[] marks(int id){return MARKS[id];}
     private static final LruCache<Integer,Bitmap> faces=new LruCache<>(5);
+    static void release(){faces.evictAll();}
     static Bitmap express(Bitmap source,int id,Mood mood){
         int key=id*16+mood.ordinal();
         Bitmap result=faces.get(key);

@@ -141,6 +141,10 @@ public final class MiniActivity extends Activity {
     private void place(){pet.setX(x*Math.max(0,field.getWidth()-pet.getWidth()));pet.setY(y*Math.max(0,field.getHeight()-pet.getHeight()));}
     private void sync(){
         boolean ok=Settings.canDrawOverlays(this),active=MiniService.running&&ok;
+        if(!ok&&prefs.getBoolean("enabled",false)){
+            prefs.edit().putBoolean("enabled",false).apply();
+            stopService(new Intent(this,MiniService.class));
+        }
         disable.setVisibility(active||prefs.getBoolean("enabled",false)?View.VISIBLE:View.GONE);
         status.setText(active?tr("Active · drag and save to move","Activa · arrastra y guarda para moverla"):
             ok?tr("Ready to turn on","Lista para activar"):tr("Allow display over other apps to activate","Permite mostrar sobre otras apps para activarla"));
@@ -171,7 +175,11 @@ public final class MiniActivity extends Activity {
     @Override protected void onStop(){MiniService.editor(false);super.onStop();}
     @Override protected void onResume(){
         super.onResume();sync();pet.update();
-        if(pending){pending=false;if(Settings.canDrawOverlays(this))activate();}
+        if(pending){
+            pending=false;
+            if(Settings.canDrawOverlays(this))activate();
+            else Toast.makeText(this,tr("Mini pet is off. You can retry when ready.","La mini mascota está desactivada. Puedes volver a intentarlo."),Toast.LENGTH_LONG).show();
+        }
     }
     @Override protected void onSaveInstanceState(Bundle b){
         b.putFloat("x",x);b.putFloat("y",y);b.putInt("size",size);b.putBoolean("pending",pending);b.putInt("opacity",opacity);b.putBoolean("interactive",interactive);super.onSaveInstanceState(b);

@@ -18,6 +18,15 @@ assert '.BatteryDreamService' in manifest
 assert 'MANAGE_EXTERNAL_STORAGE' not in manifest
 android='{http://schemas.android.com/apk/res/android}'
 tree=ET.fromstring(manifest)
+for component in tree.findall("application/service"):
+    name=component.get(android+"name")
+    if component.get(android+"exported")=="true":
+        required={".BatteryWallpaperService":"BIND_WALLPAPER",".BatteryDreamService":"BIND_DREAM_SERVICE",".LockRefreshJob":"BIND_JOB_SERVICE"}
+        assert name in required and component.get(android+"permission")=="android.permission."+required[name],name
+for activity in tree.findall("application/activity"):
+    if activity.get(android+"name")!=".MainActivity":assert activity.get(android+"exported")=="false"
+for provider in tree.findall("application/provider"):
+    assert provider.get(android+"exported")=="false"
 requested=[n.get(android+'name') for n in tree.findall('uses-permission')]
 assert {p for p in requested if 'FOREGROUND_SERVICE' in p or 'SYSTEM_ALERT_WINDOW' in p}=={
     'android.permission.SYSTEM_ALERT_WINDOW','android.permission.FOREGROUND_SERVICE','android.permission.FOREGROUND_SERVICE_SPECIAL_USE'}

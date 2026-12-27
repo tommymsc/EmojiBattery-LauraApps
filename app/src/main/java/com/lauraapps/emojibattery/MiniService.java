@@ -159,8 +159,9 @@ public final class MiniService extends Service {
     }
     @Override public void onConfigurationChanged(Configuration c){super.onConfigurationChanged(c);dragging=false;refresh();}
     private void refresh(){
-        if(!running||adVisible||editors>0)return;
+        if(!running)return;
         if(!Settings.canDrawOverlays(this)){finishPet();return;}
+        if(adVisible||editors>0)return;
         if(!getSystemService(PowerManager.class).isInteractive()||getSystemService(KeyguardManager.class).isKeyguardLocked()){
             hide();return;
         }

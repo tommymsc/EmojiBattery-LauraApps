@@ -47,7 +47,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private final Runnable searchRefresh=this::refreshSearchResults;
     private void refreshSearchResults(){if(!editing&&gallery!=null){galleryLimit=16;renderGallery();}}
     private static final long PIN_COOLDOWN_MS=5000L;
-    private final android.util.LruCache<String,android.graphics.Bitmap> thumbnails=new android.util.LruCache<String,android.graphics.Bitmap>(8*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
+    private final android.util.LruCache<String,android.graphics.Bitmap> thumbnails=new android.util.LruCache<String,android.graphics.Bitmap>(4*1024*1024){@Override protected int sizeOf(String k,android.graphics.Bitmap v){return v.getAllocationByteCount();}};
 
     private String requestedPreview="";
     private final int[] paletteNames={R.string.palette_0,R.string.palette_1,R.string.palette_2,R.string.palette_3,R.string.palette_4,R.string.palette_5,R.string.palette_6};
@@ -217,6 +217,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         externalScreen=false;
         super.onResume();updateDaily();
         resumed=true;
+        if(scroll!=null)scroll.post(this::loadVisibleCards);
         if(ads!=null)ads.resume();
         if(!listening){
             androidx.core.content.ContextCompat.registerReceiver(this,live,DayPlan.events(),androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
@@ -294,7 +295,11 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
             getWindow().setStatusBarColor(0xFF111A53);
             getWindow().setNavigationBarColor(0xFF10163F);
         }
+        cards.clear();
+        gallery=null;filters=null;galleryCount=null;
         scroll=new ScrollView(this);
+        scroll.setOnScrollChangeListener((v,x,y,oldX,oldY)->loadVisibleCards());
+        scroll.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->loadVisibleCards());
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(true);
@@ -1022,7 +1027,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         searchHandler.removeCallbacks(searchRefresh);
         searchText="";galleryLimit=16;filter=category;editing=false;
         build();
-        scroll.post(()->scroll.scrollTo(0,Math.max(0,gallery.getTop()-dp(180))));
+        scroll.post(()->{if(gallery!=null)scroll.scrollTo(0,Math.max(0,gallery.getTop()-dp(180)));});
     }
     private void applyFrame(int group){
         getSharedPreferences("style",0).edit().putInt("albumFrame",group+1)
@@ -1361,6 +1366,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){searchText=s.toString();searchHandler.removeCallbacks(searchRefresh);searchHandler.postDelayed(searchRefresh,180);}public void afterTextChanged(android.text.Editable e){}});
         galleryCount=text("",12,MUTED,false);root.addView(galleryCount,lp(-1,-2,5));
         gallery=col();
+        gallery.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->loadVisibleCards());
         root.addView(gallery,lp(-1,-2,8));
         renderGallery();
     }
@@ -1380,7 +1386,55 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         label.setOnClickListener(v->{if(filter==index)return;Runnable change=()->{if(filter==PetAlbum.FAVORITES){browseAlbum(index);return;}filter=index;galleryLimit=16;refreshFilters();renderGallery();};if(ads!=null)ads.category(change);else change.run();});
     }
     private void refreshFilters(){for(int i=0;i<filters.getChildCount();i++){TextView v=(TextView)filters.getChildAt(i);boolean selected=Integer.valueOf(filter).equals(v.getTag());v.setSelected(selected);v.setTextColor(selected?WHITE:0xFFE5DFFF);v.setBackground(selected?gradient(new int[]{0xFF06BEFE,0xFF8555FF},17,0xFFA2E6FF):gradient(new int[]{0xFF293B80,0xFF423475},17,0xFF655BB6));}}
+    private final java.util.ArrayList<Thumbnail> cards=new java.util.ArrayList<>();
+    private final class Thumbnail {
+        final View row;
+        final ImageView target;
+        final String key;
+        final int theme,level,generation;
+        final boolean charging;
+        volatile int revision;
+        boolean active;
+        Thumbnail(View row,ImageView target,String key,int theme,int level,boolean charging){
+            this.row=row;this.target=target;this.key=key;this.theme=theme;
+            this.level=level;this.charging=charging;generation=galleryGeneration;
+        }
+        void show(boolean wanted){
+            if(active==wanted)return;
+            active=wanted;
+            int ticket=++revision;
+            if(!wanted){target.setImageDrawable(null);return;}
+            android.graphics.Bitmap hit=thumbnails.get(key);
+            if(hit!=null){target.setImageBitmap(hit);return;}
+            renderWorker.execute(()->{
+                if(generation!=galleryGeneration||ticket!=revision)return;
+                android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,level,charging,200);
+                if(generation!=galleryGeneration||ticket!=revision)return;
+                uiHandler.post(()->{
+                    if(isDestroyed()||isFinishing()||generation!=galleryGeneration||ticket!=revision)return;
+                    thumbnails.put(key,bmp);
+                    target.setImageBitmap(bmp);
+                });
+            });
+        }
+    }
+    private void loadVisibleCards(){
+        if(editing||!resumed||gallery==null||scroll==null||isDestroyed())return;
+        int origin=root.getPaddingTop()+gallery.getTop(),y=scroll.getScrollY(),h=scroll.getHeight();
+        int margin=dp(220);
+        for(Thumbnail card:cards){
+            card.show(RenderBudget.near(origin+card.row.getTop(),origin+card.row.getBottom(),y,h,margin));
+        }
+    }
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if(level>=TRIM_MEMORY_RUNNING_LOW){
+            thumbnails.evictAll();
+            if(!resumed)for(Thumbnail card:cards)card.show(false);
+        }
+    }
     private void renderGallery(){
+        cards.clear();
         galleryGeneration++;renderWorker.getQueue().clear();gallery.removeAllViews();
         boolean specific=filter>0&&filter<=PetAlbum.GROUPS;
         int start=specific?PetAlbum.START[filter-1]:0;
@@ -1403,6 +1457,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         }
         if(totalMatches==0){gallery.addView(text(getString(filter==PetAlbum.FAVORITES&&query.isEmpty()?R.string.album_empty:R.string.search_empty),14,WHITE,false),lp(-1,-2,12));if(ads!=null)ads.hosts(bannerSlot);return;}
         final BatteryState battery=liveBattery!=null?liveBattery:BatteryState.read(this);
+        String prefix=lastPeriod+":"+SeasonArt.selected(this)+":";
+        gallery.post(this::loadVisibleCards);
         for(int line=0;line<(visibleCount+1)/2;line++){
             LinearLayout horizontal=row();
             gallery.addView(horizontal,lp(-1,206,10));
@@ -1423,7 +1479,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                 horizontal.addView(item,part);
                 ImageView image=new ImageView(this);
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                final int generation=galleryGeneration;
                 final int level=battery.percent;
                 final boolean charging=battery.charging;
                 final int theme=chosen?ThemeCatalog.resolve(this,shownTheme,level,charging):shownTheme;
@@ -1432,17 +1487,8 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
                     selectedPreview=new LaunchView(this,true);
                     selectedPreview.display(previewWorker,theme,level,charging);
                 }else{
-                final String thumbKey=lastPeriod+":"+SeasonArt.selected(this)+":"+theme+":"+level+":"+charging;
-                android.graphics.Bitmap hit=thumbnails.get(thumbKey);
-                if(hit!=null)image.setImageBitmap(hit);
-                else renderWorker.execute(()->{
-                    if(Thread.currentThread().isInterrupted() || generation!=galleryGeneration)return;
-                    android.graphics.Bitmap bmp=BatteryLockWallpaper.card(getApplicationContext(),theme,level,charging,200);
-                    thumbnails.put(thumbKey,bmp);
-                    uiHandler.post(()->{
-                        if(!isFinishing()&&!isDestroyed()&&generation==galleryGeneration)image.setImageBitmap(bmp);
-                    });
-                });
+                    String key=prefix+theme+":"+level+":"+charging;
+                    cards.add(new Thumbnail(horizontal,image,key,theme,level,charging));
                 }
                 int tier=PetAlbum.rarity(catalogIndex);
                 LinearLayout tags=row();

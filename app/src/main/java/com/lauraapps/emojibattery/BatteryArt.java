@@ -36,6 +36,9 @@ public final class BatteryArt {
             return bitmap;
         }catch(java.io.IOException ignored){return null;}
     }
+    static synchronized void release(){
+        customCache.evictAll();atlas=null;atlasAttempted=false;
+    }
     private static volatile Bitmap atlas;
     private static boolean atlasAttempted=false;
     private static synchronized Bitmap atlas(Context c){
@@ -61,8 +64,13 @@ public final class BatteryArt {
         Bitmap sheet=atlas(context);
         if(sheet==null)return null;
         int index=ThemeCatalog.species(theme);
+        String key="atlas/"+index;
+        Bitmap tile=customCache.get(key);
+        if(tile!=null)return tile;
         int w=sheet.getWidth()/4,h=sheet.getHeight()/3;
-        return Bitmap.createBitmap(sheet,index%4*w,index/4*h,w,h);
+        tile=Bitmap.createBitmap(sheet,index%4*w,index/4*h,w,h);
+        customCache.put(key,tile);
+        return tile;
     }
     private static void illustrated(Context context,Canvas c,Bitmap sheet,Bitmap custom,int theme,int level,boolean charging){
         int gl=charging?0xFF5BE5FD:level<=20?0xFFFF5D91:level<=45?0xFFFFB353:level<80?0xFF559FFF:0xFF55EBA2;

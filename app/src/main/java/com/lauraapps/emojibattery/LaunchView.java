@@ -87,9 +87,15 @@ final class LaunchView extends View implements PetTouch.Host {
     private Runnable afterFull;
     private boolean painted,visible;
     private final android.graphics.Rect clip=new android.graphics.Rect();
-    private final Runnable checkViewport=()->{
-        if(visible)invalidate();
+    private final android.graphics.Path crop=new android.graphics.Path();
+    private boolean outside;
+    private final android.view.ViewTreeObserver.OnScrollChangedListener viewport=()->{
+        if(visible&&outside&&getLocalVisibleRect(clip)){outside=false;invalidate();}
     };
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        if(compact)getViewTreeObserver().addOnScrollChangedListener(viewport);
+    }
     void simulate(Runnable callback){
         if(!android.animation.ValueAnimator.areAnimatorsEnabled())setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         intro=new RoyalIntro(getContext().getString(R.string.startup_charge));
@@ -149,23 +155,22 @@ final class LaunchView extends View implements PetTouch.Host {
     @Override public void onVisibilityAggregated(boolean visible){
         super.onVisibilityAggregated(visible);
         if(!visible&&touch!=null)touch.cancel();
-        this.visible=visible;removeCallbacks(checkViewport);
+        this.visible=visible;
         
         if(visible){clock.restart();invalidate();}
     }
     @Override protected void onDetachedFromWindow(){
         if(touch!=null)touch.cancel();removeCallbacks(clearFeedback);
-        visible=false;removeCallbacks(checkViewport);
+        visible=false;
+        if(compact)getViewTreeObserver().removeOnScrollChangedListener(viewport);
         requested=-1;
         super.onDetachedFromWindow();
     }
     @Override protected void onDraw(Canvas canvas){
         
         if((portrait==null&&meter==null)||getWidth()==0||getHeight()==0)return;
-        removeCallbacks(checkViewport);
-        if(compact && visible && !getLocalVisibleRect(clip)){
-            postDelayed(checkViewport,350);return;
-        }
+        outside=compact&&!getLocalVisibleRect(clip);
+        if(outside)return;
         if(meter!=null){
             long now=android.os.SystemClock.uptimeMillis();
             boolean animate=android.animation.ValueAnimator.areAnimatorsEnabled();
@@ -188,7 +193,7 @@ final class LaunchView extends View implements PetTouch.Host {
         if(compact){
             float side=Math.min(width,height);
             canvas.translate((width-side)/2,(height-side)/2);
-            android.graphics.Path path=new android.graphics.Path();
+            android.graphics.Path path=crop;path.rewind();
             path.addRoundRect(0,0,side,side,side*.19f,side*.19f,android.graphics.Path.Direction.CW);
             canvas.clipPath(path);
             width=side; height=side*2;
@@ -198,6 +203,10 @@ final class LaunchView extends View implements PetTouch.Host {
         }
         BatteryLockWallpaper.animate(canvas,portrait,theme,level,charging,false,pose,clock.progress,width,height,season,position);
         canvas.restore();
-        if(visible&&pose!=null&&isShown()&&getWindowVisibility()==VISIBLE)postInvalidateOnAnimation();
+        if(visible&&pose!=null&&isShown()&&getWindowVisibility()==VISIBLE){
+            int interval=RenderBudget.interval(pose.action!=null||moving||clock.progress>=0,compact);
+            if(interval==0)postInvalidateOnAnimation();
+            else postInvalidateDelayed(interval);
+        }
     }
 }
