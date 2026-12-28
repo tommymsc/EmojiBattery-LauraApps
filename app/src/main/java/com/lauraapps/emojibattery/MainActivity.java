@@ -126,7 +126,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         if(launch){
             android.content.SharedPreferences usage=getSharedPreferences("usage",0);
             int count=Math.min(3,usage.getInt("starts",0)+1);
-            launch=OpenPolicy.startup(true,count>1,android.os.SystemClock.elapsedRealtime(),ads.last())
+            launch=OpenPolicy.startup(true,android.os.SystemClock.elapsedRealtime(),ads.last())
                     || (BuildConfig.DEBUG && getIntent().getBooleanExtra("qa_skip_ads",false));
             usage.edit().putInt("starts",count).apply();
             ratingDue=count==3 && !usage.getBoolean("prompted",false);

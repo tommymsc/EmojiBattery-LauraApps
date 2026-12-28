@@ -1,7 +1,7 @@
 name: App Open validation
 on:
   push:
-    branches: [app-open-58]
+    branches: [ads-ready-59]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +23,6 @@ jobs:
           gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: emoji-app-open-58-debug
+          name: emoji-ads-ready-59-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

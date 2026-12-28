@@ -165,6 +165,17 @@ final class AdsController {
         handler.removeCallbacks(timeout);
         handler.postDelayed(timeout,opening.remaining(now()));
     }
+    private android.net.ConnectivityManager connectivity;
+    private final android.net.ConnectivityManager.NetworkCallback network =
+            new android.net.ConnectivityManager.NetworkCallback(){
+        @Override public void onCapabilitiesChanged(android.net.Network n,android.net.NetworkCapabilities caps){
+            if(!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED))return;
+            handler.post(()->{if(alive() && foreground && !offline() && !consentPending){
+                if(!allowed() || !initialized)updateConsent();
+                else loadVisible();
+            }});
+        }
+    };
     void begin(boolean launch,android.os.Bundle saved){
         current=new java.lang.ref.WeakReference<>(this);
         cold=launch;
@@ -190,6 +201,14 @@ final class AdsController {
                 catch(RuntimeException ignored){/* SDK can fall back to its own initialization. */}
             },"EmojiWebInit").start();
         }
+        try{
+            connectivity=activity.getSystemService(android.net.ConnectivityManager.class);
+            if(connectivity!=null)connectivity.registerDefaultNetworkCallback(network);
+        }catch(RuntimeException unavailable){connectivity=null;}
+        updateConsent();
+    }
+    private void updateConsent(){
+        if(consentPending||consentForm||!alive())return;
         consentPending=true;
         final long consentStart=now();
         ConsentInformation info=UserMessagingPlatform.getConsentInformation(activity);
@@ -317,9 +336,13 @@ final class AdsController {
             if(error!=null)Toast.makeText(activity,R.string.ads_privacy_unavailable,Toast.LENGTH_SHORT).show();
         });
     }
-    void resume(){foreground=true;if(banner!=null)banner.resume();loadVisible();}
+    void resume(){foreground=true;if(banner!=null)banner.resume();
+        if(connectivity!=null && !consentPending && !consentForm && !allowed() && !offline())updateConsent();
+        else loadVisible();}
     void pause(){foreground=false;cancelReturn();if(banner!=null)banner.pause();}
-    void destroy(){destroyed=true;finishCharge=null;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
+    void destroy(){destroyed=true;
+        if(connectivity!=null)connectivity.unregisterNetworkCallback(network);
+        finishCharge=null;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
     private void detach(View v){if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);}
     private void clearAds(){
         if(banner!=null){detach(banner);banner.destroy();banner=null;}
@@ -350,7 +373,7 @@ final class AdsController {
         FrameLayout host=bannerHost;
         if(host==null)return;
         host.post(()->{
-            if(host!=bannerHost||!usable()||!host.isAttachedToWindow())return;
+            if(host!=bannerHost||!usable()||consentForm||consentPending||offline()||!host.isAttachedToWindow())return;
             int px=host.getWidth();
             if(host.getParent() instanceof View){
                 View parent=(View)host.getParent();
@@ -366,11 +389,11 @@ final class AdsController {
                 candidate.setAdUnitId(BuildConfig.BANNER_ID);
                 candidate.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity,width));
                 candidate.setAdListener(new AdListener(){
-                    @Override public void onAdLoaded(){if(candidate!=banner||!alive())return;bannerLoading=false;bannerLoaded=true;attachBanner();log("banner loaded");}
+                    @Override public void onAdLoaded(){if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=0;bannerLoaded=true;attachBanner();log("banner loaded");}
                     @Override public void onAdImpression(){log("banner impression");}
                     @Override public void onAdFailedToLoad(LoadAdError error){
                         if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=now()+60000;
-                        if(!bannerLoaded){if(bannerHost!=null)bannerHost.setVisibility(View.GONE);handler.postDelayed(()->{if(usable()&&bannerHost!=null)loadBanner();},60000);}
+                        if(!bannerLoaded){if(bannerHost!=null)bannerHost.setVisibility(View.GONE);handler.postDelayed(()->{if(candidate==banner && !bannerLoaded)loadVisible();},60000);}
                         log("banner load failed "+error.getCode()+" "+error.getMessage());
                     }
                 });
@@ -480,12 +503,16 @@ final class AdsController {
         if(alive()&&next!=null)next.run();
         if(alive())loadVisible();
     }
+    private final Runnable refreshInterstitial=this::loadInterstitial;
     private void loadInterstitial(){
+        if(interstitial!=null && now()-interstitialAt>=3600000L)interstitial=null;
+        if(consentForm||consentPending||offline()||(opening!=null&&opening.waiting()))return;
         if(!usable()||interstitial!=null||interstitialLoading||now()<interstitialRetry)return;
-        interstitialLoading=true;log("interstitial request");
+        handler.removeCallbacks(refreshInterstitial);interstitialLoading=true;log("interstitial request");
+        final int epoch=consentGeneration;
         InterstitialAd.load(activity,BuildConfig.INTERSTITIAL_ID,new AdRequest.Builder().build(),new InterstitialAdLoadCallback(){
-            @Override public void onAdLoaded(InterstitialAd ad){interstitialLoading=false;if(!allowed())return;interstitial=ad;interstitialAt=now();log("interstitial loaded");}
-            @Override public void onAdFailedToLoad(LoadAdError error){interstitialLoading=false;interstitialRetry=now()+60000;log("interstitial load failed "+error.getCode());handler.postDelayed(()->{if(usable())loadInterstitial();},60000);}
+            @Override public void onAdLoaded(InterstitialAd ad){interstitialLoading=false;if(epoch!=consentGeneration||!allowed())return;interstitial=ad;interstitialAt=now();handler.postDelayed(refreshInterstitial,3600000L);log("interstitial loaded");}
+            @Override public void onAdFailedToLoad(LoadAdError error){interstitialLoading=false;if(!alive()||epoch!=consentGeneration)return;interstitialRetry=now()+60000;log("interstitial load failed "+error.getCode());if(error.getCode()!=AdRequest.ERROR_CODE_INVALID_REQUEST)handler.postDelayed(refreshInterstitial,60000);}
         });
     }
 }
