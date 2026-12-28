@@ -50,7 +50,6 @@ final class AdsController {
     private static AppOpenAd cachedOpening;
     private static long requestedAt;
     private static int consentGeneration;
-    private static final long MAX_AGE=3*60*60*1000L;
     private boolean attempted, cold, retriedNetwork;
     private static boolean webStarted;
     private static boolean loadingOpening;
@@ -80,7 +79,7 @@ final class AdsController {
         warmAfterAction();
     }
     private void warmAfterAction(){
-        if(cachedOpening!=null && now()-requestedAt>=MAX_AGE)cachedOpening=null;
+        if(cachedOpening!=null && !OpenPolicy.fresh(now(),requestedAt))cachedOpening=null;
         if(usable() && !consentForm && !consentPending && cachedOpening==null
                 && !loadingOpening && now()>=openingRetryAt && (opening==null || !opening.waiting()))loadOpening();
     }
@@ -101,7 +100,7 @@ final class AdsController {
         if(!OpenPolicy.returning(now(),leftAt,last(),eligible) || !usableForReturn()
                 || consentPending || consentForm || offline())return;
         // Only use an already available ad at the foreground transition.
-        if(cachedOpening==null || now()-requestedAt>=MAX_AGE){
+        if(cachedOpening==null || !OpenPolicy.fresh(now(),requestedAt)){
             cachedOpening=null;
             if(now()>=openingRetryAt)loadOpening();
             return;
@@ -129,7 +128,7 @@ final class AdsController {
         if(opening==null || !opening.waiting() || !attempted || cachedOpening==null
                 || consentPending || consentForm || !foreground || showing || !allowed() || !activity.hasWindowFocus())return;
         if(cold&&!full&&finishCharge!=null){finishCharge.run();return;}
-        if(now()-requestedAt>=MAX_AGE){cachedOpening=null;skipOpening();return;}
+        if(!OpenPolicy.fresh(now(),requestedAt)){cachedOpening=null;skipOpening();return;}
         if(!opening.show(now(),true)){skipOpening();return;}
         AppOpenAd ad=cachedOpening;
         cachedOpening=null;
@@ -178,8 +177,8 @@ final class AdsController {
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false)){
             handler.postDelayed(this::skipOpening,3100);return;
         }
-        if(launch && offline()){
-            log("offline startup");
+        if(launch && (offline() || (cachedOpening==null && !loadingOpening && now()<openingRetryAt))){
+            log("offline startup or ad backoff");
             skipOpening();
         }
         // Resolve the local WebView provider while UMP checks consent. No ad or URL is loaded.
@@ -226,9 +225,10 @@ final class AdsController {
     private void requestOpening(){
         if(attempted || opening==null)return;
         attempted=true;
-        boolean active=opening.request(now());
-        if(cold && active)scheduleTimeout();
-        if(cachedOpening!=null && now()-requestedAt<MAX_AGE){
+        boolean cached=cachedOpening!=null && OpenPolicy.fresh(now(),requestedAt);
+        if(!opening.request(now(),!cached)){skipOpening();return;}
+        if(cold)scheduleTimeout();
+        if(cached){
             log("app open cache hit");
             tryShowOpening();
             return;
@@ -237,7 +237,7 @@ final class AdsController {
         loadOpening();
     }
     private void loadOpening(){
-        if(loadingOpening){log("app open request already in flight");return;}
+        if(loadingOpening || cachedOpening!=null)return;
         if(!allowed())return;
         if(offline() || now()<openingRetryAt){skipOpening();return;}
         loadingOpening=true;
@@ -268,7 +268,7 @@ final class AdsController {
                     }
                     @Override public void onAdLoaded(AppOpenAd ad){
                         loadingOpening=false;
-                        if(generation!=consentGeneration || !UserMessagingPlatform.getConsentInformation(activity.getApplicationContext()).canRequestAds() || now()-sent>=MAX_AGE)return;
+                        if(generation!=consentGeneration || !UserMessagingPlatform.getConsentInformation(activity.getApplicationContext()).canRequestAds() || !OpenPolicy.fresh(now(),sent))return;
                         if(cachedOpening!=null && requestedAt>sent)return;
                         openingRetryAt=0;
                         cachedOpening=ad;
@@ -282,7 +282,12 @@ final class AdsController {
                         target.tryShowOpening();
                     }
                 });
-        }catch(RuntimeException ex){loadingOpening=false;log("app open load exception");skipOpening();}
+        }catch(RuntimeException ex){
+            loadingOpening=false;
+            openingRetryAt=now()+60000L;
+            log("app open load exception");
+            skipOpening();
+        }
     }
     private void saveGate(){
         activity.getSharedPreferences("ads",0).edit().putInt("visits",gate.count()).putLong("lastFullscreen",gate.last()).apply();
@@ -337,9 +342,8 @@ final class AdsController {
         if(opening!=null && opening.waiting()){requestOpening();tryShowOpening();return;}
         if(!initialized || consentPending || offline())return;
         if(bannerHost!=null)loadBanner();
-        // A slow first consent/SDK startup should still warm the next launch.
-        if(opening!=null && !attempted)requestOpening();
-        else warmAfterAction();
+        // A callback after the cover closed may populate the cache, never reopen the UI.
+        warmAfterAction();
         loadInterstitial();
     }
     private void loadBanner(){
