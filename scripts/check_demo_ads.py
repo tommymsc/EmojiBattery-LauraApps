@@ -40,12 +40,11 @@ if sys.argv[1]=='35':
 recover_launcher()
 for attempt in range(2):
     adb('shell','am','force-stop',pkg)
-    assert 'Success' in adb('shell','pm','clear',pkg)
-    adb('logcat','-c')
-    adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
-    wait_for(['gallery visible'],12)
-    assert 'gallery visible' in report() and 'app open presenting' not in report(),report()
-    adb('shell','am','force-stop',pkg)
+    if attempt==0:
+        assert 'Success' in adb('shell','pm','clear',pkg)
+    else:
+        # Respect persisted full-screen spacing on the next cold start.
+        time.sleep(121)
     adb('logcat','-b','events','-c')
     adb('logcat','-c')
     adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
@@ -55,6 +54,7 @@ for attempt in range(2):
     time.sleep(1)
     shot('cold'+str(attempt))
     logs=report()
+    assert 'opening window started' in logs,logs
     print(logs,flush=True)
     if 'app open impression' not in logs:
         wait_for(['app open cached','app open unavailable'],8)
