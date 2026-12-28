@@ -122,9 +122,12 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         ads=new AdsController(this,this::revealGallery,state==null?getSharedPreferences("ads",0).getInt("visits",0):state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
         boolean launch=state==null && isTaskRoot() && (getIntent().getAction()==null || Intent.ACTION_MAIN.equals(getIntent().getAction()));
         if(BuildConfig.DEBUG && state==null && getIntent().getBooleanExtra("qa_skip_ads",false))launch=true;
+        boolean showIntro=launch;
         if(launch){
             android.content.SharedPreferences usage=getSharedPreferences("usage",0);
             int count=Math.min(3,usage.getInt("starts",0)+1);
+            launch=OpenPolicy.startup(true,count>1,android.os.SystemClock.elapsedRealtime(),ads.last())
+                    || (BuildConfig.DEBUG && getIntent().getBooleanExtra("qa_skip_ads",false));
             usage.edit().putInt("starts",count).apply();
             ratingDue=count==3 && !usage.getBoolean("prompted",false);
         }else if(state!=null)ratingDue=state.getBoolean("ratingDue");
@@ -132,10 +135,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         long elapsed=android.os.SystemClock.elapsedRealtime();
         boolean resumeOpening=restoringCover && state.containsKey("openingStart")
                 && state.getLong("openingStart")<=elapsed && elapsed<state.getLong("openingDeadline");
-        if(launch || restoringCover){
+        if(showIntro || restoringCover){
             showOpening();
             // A recreated window must regain focus after the previous ad activity exits.
-            openingFinished=restoringCover && !resumeOpening;
+            openingFinished=!launch && !resumeOpening;
         }else build();
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){handleBack();}
@@ -197,6 +200,10 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         externalScreen=true;
     }
     private boolean userLeaving, externalScreen;
+    @Override public void onUserInteraction(){
+        super.onUserInteraction();
+        if(ads!=null)ads.cancelReturn();
+    }
     @Override protected void onUserLeaveHint(){
         super.onUserLeaveHint();
         userLeaving=!externalScreen && cover==null && !editing && guideStep<0

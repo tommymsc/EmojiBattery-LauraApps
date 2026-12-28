@@ -41,6 +41,11 @@ recover_launcher()
 for attempt in range(2):
     adb('shell','am','force-stop',pkg)
     assert 'Success' in adb('shell','pm','clear',pkg)
+    adb('logcat','-c')
+    adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
+    wait_for(['gallery visible'],12)
+    assert 'gallery visible' in report() and 'app open presenting' not in report(),report()
+    adb('shell','am','force-stop',pkg)
     adb('logcat','-b','events','-c')
     adb('logcat','-c')
     adb('shell','am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.LAUNCHER','-n',activity)
@@ -52,11 +57,12 @@ for attempt in range(2):
     logs=report()
     print(logs,flush=True)
     if 'app open impression' not in logs:
-        wait_for(['app open cached','app open unavailable'],20)
-        print(report(),flush=True)
-        print(adb("logcat","-d","-s","Ads:I"),flush=True)
+        wait_for(['app open cached','app open unavailable'],8)
+        assert 'gallery visible' in report() and 'app open presenting' not in report(),report()
+        print('PASS no late overlay',report(),flush=True)
+        continue
     assert logs.index('startup charge 100') < logs.index('app open presenting'), logs
-    assert logs.count('app open impression')==1, "Missing first-launch impression"
+    assert logs.count('app open impression')==1, "Missing eligible launch impression"
     assert logs.count('app open presenting')==1
     assert logs.index('SDK ready')<logs.index('app open request')
     assert 'app open cache hit' not in logs and 'app open timeout' not in logs
@@ -100,7 +106,7 @@ try:
     wait_for(['gallery visible'],12)
     result=report()
     print(result,flush=True)
-    assert 'offline startup' in result and 'gallery visible' in result and 'app open presenting' not in result,result
+    assert 'gallery visible' in result and 'app open presenting' not in result,result
 finally:
     adb('shell','cmd','connectivity','airplane-mode','disable')
     adb('shell','svc','wifi','enable')

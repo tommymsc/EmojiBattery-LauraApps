@@ -74,20 +74,23 @@ final class AdsController {
         owner.loadVisible();
     }
     private long leftAt;
-    private boolean canReturn,consentPending,engagement;
-    private static final long RETURN_MIN=5000L, RETURN_GAP=120000L;
+    private boolean canReturn,consentPending;
     private static long openingRetryAt;
     void engaged(){
-        engagement=true;
         warmAfterAction();
     }
     private void warmAfterAction(){
-        if(engagement && usable() && !consentForm && !consentPending && cachedOpening==null
+        if(cachedOpening!=null && now()-requestedAt>=MAX_AGE)cachedOpening=null;
+        if(usable() && !consentForm && !consentPending && cachedOpening==null
                 && !loadingOpening && now()>=openingRetryAt && (opening==null || !opening.waiting()))loadOpening();
     }
     void background(boolean userLeft){
         canReturn=userLeft && usableForReturn() && !consentForm;
         leftAt=now();
+    }
+    void cancelReturn(){
+        canReturn=false;
+        if(!cold && opening!=null && opening.waiting())skipOpening();
     }
     private boolean usableForReturn(){
         return allowed() && initialized && !showing && (opening==null || !opening.waiting());
@@ -95,8 +98,8 @@ final class AdsController {
     void returning(){
         boolean eligible=canReturn;
         canReturn=false;
-        if(!eligible || now()-leftAt<RETURN_MIN || !usableForReturn()
-                || (last()>0 && now()-last()<RETURN_GAP))return;
+        if(!OpenPolicy.returning(now(),leftAt,last(),eligible) || !usableForReturn()
+                || consentPending || consentForm || offline())return;
         // Only use an already available ad at the foreground transition.
         if(cachedOpening==null || now()-requestedAt>=MAX_AGE){
             cachedOpening=null;
@@ -104,9 +107,10 @@ final class AdsController {
             return;
         }
         log("warm foreground");
-        opening=new OpeningWindow(now());
+        cold=false;
+        opening=new OpeningWindow(now(),now()+500);
         attempted=false;
-        handler.postDelayed(timeout,1000);
+        scheduleTimeout();
     }
     private static void invalidateOpening(){
         consentGeneration++;
@@ -174,7 +178,7 @@ final class AdsController {
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false)){
             handler.postDelayed(this::skipOpening,3100);return;
         }
-        if(launch && cachedOpening==null && offline()){
+        if(launch && offline()){
             log("offline startup");
             skipOpening();
         }
@@ -235,7 +239,7 @@ final class AdsController {
     private void loadOpening(){
         if(loadingOpening){log("app open request already in flight");return;}
         if(!allowed())return;
-        if(offline()){skipOpening();return;}
+        if(offline() || now()<openingRetryAt){skipOpening();return;}
         loadingOpening=true;
         final int generation=consentGeneration;
         final long sent=now();
@@ -289,7 +293,6 @@ final class AdsController {
         if(!allowed()){invalidateOpening();log("ads unavailable: consent cannot request ads");clearAds();skipOpening();return;}
         if(sdkReady)initialized=true;
         if(cachedOpening!=null && !consentForm && foreground)loadVisible();
-        if(!initialized && cold && opening!=null && opening.preparing(now()))scheduleTimeout();
         if(!initialized&&!initializing){
             log("consent ok, SDK starting");
             initializing=true;
@@ -310,7 +313,7 @@ final class AdsController {
         });
     }
     void resume(){foreground=true;if(banner!=null)banner.resume();loadVisible();}
-    void pause(){foreground=false;if(banner!=null)banner.pause();}
+    void pause(){foreground=false;cancelReturn();if(banner!=null)banner.pause();}
     void destroy(){destroyed=true;finishCharge=null;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
     private void detach(View v){if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);}
     private void clearAds(){
