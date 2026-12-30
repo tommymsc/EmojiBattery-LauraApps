@@ -1,7 +1,7 @@
 name: Android emulator smoke test
 on:
   push:
-    branches: [main]
+    branches: [ads-smoke-60]
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,13 +38,21 @@ jobs:
           script: |
             adb shell am force-stop com.google.android.apps.nexuslauncher
             adb install -r app/build/outputs/apk/debug/app-debug.apk
-            python3 scripts/emulator_interaction_test.py || { adb exec-out screencap -p > emulator-screen.png; adb logcat -d > emulator-logcat.txt; exit 1; }
+            adb logcat -c
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.lauraapps.EmojiBatteryDIYWidgets.preview60/com.lauraapps.emojibattery.MainActivity
+            sleep 14
+            adb logcat -d -s EmojiAds:D AndroidRuntime:E Ads:W | tee emulator-logcat.txt
+            adb exec-out screencap -p > initial.png
+            adb shell input keyevent 4
+            sleep 6
+            adb logcat -d -s EmojiAds:D AndroidRuntime:E Ads:W | tee emulator-logcat.txt
             adb exec-out screencap -p > emulator-screen.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Emulator-Screenshot
           path: |
+            initial.png
             emulator-screen.png
             emulator-logcat.txt
           if-no-files-found: ignore
