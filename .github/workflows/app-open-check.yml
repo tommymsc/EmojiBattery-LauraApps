@@ -1,7 +1,7 @@
 name: App Open validation
 on:
   push:
-    branches: [ads-start-60]
+    branches: [ads-network-60]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +20,9 @@ jobs:
           gradle-version: '8.13'
       - run: |
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
-          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          gradle -PisolatedPreview --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: emoji-ads-start-60-debug
+          name: emoji-ads-network-60-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

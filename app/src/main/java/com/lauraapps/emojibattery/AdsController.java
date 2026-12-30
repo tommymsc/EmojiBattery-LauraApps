@@ -171,7 +171,7 @@ final class AdsController {
         @Override public void onCapabilitiesChanged(android.net.Network n,android.net.NetworkCapabilities caps){
             if(!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED))return;
             handler.post(()->{if(alive() && foreground && !offline() && !consentPending){
-                if(!allowed() || !initialized)updateConsent();
+                if(!allowed())updateConsent();
                 else loadVisible();
             }});
         }
@@ -188,8 +188,8 @@ final class AdsController {
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false)){
             handler.postDelayed(this::skipOpening,3100);return;
         }
-        if(launch && (offline() || (cachedOpening==null && !loadingOpening && now()<openingRetryAt))){
-            log("offline startup or ad backoff");
+        if(launch && cachedOpening==null && !loadingOpening && now()<openingRetryAt){
+            log("app open backoff");
             skipOpening();
         }
         // Resolve the local WebView provider while UMP checks consent. No ad or URL is loaded.
@@ -205,7 +205,15 @@ final class AdsController {
             connectivity=activity.getSystemService(android.net.ConnectivityManager.class);
             if(connectivity!=null)connectivity.registerDefaultNetworkCallback(network);
         }catch(RuntimeException unavailable){connectivity=null;}
-        updateConsent();
+        if(launch && opening.waiting() && offline() && connectivity!=null){
+            // The first active network can arrive just after onCreate. The original deadline still applies.
+            log("waiting for startup network");
+            handler.postDelayed(()->{
+                if(!alive() || !cold || !opening.waiting() || consentPending || consentReady)return;
+                if(offline())skipOpening();
+                else if(foreground)updateConsent();
+            },2000);
+        }else updateConsent();
     }
     private void updateConsent(){
         if(consentPending||consentForm||!alive())return;

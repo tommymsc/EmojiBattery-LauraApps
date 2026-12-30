@@ -23,7 +23,7 @@ android {
   buildFeatures { buildConfig true }
   buildTypes {
     debug {
-      applicationIdSuffix '.preview60'
+      applicationIdSuffix (project.hasProperty('isolatedPreview') ? '.preview60' : '.preview43')
       buildConfigField 'String','REWARD_ID','"ca-app-pub-3940256099942544/5224354917"'
       buildConfigField 'String','OPEN_ID','"ca-app-pub-3940256099942544/9257395921"'
       manifestPlaceholders=[ADMOB_APP_ID:'ca-app-pub-2506564165861733~2430066561']
