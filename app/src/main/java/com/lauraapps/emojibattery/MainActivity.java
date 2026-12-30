@@ -143,7 +143,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         getOnBackPressedDispatcher().addCallback(this,new androidx.activity.OnBackPressedCallback(true){
             @Override public void handleOnBackPressed(){handleBack();}
         });
-        if(cover!=null)ads.finishCharge=cover::finishSimulation;
+        if(cover!=null){ads.finishCharge=cover::finishSimulation;ads.prepareBanner(cover);}
         ads.begin(launch || resumeOpening,state);
         if(state!=null && scroll!=null){int y=state.getInt("scrollY",0);scroll.post(()->scroll.scrollTo(0,y));}
     }

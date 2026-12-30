@@ -11,7 +11,7 @@ public class OpeningWindowTest {
         assertFalse(w.show(8200,true));
         assertTrue(w.close());
         assertFalse(w.close());
-        assertFalse(new OpeningWindow(100).request(4100));
+        assertFalse(new OpeningWindow(100).request(6100));
     }
     @Test public void oneShowBeforeTimeout(){
         OpeningWindow w=new OpeningWindow(0);
@@ -22,7 +22,7 @@ public class OpeningWindowTest {
         assertTrue(w.showing());
         assertFalse(w.show(3999,true));
         assertTrue(w.close());
-        assertFalse(w.request(3999));
+        assertFalse(w.request(5999));
     }
     @Test public void receivedWhileStillOnCover(){
         OpeningWindow w=new OpeningWindow(0);
@@ -40,18 +40,18 @@ public class OpeningWindowTest {
     @Test public void cacheHitNeedsNoExtraTime(){
         OpeningWindow w=new OpeningWindow(100);
         assertTrue(w.request(250,false));
-        assertEquals(4100,w.deadline());
+        assertEquals(6100,w.deadline());
         assertTrue(w.show(260,true));
     }
     @Test public void slowColdStart(){
         OpeningWindow w=new OpeningWindow(0);
-        assertFalse(w.request(4100));
-        assertFalse(w.show(4101,true));
-        assertFalse(w.show(4102,true));
+        assertFalse(w.request(6100));
+        assertFalse(w.show(6101,true));
+        assertFalse(w.show(6102,true));
     }
     @Test public void boundedEvenAfterRecreation(){
         OpeningWindow w=new OpeningWindow(0);
-        assertTrue(w.request(3999));
+        assertTrue(w.request(5999));
         assertEquals(8000,w.deadline());
         OpeningWindow restored=new OpeningWindow(w.start(),w.deadline());
         assertTrue(restored.request(7000));

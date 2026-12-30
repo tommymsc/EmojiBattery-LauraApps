@@ -11,8 +11,8 @@ public class OpenPolicyTest {
         assertFalse(OpenPolicy.startup(true,100,50));
     }
     @Test public void moreTimeOnlyForRequestsBeforeCutoff(){
-        assertEquals(8100,OpenPolicy.requestDeadline(100,4100,4099));
-        assertEquals(4100,OpenPolicy.requestDeadline(100,4100,4100));
+        assertEquals(8100,OpenPolicy.requestDeadline(100,6100,6099));
+        assertEquals(6100,OpenPolicy.requestDeadline(100,6100,6100));
         assertEquals(8100,OpenPolicy.requestDeadline(100,8100,7000));
         assertEquals(600,OpenPolicy.requestDeadline(100,600,101));
     }

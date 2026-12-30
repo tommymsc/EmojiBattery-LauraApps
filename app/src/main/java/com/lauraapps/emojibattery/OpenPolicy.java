@@ -2,7 +2,7 @@ package com.lauraapps.emojibattery;
 
 /** Monotonic timestamps. App Open has a single opportunity per foreground transition. */
 final class OpenPolicy {
-    static final long START_MS=4000L, AWAY_MS=60000L, GAP_MS=120000L;
+    static final long START_MS=6000L, AWAY_MS=60000L, GAP_MS=120000L;
     static final long MAX_START_MS=8000L;
     // A request already in progress may use the remaining cold-start budget.
     // Never renew a deadline on a return, retry or a recreated screen.

@@ -340,7 +340,7 @@ final class AdsController {
         if(connectivity!=null && !consentPending && !consentForm && !allowed() && !offline())updateConsent();
         else loadVisible();}
     void pause(){foreground=false;cancelReturn();if(banner!=null)banner.pause();}
-    void destroy(){destroyed=true;
+    void destroy(){destroyed=true;startupSurface=null;
         if(connectivity!=null)connectivity.unregisterNetworkCallback(network);
         finishCharge=null;if(opening!=null)opening.close();handler.removeCallbacksAndMessages(null);pendingNavigation=null;clearAds();}
     private void detach(View v){if(v!=null&&v.getParent() instanceof ViewGroup)((ViewGroup)v.getParent()).removeView(v);}
@@ -349,7 +349,17 @@ final class AdsController {
         interstitial=null;bannerLoaded=false;bannerLoading=false;
         if(bannerHost!=null){bannerHost.removeAllViews();bannerHost.setVisibility(View.GONE);}
     }
+    // Use the cover only to measure available width. Never attach an ad to it.
+    private View startupSurface;
+    private boolean bannerRetried;
+    void prepareBanner(View surface){
+        startupSurface=surface;
+        surface.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            if(startupSurface==v && r>l && r-l!=or-ol)loadVisible();
+        });
+    }
     void hosts(FrameLayout b){
+        if(b!=null)startupSurface=null;
         if(bannerHost!=b&&banner!=null)detach(banner);
         if(bannerHost!=b && b!=null && b.getParent() instanceof View){
             View parent=(View)b.getParent();
@@ -362,20 +372,31 @@ final class AdsController {
     private void loadVisible(){
         if(!foreground || showing || consentForm || !allowed())return;
         if(!initialized && cachedOpening==null)return;
-        if(opening!=null && opening.waiting()){requestOpening();tryShowOpening();return;}
+        if(opening!=null && opening.waiting()){
+            requestOpening();
+            if(cold && opening.waiting() && initialized && !consentPending)loadBanner();
+            tryShowOpening();
+            return;
+        }
         if(!initialized || consentPending || offline())return;
-        if(bannerHost!=null)loadBanner();
+        loadBanner();
         // A callback after the cover closed may populate the cache, never reopen the UI.
         warmAfterAction();
         loadInterstitial();
     }
     private void loadBanner(){
-        FrameLayout host=bannerHost;
+        View host=bannerHost!=null?bannerHost:startupSurface;
         if(host==null)return;
         host.post(()->{
-            if(host!=bannerHost||!usable()||consentForm||consentPending||offline()||!host.isAttachedToWindow())return;
+            if((host!=bannerHost && host!=startupSurface)||!usable()||consentForm||consentPending||offline()||!host.isAttachedToWindow())return;
             int px=host.getWidth();
-            if(host.getParent() instanceof View){
+            if(host==startupSurface){
+                if(android.os.Build.VERSION.SDK_INT>=35 && host.getRootWindowInsets()!=null){
+                    android.graphics.Insets bars=host.getRootWindowInsets().getInsets(
+                            android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                    px-=bars.left+bars.right;
+                }
+            }else if(host.getParent() instanceof View){
                 View parent=(View)host.getParent();
                 px=parent.getWidth()-parent.getPaddingLeft()-parent.getPaddingRight();
             }
@@ -389,22 +410,26 @@ final class AdsController {
                 candidate.setAdUnitId(BuildConfig.BANNER_ID);
                 candidate.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(activity,width));
                 candidate.setAdListener(new AdListener(){
-                    @Override public void onAdLoaded(){if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=0;bannerLoaded=true;attachBanner();log("banner loaded");}
+                    @Override public void onAdLoaded(){if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=0;bannerRetried=false;bannerLoaded=true;attachBanner();log("banner loaded");}
                     @Override public void onAdImpression(){log("banner impression");}
                     @Override public void onAdFailedToLoad(LoadAdError error){
-                        if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=now()+60000;
-                        if(!bannerLoaded){if(bannerHost!=null)bannerHost.setVisibility(View.GONE);handler.postDelayed(()->{if(candidate==banner && !bannerLoaded)loadVisible();},60000);}
+                        if(candidate!=banner||!alive())return;bannerLoading=false;
+                        boolean retrySoon=!bannerRetried && !bannerLoaded && error.getCode()==AdRequest.ERROR_CODE_NETWORK_ERROR;
+                        long delay=retrySoon?5000L:60000L;
+                        bannerRetried=true;
+                        bannerRetry=now()+delay;
+                        if(!bannerLoaded){if(bannerHost!=null)bannerHost.setVisibility(View.GONE);handler.postDelayed(()->{if(candidate==banner && !bannerLoaded)loadVisible();},delay);}
                         log("banner load failed "+error.getCode()+" "+error.getMessage());
                     }
                 });
             }
             if(bannerLoaded){attachBanner();return;}
             if(bannerLoading||now()<bannerRetry)return;
-            bannerLoading=true;log("banner request");banner.loadAd(new AdRequest.Builder().build());
+            bannerLoading=true;log(host==startupSurface?"banner preload":"banner request");banner.loadAd(new AdRequest.Builder().build());
         });
     }
     private void attachBanner(){
-        if(!usable()||bannerHost==null||banner==null||!bannerLoaded||(opening!=null&&opening.waiting()))return;
+        if(!usable()||consentPending||consentForm||bannerHost==null||banner==null||!bannerLoaded||(opening!=null&&opening.waiting()))return;
         if(banner.getParent()!=bannerHost){detach(banner);bannerHost.removeAllViews();FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER);bannerHost.addView(banner,p);}
         bannerHost.setVisibility(View.VISIBLE);
     }
