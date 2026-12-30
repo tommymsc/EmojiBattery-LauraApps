@@ -1,7 +1,7 @@
 name: App Open validation
 on:
   push:
-    branches: [ads-ready-59]
+    branches: [lazos-61]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +20,9 @@ jobs:
           gradle-version: '8.13'
       - run: |
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0"
-          gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+          gradle -PisolatedPreview --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: emoji-ads-ready-59-debug
+          name: emoji-lazos-61-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

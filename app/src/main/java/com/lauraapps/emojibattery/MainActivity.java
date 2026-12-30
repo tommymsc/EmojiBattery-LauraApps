@@ -119,7 +119,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         guideStep=state==null?-1
                 :state.getInt("guideStep",-1);
         if(state!=null){galleryScrollY=state.getInt("galleryScrollY",0);searchText=state.getString("searchText","");editing=state.getBoolean("editing");filter=state.getInt("filter",0);galleryLimit=state.getInt("galleryLimit",16);previewValue=state.getInt("previewValue",-1);selection=ThemeCatalog.clamp(state.getInt("selection",selection));}
-        ads=new AdsController(this,this::revealGallery,state==null?getSharedPreferences("ads",0).getInt("visits",0):state.getInt("adVisits"),getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
+        ads=new AdsController(this,this::revealGallery,getSharedPreferences("ads",0).getLong("lastFullscreen",0L));
         boolean launch=state==null && isTaskRoot() && (getIntent().getAction()==null || Intent.ACTION_MAIN.equals(getIntent().getAction()));
         if(BuildConfig.DEBUG && state==null && getIntent().getBooleanExtra("qa_skip_ads",false))launch=true;
         boolean showIntro=launch;
@@ -192,7 +192,6 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         out.putBoolean("loading",cover!=null);
         if(cover!=null && !openingFinished && ads!=null)ads.saveOpening(out);
         out.putBoolean("ratingDue",ratingDue);
-        if(ads!=null)out.putInt("adVisits",ads.count());
         out.putInt("galleryScrollY",galleryScrollY);out.putString("searchText",searchText);out.putBoolean("editing",editing);out.putInt("filter",filter);out.putInt("galleryLimit",galleryLimit);out.putInt("previewValue",previewValue);out.putInt("selection",selection);out.putInt("scrollY",scroll==null?0:scroll.getScrollY());super.onSaveInstanceState(out);
     }
     private void openExternal(Intent intent){
@@ -342,7 +341,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
         heroArt=null;requestedPreview="";previewWorker.getQueue().clear();
         drawHeader();
         if(editing){
-            TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->transition(this::showGallery));
+            TextView back=action(getString(R.string.back_gallery),false,0);root.addView(back,lp(-1,48,6));back.setContentDescription("back_to_gallery");back.setOnClickListener(v->showGallery());
             drawHero();
             TextView studioButton=action(getString(R.string.studio_title),true,0);
             studioButton.setMinHeight(dp(48));
@@ -389,7 +388,7 @@ public final class MainActivity extends androidx.activity.ComponentActivity {
     private AlertDialog exitDialog;
     private void handleBack(){
         if(cover!=null){finish();return;}
-        if(editing){transition(this::showGallery);return;}
+        if(editing){showGallery();return;}
         if(guideStep>=0){finishGuide();return;}
         if(isFinishing() || (exitDialog!=null && exitDialog.isShowing()))return;
         exitDialog=new AlertDialog.Builder(this)

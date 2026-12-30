@@ -27,10 +27,9 @@ final class AdsController {
     private InterstitialAd interstitial;
     private FrameLayout bannerHost;
     private Runnable pendingNavigation;
-    AdsController(Activity a,Runnable refreshUi,int count,long last){
-        activity=a;this.refreshUi=refreshUi;gate=new CategoryAdGate(count,last>now()?0:last);
+    AdsController(Activity a,Runnable refreshUi,long last){
+        activity=a;this.refreshUi=refreshUi;gate=new CategoryAdGate(now(),last);
     }
-    int count(){return gate.count();}
     long last(){return gate.last();}
     private boolean alive(){return !destroyed&&!activity.isFinishing()&&!activity.isDestroyed();}
     private boolean allowed(){return alive()&&consentReady&&UserMessagingPlatform.getConsentInformation(activity).canRequestAds();}
@@ -50,7 +49,7 @@ final class AdsController {
     private static AppOpenAd cachedOpening;
     private static long requestedAt;
     private static int consentGeneration;
-    private boolean attempted, cold, retriedNetwork;
+    private boolean attempted, cold;
     private static boolean webStarted;
     private static boolean loadingOpening;
     private static java.lang.ref.WeakReference<AdsController> current=new java.lang.ref.WeakReference<>(null);
@@ -80,7 +79,7 @@ final class AdsController {
     }
     private void warmAfterAction(){
         if(cachedOpening!=null && !OpenPolicy.fresh(now(),requestedAt))cachedOpening=null;
-        if(usable() && !consentForm && !consentPending && cachedOpening==null
+        if(gate.count()>0 && usable() && !consentForm && !consentPending && cachedOpening==null
                 && !loadingOpening && now()>=openingRetryAt && (opening==null || !opening.waiting()))loadOpening();
     }
     void background(boolean userLeft){
@@ -142,7 +141,7 @@ final class AdsController {
             }
             @Override public void onAdImpression(){log("app open impression");}
             @Override public void onAdDismissedFullScreenContent(){
-                log("app open dismissed");
+                gate.fullscreen(now());saveGate();log("app open dismissed");
                 finishOpening();
                 warmAfterAction();
             }
@@ -171,7 +170,7 @@ final class AdsController {
         @Override public void onCapabilitiesChanged(android.net.Network n,android.net.NetworkCapabilities caps){
             if(!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED))return;
             handler.post(()->{if(alive() && foreground && !offline() && !consentPending){
-                if(!allowed() || !initialized)updateConsent();
+                if(!allowed())updateConsent();
                 else loadVisible();
             }});
         }
@@ -188,8 +187,8 @@ final class AdsController {
         if(BuildConfig.DEBUG && activity.getIntent().getBooleanExtra("qa_skip_ads",false)){
             handler.postDelayed(this::skipOpening,3100);return;
         }
-        if(launch && (offline() || (cachedOpening==null && !loadingOpening && now()<openingRetryAt))){
-            log("offline startup or ad backoff");
+        if(launch && cachedOpening==null && !loadingOpening && now()<openingRetryAt){
+            log("app open backoff");
             skipOpening();
         }
         // Resolve the local WebView provider while UMP checks consent. No ad or URL is loaded.
@@ -205,7 +204,15 @@ final class AdsController {
             connectivity=activity.getSystemService(android.net.ConnectivityManager.class);
             if(connectivity!=null)connectivity.registerDefaultNetworkCallback(network);
         }catch(RuntimeException unavailable){connectivity=null;}
-        updateConsent();
+        if(launch && opening.waiting() && offline() && connectivity!=null){
+            // The first active network can arrive just after onCreate. The original deadline still applies.
+            log("waiting for startup network");
+            handler.postDelayed(()->{
+                if(!alive() || !cold || !opening.waiting() || consentPending || consentReady)return;
+                if(offline())skipOpening();
+                else if(foreground)updateConsent();
+            },2000);
+        }else updateConsent();
     }
     private void updateConsent(){
         if(consentPending||consentForm||!alive())return;
@@ -272,16 +279,6 @@ final class AdsController {
                         AdsController target=current.get();
                         if(generation!=consentGeneration || target==null || !target.alive())return;
                         target.log("app open unavailable "+error.getCode()+" "+error.getMessage());
-                        if((error.getCode()==AdRequest.ERROR_CODE_NETWORK_ERROR || error.getCode()==AdRequest.ERROR_CODE_INTERNAL_ERROR) && target.cold
-                                && !target.retriedNetwork && target.foreground && target.opening!=null
-                                && target.opening.waiting() && target.opening.remaining(target.now())>3000){
-                            target.retriedNetwork=true;
-                            target.handler.postDelayed(()->{
-                                if(target.opening.waiting() && target.foreground && target.allowed()
-                                        && !target.consentForm && cachedOpening==null)target.loadOpening();
-                            },1000);
-                            return;
-                        }
                         openingRetryAt=target.now()+60000;
                         if(target.attempted)target.skipOpening();
                     }
@@ -309,7 +306,7 @@ final class AdsController {
         }
     }
     private void saveGate(){
-        activity.getSharedPreferences("ads",0).edit().putInt("visits",gate.count()).putLong("lastFullscreen",gate.last()).apply();
+        activity.getSharedPreferences("ads",0).edit().putLong("lastFullscreen",gate.last()).apply();
     }
     private void consentComplete(){
         if(!alive())return;
@@ -362,9 +359,13 @@ final class AdsController {
     private void loadVisible(){
         if(!foreground || showing || consentForm || !allowed())return;
         if(!initialized && cachedOpening==null)return;
-        if(opening!=null && opening.waiting()){requestOpening();tryShowOpening();return;}
+        if(opening!=null && opening.waiting()){
+            requestOpening();
+            tryShowOpening();
+            return;
+        }
         if(!initialized || consentPending || offline())return;
-        if(bannerHost!=null)loadBanner();
+        loadBanner();
         // A callback after the cover closed may populate the cache, never reopen the UI.
         warmAfterAction();
         loadInterstitial();
@@ -392,8 +393,10 @@ final class AdsController {
                     @Override public void onAdLoaded(){if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=0;bannerLoaded=true;attachBanner();log("banner loaded");}
                     @Override public void onAdImpression(){log("banner impression");}
                     @Override public void onAdFailedToLoad(LoadAdError error){
-                        if(candidate!=banner||!alive())return;bannerLoading=false;bannerRetry=now()+60000;
-                        if(!bannerLoaded){if(bannerHost!=null)bannerHost.setVisibility(View.GONE);handler.postDelayed(()->{if(candidate==banner && !bannerLoaded)loadVisible();},60000);}
+                        if(candidate!=banner||!alive())return;bannerLoading=false;
+                        long delay=60000L;
+                        bannerRetry=now()+delay;
+                        if(!bannerLoaded){if(bannerHost!=null)bannerHost.setVisibility(View.GONE);handler.postDelayed(()->{if(candidate==banner && !bannerLoaded)loadVisible();},delay);}
                         log("banner load failed "+error.getCode()+" "+error.getMessage());
                     }
                 });
@@ -404,7 +407,7 @@ final class AdsController {
         });
     }
     private void attachBanner(){
-        if(!usable()||bannerHost==null||banner==null||!bannerLoaded||(opening!=null&&opening.waiting()))return;
+        if(!usable()||consentPending||consentForm||bannerHost==null||banner==null||!bannerLoaded||(opening!=null&&opening.waiting()))return;
         if(banner.getParent()!=bannerHost){detach(banner);bannerHost.removeAllViews();FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER);bannerHost.addView(banner,p);}
         bannerHost.setVisibility(View.VISIBLE);
     }
@@ -484,15 +487,14 @@ final class AdsController {
     }
     void category(Runnable navigate){
         if(showing)return;
-        engaged();
-        gate.visit();saveGate();log("transition count="+gate.count());
-        if(interstitial!=null&&now()-interstitialAt>=3600000)interstitial=null;
+        gate.visit();engaged();saveGate();log("transition count="+gate.count());
+        if(interstitial!=null&&now()-interstitialAt>=CategoryAdGate.EXPIRY)interstitial=null;
         if(usable()&&!consentForm&&!consentPending&&!rewardLoading&&gate.eligible(now())&&interstitial!=null){
             InterstitialAd ad=interstitial;interstitial=null;showing=true;pendingNavigation=navigate;
             ad.setFullScreenContentCallback(new FullScreenContentCallback(){
                 @Override public void onAdShowedFullScreenContent(){gate.shown(now());saveGate();log("interstitial shown");}
                 @Override public void onAdImpression(){log("interstitial impression");}
-                @Override public void onAdDismissedFullScreenContent(){finishInterstitial();}
+                @Override public void onAdDismissedFullScreenContent(){gate.fullscreen(now());saveGate();finishInterstitial();}
                 @Override public void onAdFailedToShowFullScreenContent(AdError e){log("interstitial show failed "+e.getCode());finishInterstitial();}
             });
             try{ad.show(activity);}catch(RuntimeException ex){finishInterstitial();}
@@ -503,16 +505,17 @@ final class AdsController {
         if(alive()&&next!=null)next.run();
         if(alive())loadVisible();
     }
+    private int interstitialFailures;
     private final Runnable refreshInterstitial=this::loadInterstitial;
     private void loadInterstitial(){
-        if(interstitial!=null && now()-interstitialAt>=3600000L)interstitial=null;
+        if(interstitial!=null && now()-interstitialAt>=CategoryAdGate.EXPIRY)interstitial=null;
         if(consentForm||consentPending||offline()||(opening!=null&&opening.waiting()))return;
-        if(!usable()||interstitial!=null||interstitialLoading||now()<interstitialRetry)return;
+        if(!gate.shouldPreload()||!usable()||interstitial!=null||interstitialLoading||now()<interstitialRetry)return;
         handler.removeCallbacks(refreshInterstitial);interstitialLoading=true;log("interstitial request");
         final int epoch=consentGeneration;
         InterstitialAd.load(activity,BuildConfig.INTERSTITIAL_ID,new AdRequest.Builder().build(),new InterstitialAdLoadCallback(){
-            @Override public void onAdLoaded(InterstitialAd ad){interstitialLoading=false;if(epoch!=consentGeneration||!allowed())return;interstitial=ad;interstitialAt=now();handler.postDelayed(refreshInterstitial,3600000L);log("interstitial loaded");}
-            @Override public void onAdFailedToLoad(LoadAdError error){interstitialLoading=false;if(!alive()||epoch!=consentGeneration)return;interstitialRetry=now()+60000;log("interstitial load failed "+error.getCode());if(error.getCode()!=AdRequest.ERROR_CODE_INVALID_REQUEST)handler.postDelayed(refreshInterstitial,60000);}
+            @Override public void onAdLoaded(InterstitialAd ad){interstitialLoading=false;if(epoch!=consentGeneration||!allowed())return;interstitial=ad;interstitialFailures=0;interstitialRetry=0;interstitialAt=now();handler.postDelayed(refreshInterstitial,CategoryAdGate.EXPIRY);log("interstitial loaded");}
+            @Override public void onAdFailedToLoad(LoadAdError error){interstitialLoading=false;if(!alive()||epoch!=consentGeneration)return;long delay=CategoryAdGate.retryDelay(++interstitialFailures);interstitialRetry=now()+delay;log("interstitial load failed "+error.getCode());if(error.getCode()!=AdRequest.ERROR_CODE_INVALID_REQUEST)handler.postDelayed(refreshInterstitial,delay);}
         });
     }
 }
